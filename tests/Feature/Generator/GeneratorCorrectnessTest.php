@@ -2,7 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Generator;
 
-use App\Slices\Gadgets\Contracts\GadgetFormBusinessObject;
+use App\Slices\Gadget\Contracts\GadgetFormBusinessObject;
 use InvalidArgumentException;
 use LaraSlice\Core\Base\BaseFormBusinessObject;
 use LaraSlice\Generator\SliceGenerator;
@@ -88,7 +88,7 @@ class GeneratorCorrectnessTest extends TestCase
         $this->assertNotNull($schemaFile);
 
         require_once $schemaFile;
-        $class = 'App\\Slices\\Widgets\\Schemas\\'.basename($schemaFile, '.php');
+        $class = 'App\\Slices\\Widget\\Schemas\\'.basename($schemaFile, '.php');
         $fields = $class::fields();
 
         $this->assertNotEmpty($fields);

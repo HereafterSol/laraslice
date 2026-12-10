@@ -33,6 +33,15 @@ class User extends Authenticatable
         'last_login_ip',
         'failed_attempts',
         'locked_until',
+        // Lifecycle (B12, slices/users spec §2/§3): written by UserLifecycleService
+        'revision',
+        'status_actor',
+        'status_changed_at',
+        'invited_at',
+        'activated_at',
+        'anonymised_at',
+        'purged_at',
+        'erasure_entry_id',
     ];
 
     protected $hidden = [
@@ -45,6 +54,13 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'revision' => 'integer',
+            'status_changed_at' => 'datetime',
+            'invited_at' => 'datetime',
+            'activated_at' => 'datetime',
+            'anonymised_at' => 'datetime',
+            'purged_at' => 'datetime',
+            'erasure_entry_id' => 'integer',
             'mfa_confirmed_at' => 'datetime',
             'last_login_at' => 'datetime',
             'locked_until' => 'datetime',

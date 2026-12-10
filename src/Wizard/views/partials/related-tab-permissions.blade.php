@@ -47,7 +47,7 @@
         <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-sm">
                 <thead>
-                    <tr class="border-b border-border/60 bg-muted/30 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <tr class="border-b border-border/60 bg-muted/30 text-start text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                         <th class="px-4 py-2.5">Module</th>
                         @foreach(['Add', 'View', 'Update', 'Delete'] as $h)
                             <th class="px-3 py-2.5">{{ $h }}</th>

@@ -8,7 +8,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-border">
         <div>
             <div class="flex items-center gap-2">
-                <span class="p-2 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-xl border border-purple-500/20">
+                <span class="p-2 bg-slate-500/10 text-slate-600 dark:text-slate-400 rounded-xl border border-slate-500/20">
                     <x-lucide-shield class="size-6" />
                 </span>
                 <div>
@@ -22,7 +22,7 @@
                 <x-lucide-arrow-left class="size-4 mr-1.5" />
                 <span>Access Metrics</span>
             </x-ui.button>
-            <x-ui.button href="{{ route('users.settings') }}" as="a" variant="default" size="sm" class="bg-purple-600 hover:bg-purple-700 text-white shadow-xs">
+            <x-ui.button href="{{ route('users.settings') }}" as="a" variant="default" size="sm" class="bg-slate-600 hover:bg-slate-700 text-white shadow-xs">
                 <x-lucide-settings class="size-4 mr-1.5" />
                 <span>MFA Policy Settings</span>
             </x-ui.button>
@@ -53,7 +53,7 @@
                     <h3 class="text-3xl font-extrabold text-foreground mt-1">{{ $stats['totalUsers'] ?? count($users) }}</h3>
                     <p class="text-xs text-muted-foreground mt-1">Identities provisioned</p>
                 </div>
-                <div class="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20">
+                <div class="w-12 h-12 rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center border border-slate-500/20">
                     <x-lucide-users class="size-6" />
                 </div>
             </x-ui.card-content>
@@ -78,10 +78,10 @@
             <x-ui.card-content class="p-5 flex items-center justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Authenticator (TOTP)</p>
-                    <h3 class="text-3xl font-extrabold text-purple-600 dark:text-purple-400 mt-1">{{ $stats['authenticatorRequired'] ?? $stats['enrolledCount'] ?? 1 }}</h3>
+                    <h3 class="text-3xl font-extrabold text-slate-600 dark:text-slate-400 mt-1">{{ $stats['authenticatorRequired'] ?? $stats['enrolledCount'] ?? 1 }}</h3>
                     <p class="text-xs text-muted-foreground mt-1">RFC-6238 mobile apps</p>
                 </div>
-                <div class="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20">
+                <div class="w-12 h-12 rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center border border-slate-500/20">
                     <x-lucide-smartphone class="size-6" />
                 </div>
             </x-ui.card-content>
@@ -106,13 +106,13 @@
     <x-ui.card variant="sectioned" class="border shadow-xs bg-card overflow-hidden" x-data="{ openPolicy: false }">
         <div class="p-5 border-b border-border flex items-center justify-between gap-4 bg-muted/20">
             <div class="flex items-center gap-3">
-                <div class="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                <div class="p-2 rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20">
                     <x-lucide-sliders-horizontal class="size-5" />
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
                         <h3 class="text-base font-bold text-foreground">Global Security & MFA Policies</h3>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-600 border border-purple-500/20">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-500/10 text-slate-600 border border-slate-500/20">
                             Enterprise Engine
                         </span>
                     </div>
@@ -132,7 +132,7 @@
                     <!-- Enforcement Scope -->
                     <div class="space-y-2" x-data="{ tier: '{{ $securityPolicies['mfa_enforcement'] ?? 'privileged_only' }}' }">
                         <label for="mfa_mfa_enforcement" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Enforcement Tier</label>
-                        <select id="mfa_mfa_enforcement" name="mfa_enforcement" x-model="tier" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                        <select id="mfa_mfa_enforcement" name="mfa_enforcement" x-model="tier" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-slate-500">
                             <option value="off">Disabled (Optional for all)</option>
                             <option value="optional">User Choice (Self-enrollment)</option>
                             <option value="privileged_only">Privileged Roles Only (Configurable)</option>
@@ -153,7 +153,7 @@
                                     <label class="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer select-none">
                                         <input type="checkbox" name="privileged_roles[]" value="{{ $role->slug ?? $role->name }}" 
                                             {{ in_array($role->slug ?? $role->name, $activePrivilegedRoles) ? 'checked' : '' }}
-                                            class="rounded border-input text-purple-600 focus:ring-purple-500 size-3.5">
+                                            class="rounded border-input text-slate-600 focus:ring-slate-500 size-3.5">
                                         <span class="font-medium text-[11px]">{{ $role->name ?? $role->slug }}</span>
                                         <span class="text-[10px] text-muted-foreground/70 font-mono">({{ $role->slug ?? $role->name }})</span>
                                     </label>
@@ -173,28 +173,28 @@
                     <!-- Max Failed Attempts -->
                     <div class="space-y-2">
                         <label for="mfa_max_failed_attempts" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Max Failed Attempts</label>
-                        <input id="mfa_max_failed_attempts" type="number" name="max_failed_attempts" min="1" max="20" value="{{ $securityPolicies['max_failed_attempts'] ?? 5 }}" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                        <input id="mfa_max_failed_attempts" type="number" name="max_failed_attempts" min="1" max="20" value="{{ $securityPolicies['max_failed_attempts'] ?? 5 }}" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-slate-500">
                         <p class="text-[11px] text-muted-foreground">Consecutive errors before account lockout.</p>
                     </div>
 
                     <!-- Failed Login Lockout Duration -->
                     <div class="space-y-2">
                         <label for="mfa_lockout_duration_minutes" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Login Freeze (Mins)</label>
-                        <input id="mfa_lockout_duration_minutes" type="number" name="lockout_duration_minutes" min="1" max="1440" value="{{ $securityPolicies['lockout_duration_minutes'] ?? $securityPolicies['lockout_minutes'] ?? 15 }}" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                        <input id="mfa_lockout_duration_minutes" type="number" name="lockout_duration_minutes" min="1" max="1440" value="{{ $securityPolicies['lockout_duration_minutes'] ?? $securityPolicies['lockout_minutes'] ?? 15 }}" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-slate-500">
                         <p class="text-[11px] text-muted-foreground">Failed login freeze before retry.</p>
                     </div>
 
                     <!-- Inactivity Idle Screen Lock -->
                     <div class="space-y-2">
                         <label for="mfa_idle_lock_minutes" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Idle Auto-Lock (Mins)</label>
-                        <input id="mfa_idle_lock_minutes" type="number" name="idle_lock_minutes" min="0" max="1440" value="{{ $securityPolicies['idle_lock_minutes'] ?? 15 }}" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                        <input id="mfa_idle_lock_minutes" type="number" name="idle_lock_minutes" min="0" max="1440" value="{{ $securityPolicies['idle_lock_minutes'] ?? 15 }}" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-slate-500">
                         <p class="text-[11px] text-muted-foreground">Screen lock on inactivity (0 = off).</p>
                     </div>
 
                     <!-- Remember Device Bypass Window -->
                     <div class="space-y-2">
                         <label for="mfa_remember_device_days" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Remember Device (Days)</label>
-                        <input id="mfa_remember_device_days" type="number" name="remember_device_days" min="0" max="365" value="{{ $securityPolicies['remember_device_days'] ?? 30 }}" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                        <input id="mfa_remember_device_days" type="number" name="remember_device_days" min="0" max="365" value="{{ $securityPolicies['remember_device_days'] ?? 30 }}" class="w-full text-xs rounded-xl border border-input bg-background text-foreground py-2 px-3 focus:outline-none focus:ring-1 focus:ring-slate-500">
                         <p class="text-[11px] text-muted-foreground">Device bypass cookie authorization window.</p>
                     </div>
                 </div>
@@ -204,28 +204,28 @@
                     <label class="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Allowed Authentication Factors</label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                         <label class="flex items-center gap-2.5 p-3 rounded-xl border border-border bg-muted/20 cursor-pointer hover:bg-muted/30 transition-colors">
-                            <input type="checkbox" name="allow_passkeys" value="1" {{ !empty($securityPolicies['allow_passkeys']) ? 'checked' : '' }} class="rounded border-input text-purple-600 focus:ring-0">
+                            <input type="checkbox" name="allow_passkeys" value="1" {{ !empty($securityPolicies['allow_passkeys']) ? 'checked' : '' }} class="rounded border-input text-slate-600 focus:ring-0">
                             <div>
                                 <strong class="block font-semibold">Passkeys / FIDO2</strong>
                                 <span class="text-[11px] text-muted-foreground">Biometrics & hardware keys</span>
                             </div>
                         </label>
                         <label class="flex items-center gap-2.5 p-3 rounded-xl border border-border bg-muted/20 cursor-pointer hover:bg-muted/30 transition-colors">
-                            <input type="checkbox" name="allow_totp" value="1" {{ !empty($securityPolicies['allow_totp']) ? 'checked' : '' }} class="rounded border-input text-purple-600 focus:ring-0">
+                            <input type="checkbox" name="allow_totp" value="1" {{ !empty($securityPolicies['allow_totp']) ? 'checked' : '' }} class="rounded border-input text-slate-600 focus:ring-0">
                             <div>
                                 <strong class="block font-semibold">Authenticator Apps</strong>
                                 <span class="text-[11px] text-muted-foreground">Google/Microsoft RFC-6238</span>
                             </div>
                         </label>
                         <label class="flex items-center gap-2.5 p-3 rounded-xl border border-border bg-muted/20 cursor-pointer hover:bg-muted/30 transition-colors">
-                            <input type="checkbox" name="allow_device_code" value="1" {{ !empty($securityPolicies['allow_device_code']) ? 'checked' : '' }} class="rounded border-input text-purple-600 focus:ring-0">
+                            <input type="checkbox" name="allow_device_code" value="1" {{ !empty($securityPolicies['allow_device_code']) ? 'checked' : '' }} class="rounded border-input text-slate-600 focus:ring-0">
                             <div>
                                 <strong class="block font-semibold">Device Pairing Codes</strong>
                                 <span class="text-[11px] text-muted-foreground">DEV-XXXXXX single-use codes</span>
                             </div>
                         </label>
                         <label class="flex items-center gap-2.5 p-3 rounded-xl border border-border bg-muted/20 cursor-pointer hover:bg-muted/30 transition-colors">
-                            <input type="checkbox" name="allow_recovery_codes" value="1" {{ !empty($securityPolicies['allow_recovery_codes']) ? 'checked' : '' }} class="rounded border-input text-purple-600 focus:ring-0">
+                            <input type="checkbox" name="allow_recovery_codes" value="1" {{ !empty($securityPolicies['allow_recovery_codes']) ? 'checked' : '' }} class="rounded border-input text-slate-600 focus:ring-0">
                             <div>
                                 <strong class="block font-semibold">Recovery Backup</strong>
                                 <span class="text-[11px] text-muted-foreground">8-character emergency codes</span>
@@ -238,7 +238,7 @@
                     <button type="button" @click="openPolicy = false" class="px-4 py-2 text-xs font-semibold text-foreground bg-muted hover:bg-muted/80 rounded-xl transition-colors">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+                    <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-slate-600 hover:bg-slate-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
                         <x-lucide-check-circle-2 class="size-4" />
                         <span>Save Security Policies</span>
                     </button>
@@ -368,7 +368,7 @@
             @else
                 <x-ui.data-table :columns="$mfaColumns" :rows="$mfaRows" :page-size="10" :selectable="false" search-placeholder="Search user, CNIC, method or status..." sticky-actions>
                     <x-slot:actions>
-                        <x-ui.button size="sm" class="bg-purple-600 text-white hover:bg-purple-700" @click="openRecoveryConsole(item.r.id)">
+                        <x-ui.button size="sm" class="bg-slate-600 text-white hover:bg-slate-700" @click="openRecoveryConsole(item.r.id)">
                             <x-lucide-sliders class="size-4" /> Manage
                         </x-ui.button>
                     </x-slot:actions>
@@ -383,7 +383,7 @@
     <div class="relative bg-card rounded-2xl max-w-3xl w-full border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         <!-- Modal Top Bar (LaraSlice Purple Gradient) -->
-        <div class="bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 px-6 py-4 flex items-center justify-between text-white">
+        <div class="bg-gradient-to-r from-slate-700 via-slate-600 to-indigo-600 px-6 py-4 flex items-center justify-between text-white">
             <div class="flex items-center gap-2.5">
                 <x-lucide-shield-alert class="size-5 text-white" />
                 <h3 id="modalTitle" class="font-bold text-base tracking-wide">MFA Recovery Console</h3>
@@ -397,7 +397,7 @@
             <!-- User Summary Card -->
             <div class="bg-muted/30 rounded-xl p-4 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-4">
-                    <div id="modalAvatar" class="w-14 h-14 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 font-bold text-lg flex items-center justify-center shrink-0 border border-purple-500/20">
+                    <div id="modalAvatar" class="w-14 h-14 rounded-full bg-slate-500/10 text-slate-600 dark:text-slate-400 font-bold text-lg flex items-center justify-center shrink-0 border border-slate-500/20">
                         AD
                     </div>
                     <div>
@@ -414,7 +414,7 @@
                     </div>
                 </div>
                 <div class="flex sm:flex-col items-end justify-between gap-2 shrink-0">
-                    <span id="modalIdBadge" class="px-3 py-1 font-mono text-xs font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-lg border border-purple-500/20">
+                    <span id="modalIdBadge" class="px-3 py-1 font-mono text-xs font-bold bg-slate-500/10 text-slate-600 dark:text-slate-400 rounded-lg border border-slate-500/20">
                         000001
                     </span>
                     <span id="modalEnrollmentBadge" class="px-2.5 py-0.5 text-xs font-semibold bg-emerald-500/10 text-emerald-600 rounded-full border border-emerald-500/20">
@@ -430,7 +430,7 @@
                     <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">Passkeys</p>
                 </div>
                 <div class="bg-card p-3 rounded-xl border border-border shadow-xs">
-                    <p id="modalStatRecovery" class="text-2xl font-bold text-purple-600 dark:text-purple-400">0</p>
+                    <p id="modalStatRecovery" class="text-2xl font-bold text-slate-600 dark:text-slate-400">0</p>
                     <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">Recovery Codes</p>
                 </div>
                 <div class="bg-card p-3 rounded-xl border border-border shadow-xs">
@@ -449,10 +449,10 @@
                 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <!-- Action 1: Issue Device Enrollment Code -->
-                    <div class="bg-card p-4 rounded-xl border border-purple-500/20 hover:border-purple-500/40 transition-colors flex flex-col justify-between shadow-xs">
+                    <div class="bg-card p-4 rounded-xl border border-slate-500/20 hover:border-slate-500/40 transition-colors flex flex-col justify-between shadow-xs">
                         <div>
                             <div class="flex items-center gap-2 mb-1.5">
-                                <span class="p-1.5 bg-purple-500/10 text-purple-600 rounded-lg">
+                                <span class="p-1.5 bg-slate-500/10 text-slate-600 rounded-lg">
                                     <x-lucide-qr-code class="size-4" />
                                 </span>
                                 <h6 class="text-sm font-bold text-foreground">Issue Device Enrollment Code</h6>
@@ -463,7 +463,7 @@
                         </div>
                         <form id="formIssueDeviceCode" method="POST" class="mt-4">
                             @csrf
-                            <button type="submit" class="w-full sm:w-auto px-4 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-lg shadow-xs transition-colors">
+                            <button type="submit" class="w-full sm:w-auto px-4 py-2 text-xs font-bold text-white bg-slate-600 hover:bg-slate-700 rounded-lg shadow-xs transition-colors">
                                 Generate Code
                             </button>
                         </form>
@@ -557,7 +557,7 @@
             <!-- Working Tabs: Credentials, Sessions, Audit Trail -->
             <div class="pt-4 border-t border-border">
                 <div class="flex items-center gap-6 text-xs font-medium text-muted-foreground border-b border-border">
-                    <button type="button" id="tabBtnCredentials" onclick="switchModalTab('credentials')" class="tab-btn text-purple-600 font-bold border-b-2 border-purple-600 pb-2 -mb-[1px] flex items-center gap-1.5 transition-colors">
+                    <button type="button" id="tabBtnCredentials" onclick="switchModalTab('credentials')" class="tab-btn text-slate-600 font-bold border-b-2 border-slate-600 pb-2 -mb-[1px] flex items-center gap-1.5 transition-colors">
                         <x-lucide-key class="size-3.5" /> Credentials
                     </button>
                     <button type="button" id="tabBtnSessions" onclick="switchModalTab('sessions')" class="tab-btn hover:text-foreground pb-2 -mb-[1px] flex items-center gap-1.5 transition-colors">
@@ -576,7 +576,7 @@
                         <div class="p-3.5 rounded-xl border border-border bg-muted/20">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-3">
-                                    <div class="p-2 rounded-lg bg-purple-500/10 text-purple-600"><x-lucide-smartphone class="size-4" /></div>
+                                    <div class="p-2 rounded-lg bg-slate-500/10 text-slate-600"><x-lucide-smartphone class="size-4" /></div>
                                     <div>
                                         <p class="text-xs font-bold text-foreground">Authenticator App (RFC-6238 TOTP)</p>
                                         <p class="text-[11px] text-muted-foreground">Standard 30-second rotating 6-digit codes (Google / MS Authenticator)</p>
@@ -615,7 +615,7 @@
                                         <p class="text-[11px] text-muted-foreground">Single-use fallback codes if phone or security key is lost</p>
                                     </div>
                                 </div>
-                                <span id="paneRecoveryCodesPill" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300">8 Remaining</span>
+                                <span id="paneRecoveryCodesPill" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-500/15 text-slate-700 dark:text-slate-300">8 Remaining</span>
                             </div>
                         </div>
                     </div>
@@ -679,13 +679,13 @@
 <!-- Issued Device Code Modal -->
 <div id="deviceCodeResultModal" class="fixed inset-0 z-[70] overflow-y-auto bg-slate-950/80 backdrop-blur-xs transition-opacity flex items-center justify-center p-4">
     <div class="relative bg-card rounded-2xl max-w-sm w-full border border-border shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-150">
-        <div class="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center mx-auto mb-3">
+        <div class="w-12 h-12 rounded-xl bg-slate-500/10 text-slate-600 flex items-center justify-center mx-auto mb-3">
             <x-lucide-qr-code class="size-6" />
         </div>
         <h4 class="text-base font-bold text-foreground">Device Enrollment Code</h4>
         <p class="text-xs text-muted-foreground mt-0.5">Issued for {{ session('device_code_modal.user_name') }}</p>
 
-        <div class="my-5 p-4 bg-muted/40 rounded-xl border border-border font-mono text-2xl font-extrabold tracking-widest text-purple-600 select-all">
+        <div class="my-5 p-4 bg-muted/40 rounded-xl border border-border font-mono text-2xl font-extrabold tracking-widest text-slate-600 select-all">
             {{ session('device_code_modal.code') }}
         </div>
 
@@ -693,7 +693,7 @@
             Valid for <strong>{{ session('device_code_modal.expires_in') }}</strong>. Provide this code to the official to register their new device.
         </p>
 
-        <button type="button" onclick="document.getElementById('deviceCodeResultModal').remove()" class="w-full px-4 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-xl transition-colors shadow-xs">
+        <button type="button" onclick="document.getElementById('deviceCodeResultModal').remove()" class="w-full px-4 py-2 text-xs font-bold text-white bg-slate-600 hover:bg-slate-700 rounded-xl transition-colors shadow-xs">
             Done
         </button>
     </div>
@@ -768,7 +768,7 @@ function openRecoveryConsole(userId) {
 
     if (data.recoveryCodes > 0) {
         recoveryPill.textContent = data.recoveryCodes + ' Remaining';
-        recoveryPill.className = 'px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/20';
+        recoveryPill.className = 'px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/20';
     } else {
         recoveryPill.textContent = 'None Active';
         recoveryPill.className = 'px-2 py-0.5 rounded text-[11px] font-semibold bg-muted text-muted-foreground';
@@ -840,7 +840,7 @@ function openRecoveryConsole(userId) {
             if (log.severity === 'success') badgeClass = 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
             else if (log.severity === 'danger' || log.severity === 'error') badgeClass = 'bg-red-500/10 text-red-600 border-red-500/20';
             else if (log.severity === 'warning') badgeClass = 'bg-amber-500/10 text-amber-600 border-amber-500/20';
-            else if (log.severity === 'info') badgeClass = 'bg-purple-500/10 text-purple-600 border-purple-500/20';
+            else if (log.severity === 'info') badgeClass = 'bg-slate-500/10 text-slate-600 border-slate-500/20';
 
             return `
                 <div class="p-3 rounded-xl border border-border bg-card flex items-start justify-between text-xs gap-3">
@@ -893,7 +893,7 @@ function switchModalTab(tab) {
         const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
         const pane = document.getElementById('pane' + t.charAt(0).toUpperCase() + t.slice(1));
         if (t === tab) {
-            btn.className = 'tab-btn text-purple-600 font-bold border-b-2 border-purple-600 pb-2 -mb-[1px] flex items-center gap-1.5 transition-colors';
+            btn.className = 'tab-btn text-slate-600 font-bold border-b-2 border-slate-600 pb-2 -mb-[1px] flex items-center gap-1.5 transition-colors';
             pane.classList.remove('hidden');
         } else {
             btn.className = 'tab-btn hover:text-foreground pb-2 -mb-[1px] flex items-center gap-1.5 transition-colors text-muted-foreground';

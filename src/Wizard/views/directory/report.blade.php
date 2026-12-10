@@ -49,9 +49,9 @@
         <table id="ls-report-table" class="w-full text-sm">
             <thead>
                 <tr class="bg-muted/50">
-                    <th class="text-left font-semibold px-4 py-2.5">{{ $report['groupLabel'] }}</th>
+                    <th class="text-start font-semibold px-4 py-2.5">{{ $report['groupLabel'] }}</th>
                     @foreach($report['columns'] as $column)
-                    <th class="font-semibold px-4 py-2.5 text-right">{{ $column }}</th>
+                    <th class="font-semibold px-4 py-2.5 text-end">{{ $column }}</th>
                     @endforeach
                 </tr>
             </thead>
@@ -60,7 +60,7 @@
                 <tr class="border-t border-border/50">
                     <td class="px-4 py-2.5 font-medium">{{ $row['label'] }}</td>
                     @foreach($row['values'] as $value)
-                    <td class="px-4 py-2.5 text-right tabular-nums">{{ $value }}</td>
+                    <td class="px-4 py-2.5 text-end tabular-nums">{{ $value }}</td>
                     @endforeach
                 </tr>
                 @empty
@@ -72,7 +72,7 @@
                 <tr class="border-t-2 border-border bg-muted/30 font-bold">
                     <td class="px-4 py-2.5">Total</td>
                     @foreach($report['totals'] as $total)
-                    <td class="px-4 py-2.5 text-right tabular-nums">{{ $total }}</td>
+                    <td class="px-4 py-2.5 text-end tabular-nums">{{ $total }}</td>
                     @endforeach
                 </tr>
             </tfoot>

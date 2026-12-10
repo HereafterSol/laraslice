@@ -31,9 +31,39 @@ final class NavStructure
     /**
      * @return array{slices: array<int, array<string, mixed>>, main: array<int, array{title: string, items: array<int, array<string, mixed>>}>, activeGroup: ?string}
      */
+    /**
+     * Drop duplicate nav entries (same label + same URL path):
+     * an app may carry the same slice twice (e.g. a ported copy
+     * beside the original), but the sidebar must never render
+     * it twice. First occurrence wins.
+     *
+     * @param  array<int, array<string, mixed>>  $slices
+     * @return array<int, array<string, mixed>>
+     */
+    public static function dedupeSlices(array $slices): array
+    {
+        $seen = [];
+        $out = [];
+        foreach ($slices as $s) {
+            $label = strtolower(trim((string) ($s['label'] ?? $s['title'] ?? $s['name'] ?? '')));
+            $path = trim((string) parse_url((string) ($s['url'] ?? ''), PHP_URL_PATH), '/');
+            // Last segment: copies may sit under different
+            // prefixes (/accounting/... vs /erp/accounting/...).
+            $leaf = $path === '' ? '' : basename($path);
+            $key = $label.'|'.$leaf;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $out[] = $s;
+        }
+
+        return $out;
+    }
+
     public static function build(): array
     {
-        $slices = \LaraSlice\Facades\LaraSlice::getNavigableSlices();
+        $slices = self::dedupeSlices(\LaraSlice\Facades\LaraSlice::getNavigableSlices());
 
         $sliceNavItem = static fn (array $s) => [
             'title' => $s['label'] ?? $s['title'] ?? $s['name'] ?? 'Slice',
@@ -65,6 +95,25 @@ final class NavStructure
         if ($canUseStudio) {
             $workspaceItems[] = ['title' => 'Slice Studio', 'icon' => 'wand-2', 'url' => route('laraslice.wizard'), 'children' => []];
         }
+        // Admin Mode / Business Mode (owner directive 10 Dec
+        // 2026): system surfaces live behind the one mode
+        // switch. Admin mode's sidebar is the grouped system
+        // navigation only; business mode never shows it.
+        $modeUser = auth()->user();
+        $canAdminMode = AdminMode::canUse($modeUser);
+        $mode = AdminMode::current($modeUser);
+        if ($mode === AdminMode::ADMIN) {
+            $adminMain = AdminMode::groups($slices, $sliceNavItem, $modeUser);
+
+            return [
+                'slices' => $slices,
+                'main' => $adminMain,
+                'activeGroup' => self::activeGroup($adminMain),
+                'mode' => $mode,
+                'canAdminMode' => $canAdminMode,
+            ];
+        }
+
         $navMain = [
             ['title' => 'Workspace', 'items' => $workspaceItems],
         ];
@@ -78,7 +127,8 @@ final class NavStructure
         $navCore = [];
         foreach ($slices as $s) {
             $grp = $s['group'] ?? null;
-            if (! empty($s['core'])) {
+            if (! empty($s['core']) || AdminMode::isSystemSlice($s)) {
+                // System surface: Admin mode only, never business.
                 $navCore[] = $sliceNavItem($s);
             } elseif ($grp && $grp !== 'Vertical Slices') {
                 $navDomains[$grp][] = $sliceNavItem($s);
@@ -100,14 +150,16 @@ final class NavStructure
         if (! empty($navUngrouped)) {
             $navMain[] = ['title' => 'Vertical Slices', 'items' => $navUngrouped];
         }
-        if (! empty($navCore)) {
-            $navMain[] = ['title' => 'Administration', 'items' => $navCore];
-        }
+        // No Administration group in business mode: core/system
+        // slices sit behind the Admin Mode switch ($navCore is
+        // filed into the grouped system sidebar there).
 
         return [
             'slices' => $slices,
             'main' => $navMain,
             'activeGroup' => self::activeGroup($navMain),
+            'mode' => $mode,
+            'canAdminMode' => $canAdminMode,
         ];
     }
 
@@ -202,7 +254,7 @@ final class NavStructure
     public static function paletteItems(): array
     {
         $items = [];
-        foreach (\LaraSlice\Facades\LaraSlice::getNavigableSlices(true) as $s) {
+        foreach (self::dedupeSlices(\LaraSlice\Facades\LaraSlice::getNavigableSlices(true)) as $s) {
             $items[] = [
                 'title' => (string) ($s['label'] ?? $s['title'] ?? $s['name'] ?? 'Slice'),
                 'url' => (string) ($s['url'] ?? ''),

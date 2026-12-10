@@ -89,7 +89,7 @@ class PackageWiringTest extends TestCase
 
     public function test_the_studio_layout_carries_a_csrf_meta_tag(): void
     {
-        $this->actingAs($this->makeSuperAdmin());
+        $this->actingAs($this->makeSuperAdmin())->withSession(['mfa_verified_at' => now()->timestamp]);
 
         $this->get('/laraslice/studio?mode=design&view=schema')
             ->assertOk()

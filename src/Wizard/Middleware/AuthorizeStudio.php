@@ -5,13 +5,15 @@ namespace LaraSlice\Wizard\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use LaraSlice\Core\Security\Access;
+use LaraSlice\Wizard\StudioPermissions;
 use Symfony\Component\HttpFoundation\Response;
 
 class AuthorizeStudio
 {
     /**
-     * Require the given studio permission (or the `studio.*` wildcard) for this route.
+     * Require the given studio permission for this route. The
+     * `studio.*` wildcard also satisfies the gate UNLESS enforced
+     * mode is on (StudioPermissions — Phase 0).
      */
     public function handle(Request $request, Closure $next, string $permission = 'studio.access'): Response
     {
@@ -25,7 +27,7 @@ class AuthorizeStudio
             return redirect()->guest(Route::has('login') ? route('login') : '/');
         }
 
-        if (Access::allows($user, [$permission, 'studio.*'])) {
+        if (StudioPermissions::allows($user, $permission)) {
             return $next($request);
         }
 

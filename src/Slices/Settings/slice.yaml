@@ -34,3 +34,18 @@ permissions:
   - ai.settings.view
   - ai.settings.edit
   - ai.copilot.use
+ui_benchmark:
+  references:
+    - 'Linear settings'
+    - 'GitHub settings'
+  pattern_matrix:
+    layout: 'Split-pane workspace: persistent section nav (inline-start) + section content'
+    search: 'Settings search across sections (planned with workspace)'
+    table_vs_grid: 'Neither — sectioned forms'
+    actions: 'Per-section save with dirty-state indicator; no global save'
+    detail: 'Each section is its own route; deep-linkable'
+    create_edit: 'Sections register themselves; slices contribute sections via declaration'
+    states: 'Saved confirmation inline; validation errors at field level'
+    settings: 'This IS the settings surface; secrets stay in env by rule'
+    mobile: 'Section nav becomes a select/accordion above content'
+  deviations: 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.'

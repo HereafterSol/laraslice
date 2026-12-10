@@ -289,7 +289,7 @@ PHP);
             ->getJson('/laraslice/studio/metadata/Ledger/schema')
             ->assertForbidden();
 
-        $this->actingAs($this->makeSuperAdmin())
+        $this->actingAs($this->makeSuperAdmin())->withSession(['mfa_verified_at' => now()->timestamp])
             ->getJson('/laraslice/studio/metadata/Ledger/schema')
             ->assertOk()
             ->assertJsonPath('schema', 'laraslice/slice-schema')
@@ -299,7 +299,7 @@ PHP);
 
     public function test_schema_endpoint_rejection_is_per_issue_and_readable(): void
     {
-        $response = $this->actingAs($this->makeSuperAdmin())
+        $response = $this->actingAs($this->makeSuperAdmin())->withSession(['mfa_verified_at' => now()->timestamp])
             ->getJson('/laraslice/studio/metadata/Nope/schema')
             ->assertNotFound()
             ->assertJsonPath('success', false);
@@ -349,7 +349,7 @@ PHP);
 
     public function test_explorer_page_renders_the_generated_form(): void
     {
-        $this->actingAs($this->makeSuperAdmin())
+        $this->actingAs($this->makeSuperAdmin())->withSession(['mfa_verified_at' => now()->timestamp])
             ->get('/laraslice/studio/explorer/Ledger')
             ->assertOk()
             ->assertSee('Ledger Entries')
@@ -361,7 +361,7 @@ PHP);
 
     public function test_explorer_unknown_slice_shows_the_issue(): void
     {
-        $this->actingAs($this->makeSuperAdmin())
+        $this->actingAs($this->makeSuperAdmin())->withSession(['mfa_verified_at' => now()->timestamp])
             ->get('/laraslice/studio/explorer/Nope')
             ->assertNotFound()
             ->assertSee('No slice matches');

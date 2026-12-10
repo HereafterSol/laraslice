@@ -5,9 +5,12 @@ namespace LaraSlice\Slices\Settings\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Crypt;
+use LaraSlice\Core\Tenancy\Traits\HasTenant;
 
 class Setting extends Model
 {
+    use HasTenant;
+
     protected $table = 'settings';
 
     protected $fillable = [

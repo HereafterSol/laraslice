@@ -130,7 +130,7 @@
         <table class="w-full text-xs">
             <thead>
                 <tr class="bg-muted/50">
-                    <th class="text-left font-semibold px-3 py-2 sticky left-0 bg-muted/50 min-w-44">{{ $matrix['row_label'] ?? 'Employee' }}</th>
+                    <th class="text-start font-semibold px-3 py-2 sticky start-0 bg-muted/50 min-w-44">{{ $matrix['row_label'] ?? 'Employee' }}</th>
                     @foreach($matrix['days'] as $day)
                     <th class="font-medium px-1 py-2 text-center {{ $day['weekend'] ? 'text-muted-foreground/60' : 'text-muted-foreground' }}">
                         @if(($matrix['period'] ?? 'month') === 'week')
@@ -148,7 +148,7 @@
             <tbody>
                 @forelse($matrix['rows'] as $row)
                 <tr class="border-t border-border/50">
-                    <td class="px-3 py-2 sticky left-0 bg-background">
+                    <td class="px-3 py-2 sticky start-0 bg-background">
                         <span class="flex items-center gap-2.5">
                             <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-[11px] font-bold">{{ $initials($row['label']) }}</span>
                             <span class="min-w-0">

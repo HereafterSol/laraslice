@@ -36,7 +36,7 @@
 
         <form method="POST" action="{{ $storeUrl }}" enctype="multipart/form-data" class="mt-6 flex flex-col gap-4">
             @csrf
-            <input type="file" name="file" accept=".csv,text/csv" required class="block w-full text-sm text-foreground file:mr-3 file:rounded-lg file:border file:border-border file:bg-background file:px-3 file:py-2 file:text-sm file:font-medium" />
+            <input type="file" name="file" accept=".csv,text/csv" required class="block w-full text-sm text-foreground file:me-3 file:rounded-lg file:border file:border-border file:bg-background file:px-3 file:py-2 file:text-sm file:font-medium" />
             @error('file')<p class="text-sm text-destructive">{{ $message }}</p>@enderror
             <div>
                 <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Upload and import</button>

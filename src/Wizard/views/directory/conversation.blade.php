@@ -23,12 +23,12 @@
          the section title + breadcrumb (source composition). --}}
     <div class="grid grid-cols-1 lg:grid-cols-[360px_1fr] rounded-xl border border-border bg-card overflow-hidden">
         {{-- Left pane: contact search + conversation list --}}
-        <div class="border-b lg:border-b-0 lg:border-r border-border">
+        <div class="border-b lg:border-b-0 lg:border-e border-border">
             <div class="p-3 border-b border-border/60">
                 <div class="relative">
-                    <x-lucide-search class="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 pointer-events-none" />
+                    <x-lucide-search class="size-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 pointer-events-none" />
                     <input type="text" x-model="q" placeholder="Type to search contact"
-                        class="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                        class="w-full ps-9 pe-3 py-2 rounded-lg border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
                 </div>
             </div>
             <div class="divide-y divide-border/50 max-h-[62vh] overflow-y-auto">
@@ -74,7 +74,7 @@
                         <div class="flex {{ $r['mine'] ? 'justify-end' : 'justify-start' }}">
                             <div class="max-w-[75%] rounded-2xl px-3.5 py-2.5 text-sm {{ $r['mine'] ? 'bg-primary text-primary-foreground rounded-br-md' : 'bg-muted text-foreground rounded-bl-md' }}">
                                 <p class="whitespace-pre-line">{{ $r['body'] }}</p>
-                                <p class="mt-1 text-right text-[10px] {{ $r['mine'] ? 'text-primary-foreground/70' : 'text-muted-foreground' }}">{{ \Illuminate\Support\Carbon::parse($r['at'])->format('d M, H:i') }}</p>
+                                <p class="mt-1 text-end text-[10px] {{ $r['mine'] ? 'text-primary-foreground/70' : 'text-muted-foreground' }}">{{ \Illuminate\Support\Carbon::parse($r['at'])->format('d M, H:i') }}</p>
                             </div>
                         </div>
                     @empty
@@ -104,7 +104,7 @@
         <div class="w-full max-w-md rounded-xl border border-border bg-card shadow-xl">
             <div class="flex items-center justify-between border-b border-border px-4 py-3">
                 <h3 class="text-sm font-semibold text-foreground">New Conversation</h3>
-                <button type="button" @click="newOpen = false" class="flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground" title="Close">
+                <button type="button" @click="newOpen = false" class="flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground" title="Close" aria-label="Close">
                     <x-lucide-x class="size-4" />
                 </button>
             </div>
@@ -113,7 +113,7 @@
                     <form method="POST" action="{{ $chat['urls']['start'] }}">
                         @csrf
                         <input type="hidden" name="user_id" value="{{ $u['id'] }}" />
-                        <button type="submit" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/60">
+                        <button type="submit" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors hover:bg-muted/60">
                             <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">{{ $initials($u['name']) }}</span>
                             <span class="text-sm font-medium text-foreground">{{ $u['name'] }}</span>
                         </button>

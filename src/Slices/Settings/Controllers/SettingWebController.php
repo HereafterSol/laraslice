@@ -56,7 +56,7 @@ class SettingWebController extends Controller
      */
     public function saveHubSection(Request $request, string $section): RedirectResponse
     {
-        $this->authorizeSettings(['settings.view', 'settings.smtp.edit']);
+        $this->authorizeSectionSave($section);
 
         $target = collect($this->hubSections())->firstWhere('id', $section);
         if ($target === null) {
@@ -88,6 +88,25 @@ class SettingWebController extends Controller
                     static fn (int $v) => $v > 0
                 ));
                 $value = json_encode($ids);
+            }
+            if ($field['type'] === 'bytes_mb') {
+                // Edited in MB, stored as bytes (fidelity D9):
+                // the raw byte count never reaches the admin.
+                $value = (string) (int) round(max(0, (float) $value) * 1048576);
+            }
+            if ($field['type'] === 'chips') {
+                // Checkbox chips over the declared option list,
+                // stored as the same comma string the consumer
+                // already parses. All-checked stores blank (the
+                // consumer's "no narrowing" state); none-checked
+                // stores a non-option sentinel so the intersection
+                // is empty rather than "all".
+                $declared = array_keys((array) ($field['options'] ?? []));
+                $checked = array_values(array_intersect($declared, array_map('strval', (array) $value)));
+                sort($checked);
+                $all = $declared;
+                sort($all);
+                $value = $checked === $all ? '' : ($checked === [] ? '-' : implode(',', $checked));
             }
             if ($field['secret'] && ($value === null || $value === '')) {
                 continue;
@@ -438,6 +457,49 @@ class SettingWebController extends Controller
     public function saveAi(Request $request): RedirectResponse
     {
         return app(AiChatController::class)->updateSettings($request);
+    }
+
+    /**
+     * Write gate for one hub section (audit V3/B3): saving
+     * requires an EDIT permission — the hub-wide
+     * `settings.edit`, the owning slice's edit permission,
+     * or a permission the section declaration itself names
+     * (`permission:` on the settings def). A read-only
+     * `settings.view` holder, or a holder of only another
+     * section's edit (e.g. `settings.smtp.edit`), can never
+     * write here. (The previous gate was any-of
+     * [settings.view, settings.smtp.edit], which let both
+     * of those write every section.)
+     */
+    private function authorizeSectionSave(string $section): void
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            abort(401, 'Unauthenticated.');
+        }
+
+        $candidates = ['settings.edit'];
+        $sliceName = \Illuminate\Support\Str::before($section, ':');
+        $handle = \Illuminate\Support\Str::after($section, ':');
+        $owner = app(\LaraSlice\Core\Discovery\SliceManager::class)->getSlice($sliceName);
+        if ($owner !== null) {
+            $base = \LaraSlice\Support\RecordActions::permissionBase($owner->raw, $owner->name);
+            $plural = \Illuminate\Support\Str::plural($base);
+            $candidates = array_merge($candidates, [
+                "{$base}.edit", "{$plural}.edit", "{$base}.*", "{$plural}.*",
+            ]);
+            foreach ((array) ($owner->raw['settings'] ?? []) as $def) {
+                if (is_array($def) && ($def['handle'] ?? null) === $handle
+                    && ! empty($def['permission']) && is_string($def['permission'])) {
+                    $candidates[] = $def['permission'];
+                }
+            }
+        }
+
+        if (! Access::allows($user, array_values(array_unique($candidates)))) {
+            abort(403, 'Access Denied: you do not have permission to edit this settings section.');
+        }
     }
 
     /**

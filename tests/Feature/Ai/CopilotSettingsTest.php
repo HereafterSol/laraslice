@@ -13,10 +13,10 @@ class CopilotSettingsTest extends TestCase
     {
         $admin = $this->makeSuperAdmin();
 
-        $this->actingAs($admin)->get('/laraslice/studio?mode=design&view=schema')->assertOk()->assertSee(self::BUBBLE, false);
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->get('/laraslice/studio?mode=design&view=schema')->assertOk()->assertSee(self::BUBBLE, false);
 
         Setting::set('ai.floating_bubble', 'false', 'ai');
-        $this->actingAs($admin)->get('/laraslice/studio?mode=design&view=schema')->assertOk()->assertDontSee(self::BUBBLE, false);
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->get('/laraslice/studio?mode=design&view=schema')->assertOk()->assertDontSee(self::BUBBLE, false);
     }
 
     public function test_bubble_says_whether_a_provider_key_is_configured(): void
@@ -24,14 +24,19 @@ class CopilotSettingsTest extends TestCase
         config(['laraslice.ai.providers.opencode.key' => null]);
         $admin = $this->makeSuperAdmin();
 
-        $this->actingAs($admin)->get('/laraslice/studio?mode=design&view=schema')->assertOk()
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->get('/laraslice/studio?mode=design&view=schema')->assertOk()
             ->assertSee('Built-in answers')
             ->assertDontSee('OpenCode Free');
 
         config(['laraslice.ai.providers.opencode.key' => 'test-key']);
-        $this->actingAs($admin)->get('/laraslice/studio?mode=design&view=schema')->assertOk()
+        // Welcome text is honest about routing (10 Dec 2026):
+        // open questions go to the provider, exact facts are
+        // built-in, each reply source-labelled — no blanket
+        // "Powered by" claim.
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->get('/laraslice/studio?mode=design&view=schema')->assertOk()
             ->assertDontSee('Built-in answers')
-            ->assertSee('Powered by');
+            ->assertSee('Open questions go to')
+            ->assertSee('each reply is labelled with its source');
     }
 
     public function test_bubble_is_hidden_from_users_without_copilot_access(): void

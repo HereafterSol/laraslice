@@ -34,7 +34,7 @@
                     </svg>
                 </button>
 
-                <div x-show="open" x-transition class="ml-5 mt-0.5 space-y-0.5 border-l border-border pl-3">
+                <div x-show="open" x-transition class="ms-5 mt-0.5 space-y-0.5 border-s border-border ps-3">
                     {{-- Parent slice link --}}
                     <a href="{{ $slice['url'] }}"
                        class="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium transition
@@ -64,7 +64,7 @@
                 @include('laraslice::partials.sidebar-icon', ['icon' => $slice['icon']])
                 <span>{{ $slice['label'] }}</span>
                 @if ($slice['badge'])
-                    <span class="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                    <span class="ms-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
                         {{ $slice['badge'] }}
                     </span>
                 @endif

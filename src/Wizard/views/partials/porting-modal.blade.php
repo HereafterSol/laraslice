@@ -1,11 +1,11 @@
 <!-- Port Legacy Application Studio Modal -->
-<div x-show="showPortModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" @keydown.escape.window="showPortModal = false" style="display: none;">
+<div x-show="showPortModal" role="dialog" aria-modal="true" aria-label="LaraSlice Porting Studio" x-trap.noscroll.inert="showPortModal" x-blat-dialog-focus="showPortModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" @keydown.escape.window="showPortModal = false" style="display: none;">
     <div class="w-full max-w-5xl rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto" @click.outside="showPortModal = false">
         <!-- Modal Header -->
         <div class="flex items-center justify-between border-b border-border/40 pb-4">
             <div class="flex items-center gap-3">
                 <div class="flex size-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xl">
-                    🚀
+                    
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
@@ -18,23 +18,23 @@
             <div class="flex items-center gap-2">
                 <button type="button" @click="loadPortedToStudio()" :disabled="!portPlanData && !portInspectionData" :class="(!portPlanData && !portInspectionData) ? 'opacity-40 cursor-not-allowed' : ''" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:bg-accent transition cursor-pointer shadow-xs" title="Load entire ported suite directly into Studio canvas (requires an analyzed plan)">
                     <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                    <span>📥 Load into Studio</span>
+                    <span><x-ui.icon name="icon:download" /> Load into Studio</span>
                 </button>
-                <button type="button" @click="showPortModal = false" class="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer">
-                    <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                <button type="button" @click="showPortModal = false" aria-label="Close" class="min-h-6 min-w-6 inline-flex items-center justify-center rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer">
+                    <x-ui.icon name="icon:close" class="size-5" />
                 </button>
             </div>
         </div>
 
         <!-- Inline error banner (replaces blocking alert() popups) -->
         <div x-show="portError" x-transition class="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-600 dark:text-rose-400">
-            <span class="text-sm leading-none mt-0.5">⚠️</span>
+            <x-ui.icon name="icon:warning" class="text-sm leading-none mt-0.5" />
             <div class="flex-1">
                 <p class="font-bold">Porting action failed</p>
                 <p x-text="portError" class="mt-0.5 opacity-90"></p>
             </div>
-            <button type="button" @click="portError = ''" class="rounded-md p-1 hover:bg-rose-500/20 transition cursor-pointer" title="Dismiss">
-                <span class="text-sm leading-none">✕</span>
+            <button type="button" @click="portError = ''" aria-label="Dismiss error" class="min-h-6 min-w-6 inline-flex items-center justify-center rounded-md p-1 hover:bg-destructive/20 transition cursor-pointer" title="Dismiss">
+                <x-ui.icon name="icon:close" class="size-4" />
             </button>
         </div>
 
@@ -43,10 +43,10 @@
             <div>
                 <label class="block text-xs font-semibold text-foreground mb-1">Architecture Preset / Example *</label>
                 <select x-model="portPreset" @change="selectPortPreset($event.target.value)" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-xs">
-                    <option value="erp">🏢 ERP Enterprise Suite (358 tables → 23 Slices, 15k records)</option>
-                    <option value="adjudication">⚖️ Dispute Adjudication (Hearings & Orders)</option>
-                    <option value="custom">🔍 Inspect Custom Local Project / Database</option>
-                    <option value="json">📋 Custom JSON Architecture Plan</option>
+                    <option value="erp">ERP Enterprise Suite (358 tables → 23 Slices, 15k records)</option>
+                    <option value="adjudication">Dispute Adjudication (Hearings & Orders)</option>
+                    <option value="custom">Inspect Custom Local Project / Database</option>
+                    <option value="json">Custom JSON Architecture Plan</option>
                 </select>
                 <span class="text-[10px] text-muted-foreground">Pre-configured canonical blueprint or dynamic introspection</span>
             </div>
@@ -60,7 +60,7 @@
                 <div class="flex gap-2">
                     <input type="text" x-model="portDomain" placeholder="e.g. ERP" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-xs">
                     <button type="button" @click="fetchPortPlan()" :disabled="portInspecting" class="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 transition shadow-xs cursor-pointer disabled:opacity-50">
-                        <span x-show="!portInspecting">🔍 Analyze</span>
+                        <span x-show="!portInspecting"><x-ui.icon name="icon:search" /> Analyze</span>
                         <span x-show="portInspecting">Analyzing...</span>
                     </button>
                 </div>
@@ -72,28 +72,28 @@
         <div class="flex items-center justify-between border-b border-border/60 pb-2">
             <div class="inline-flex rounded-lg p-0.5 bg-muted/60 border border-border text-xs">
                 <button type="button" @click="portActiveTab = 'sidebar'" :class="portActiveTab === 'sidebar' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                    <span>🖥️ Sidebar & Navigation Live Preview</span>
+                    <span><x-ui.icon name="icon:monitor" /> Sidebar & Navigation Live Preview</span>
                 </button>
                 <button type="button" @click="portActiveTab = 'vsa'" :class="portActiveTab === 'vsa' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                    <span>🏗️ VSA Domain Architecture</span>
+                    <span><x-ui.icon name="icon:construction" /> VSA Domain Architecture</span>
                 </button>
                 <button type="button" @click="portActiveTab = 'journeys'" :class="portActiveTab === 'journeys' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                    <span>🧭 User Journeys</span>
+                    <span><x-ui.icon name="icon:compass" /> User Journeys</span>
                 </button>
                 <button type="button" @click="portActiveTab = 'pages'" :class="portActiveTab === 'pages' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                    <span>📄 Page & UI Architecture</span>
+                    <span><x-ui.icon name="icon:file-text" /> Page & UI Architecture</span>
                 </button>
                 <button type="button" @click="portActiveTab = 'json'" :class="portActiveTab === 'json' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                    <span>📋 JSON Architecture Plan</span>
+                    <span><x-ui.icon name="icon:clipboard" /> JSON Architecture Plan</span>
                 </button>
                 <button type="button" @click="portActiveTab = 'etl'" :class="portActiveTab === 'etl' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                    <span>⚡ ETL Data Pipeline</span>
+                    <span><x-ui.icon name="icon:energy" /> ETL Data Pipeline</span>
                 </button>
                 <button type="button" @click="portActiveTab = 'datasources'" :class="portActiveTab === 'datasources' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                    <span>💾 Data Sources</span>
+                    <span><x-ui.icon name="icon:save" /> Data Sources</span>
                 </button>
                 <button type="button" @click="portActiveTab = 'log'" :class="portActiveTab === 'log' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                    <span>📜 Execution Terminal</span>
+                    <span><x-ui.icon name="icon:history" /> Execution Terminal</span>
                 </button>
             </div>
 
@@ -108,19 +108,19 @@
 
         <!-- Step-by-step Developer Guidance -->
         <div x-show="portPlanData" class="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
-            <p class="font-bold text-sm text-foreground mb-2">🧭 Recommended Porting Workflow</p>
+            <p class="font-bold text-sm text-foreground mb-2"><x-ui.icon name="icon:compass" /> Recommended Porting Workflow</p>
             <ol class="space-y-1.5 text-xs text-muted-foreground">
                 <li class="flex gap-2">
                     <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-500/20 text-blue-600 text-[10px] font-bold flex items-center justify-center">1</span>
-                    <span><strong class="text-foreground">Review User Journeys</strong> — Check the 🧭 User Journeys tab to understand how end users, admins, and clients flow through the system. This is the most important part.</span>
+                    <span><strong class="text-foreground">Review User Journeys</strong> — Check the  User Journeys tab to understand how end users, admins, and clients flow through the system. This is the most important part.</span>
                 </li>
                 <li class="flex gap-2">
                     <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-500/20 text-blue-600 text-[10px] font-bold flex items-center justify-center">2</span>
-                    <span><strong class="text-foreground">Inspect VSA Architecture</strong> — Review the 🏗️ tab to see how tables map to slices. Check for dead tables (v1 legacy) that should be skipped.</span>
+                    <span><strong class="text-foreground">Inspect VSA Architecture</strong> — Review the  tab to see how tables map to slices. Check for dead tables (v1 legacy) that should be skipped.</span>
                 </li>
                 <li class="flex gap-2">
                     <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-500/20 text-blue-600 text-[10px] font-bold flex items-center justify-center">3</span>
-                    <span><strong class="text-foreground">Review Page & UI</strong> — Check the 📄 tab to see the generated <code class="bg-muted px-1 rounded">ui:</code> schema with real columns and formatters.</span>
+                    <span><strong class="text-foreground">Review Page & UI</strong> — Check the  tab to see the generated <code class="bg-muted px-1 rounded">ui:</code> schema with real columns and formatters.</span>
                 </li>
                 <li class="flex gap-2">
                     <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-500/20 text-blue-600 text-[10px] font-bold flex items-center justify-center">4</span>
@@ -137,7 +137,7 @@
         <div x-show="portActiveTab === 'sidebar'" class="space-y-4">
             <!-- Source Navigation Comparison -->
             <div x-show="portPlanData?.sidebar_preview?.source_navigation?.groups?.length" class="rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-4">
-                <p class="font-bold text-sm text-foreground mb-1">🔍 Source Navigation Detected</p>
+                <p class="font-bold text-sm text-foreground mb-1"><x-ui.icon name="icon:search" /> Source Navigation Detected</p>
                 <p class="text-xs text-muted-foreground mb-2">
                     Found in: <code class="font-mono text-indigo-400" x-text="portPlanData?.sidebar_preview?.source_navigation?.source"></code>.
                     Compare how the source groups navigation vs our proposed VSA grouping below.
@@ -164,7 +164,7 @@
                     </div>
 
                     <!-- Scrollable Menu Groups (reorderable) -->
-                    <div class="space-y-3.5 overflow-y-auto pr-1 text-xs">
+                    <div class="space-y-3.5 overflow-y-auto pe-1 text-xs">
                         <template x-for="(group, gIdx) in (portPlanData?.sidebar_preview?.groups || [])" :key="gIdx">
                             <div class="space-y-1 rounded-lg border border-transparent hover:border-slate-700/50 p-1">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 flex items-center justify-between">
@@ -190,7 +190,7 @@
                         </template>
                     </div>
                     <div class="border-t border-slate-800 pt-2 mt-2">
-                        <p class="text-[10px] text-slate-500">💡 Use ▲▼ to reorder groups. Changes apply when you load into Blueprint Studio.</p>
+                        <p class="text-[10px] text-slate-500"><x-ui.icon name="icon:lightbulb" /> Use ▲▼ to reorder groups. Changes apply when you load into Blueprint Studio.</p>
                     </div>
                 </div>
 
@@ -203,7 +203,7 @@
                     </h4>
                     <p x-show="!portPlanData" class="text-xs text-muted-foreground leading-relaxed">
                         <span class="font-bold text-amber-600 dark:text-amber-400">Example — not your data.</span>
-                        In the legacy system, 358 tables created 101 raw sidebar items with 23 isolated settings tables under Administration. In LaraSlice VSA, all entities are grouped into bounded business contexts with tabbed views. Run <span class="font-bold">🔍 Analyze</span> against your source to see your real architecture here.
+                        In the legacy system, 358 tables created 101 raw sidebar items with 23 isolated settings tables under Administration. In LaraSlice VSA, all entities are grouped into bounded business contexts with tabbed views. Run <span class="font-bold"><x-ui.icon name="icon:search" /> Analyze</span> against your source to see your real architecture here.
                     </p>
                     <p x-show="portPlanData" class="text-xs text-muted-foreground leading-relaxed" x-text="'Analyzed ' + (portPlanData.summary?.total_legacy_tables || 0) + ' legacy tables → ' + (portPlanData.summary?.total_canonical_slices || 0) + ' canonical slices across ' + (portPlanData.summary?.total_modules || 0) + ' modules.'">
                     </p>
@@ -212,25 +212,25 @@
                     <div class="grid grid-cols-2 gap-2.5 pt-2">
                         <div class="rounded-lg border border-border/60 bg-muted/30 p-2.5 space-y-1">
                             <div class="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                <span>💼 Work (Projects & Tasks)</span>
+                                <span><x-ui.icon name="icon:briefcase" /> Work (Projects & Tasks)</span>
                             </div>
                             <p class="text-[11px] text-muted-foreground">Multi-tab Projects view: Overview, Milestones (100), Tasks (50), Members (50), Time Logs (19).</p>
                         </div>
                         <div class="rounded-lg border border-border/60 bg-muted/30 p-2.5 space-y-1">
                             <div class="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                <span>💳 Financial Accounting</span>
+                                <span><x-ui.icon name="icon:credit-card" /> Financial Accounting</span>
                             </div>
                             <p class="text-[11px] text-muted-foreground">Invoices (19) with line items (38), linked payments (14), bank accounts (16), and credit notes.</p>
                         </div>
                         <div class="rounded-lg border border-border/60 bg-muted/30 p-2.5 space-y-1">
                             <div class="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                <span>👥 Human Capital (HR)</span>
+                                <span><x-ui.icon name="icon:users" /> Human Capital (HR)</span>
                             </div>
                             <p class="text-[11px] text-muted-foreground">Employees (12), Shift Roster (240), Attendances (19), Leaves (10), Teams & Designations.</p>
                         </div>
                         <div class="rounded-lg border border-border/60 bg-muted/30 p-2.5 space-y-1">
                             <div class="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                <span>⚙️ Unified Settings Hub</span>
+                                <span> Unified Settings Hub</span>
                             </div>
                             <p class="text-[11px] text-muted-foreground">Consolidates 73 configuration tables into 1 single Settings slice with tabbed management.</p>
                         </div>
@@ -243,9 +243,9 @@
         <div x-show="portActiveTab === 'vsa'" class="space-y-3">
             <div x-show="!portPlanData" class="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 <p class="font-semibold text-foreground text-sm">No domain architecture yet</p>
-                <p class="mt-1">Click <span class="font-bold">🔍 Analyze</span> to reverse-engineer the legacy schema into bounded modules and slices.</p>
+                <p class="mt-1">Click <span class="font-bold"><x-ui.icon name="icon:search" /> Analyze</span> to reverse-engineer the legacy schema into bounded modules and slices.</p>
             </div>
-            <div class="max-h-[420px] overflow-y-auto space-y-3 pr-1">
+            <div class="max-h-[420px] overflow-y-auto space-y-3 pe-1">
                 <template x-for="(mod, mIdx) in (portPlanData?.modules || [])" :key="mIdx">
                     <div class="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
                         <div class="flex items-center justify-between border-b border-border/40 pb-2">
@@ -286,12 +286,12 @@
                 <template x-for="(journey, key) in (portPlanData.journeys || {})" :key="key">
                     <div class="rounded-xl border border-border bg-card p-4">
                         <div class="flex items-center gap-2 mb-2">
-                            <span class="text-lg" x-text="journey.persona === 'admin' ? '👑' : journey.persona === 'client' ? '🤝' : '👤'"></span>
+                            <span class="text-lg" x-text="journey.persona === 'admin' ? '' : journey.persona === 'client' ? '' : ''"></span>
                             <div>
                                 <p class="font-bold text-sm text-foreground" x-text="journey.name"></p>
                                 <p class="text-[11px] text-muted-foreground" x-text="journey.description"></p>
                             </div>
-                            <span class="ml-auto rounded-full bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5" x-text="journey.persona"></span>
+                            <span class="ms-auto rounded-full bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5" x-text="journey.persona"></span>
                         </div>
                         <template x-if="journey.steps">
                             <div class="flex items-center gap-1 flex-wrap mt-2">
@@ -333,7 +333,7 @@
         <div x-show="portActiveTab === 'pages'" class="space-y-4">
             <div x-show="!portPlanData" class="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 <p class="font-semibold text-foreground text-sm">No page architecture yet</p>
-                <p class="mt-1">Click <span class="font-bold">🔍 Analyze</span> to generate the per-slice page specifications (index, forms, workflows).</p>
+                <p class="mt-1">Click <span class="font-bold"><x-ui.icon name="icon:search" /> Analyze</span> to generate the per-slice page specifications (index, forms, workflows).</p>
             </div>
             <!-- Top Bar: Methodology Step Indicator -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
@@ -366,7 +366,7 @@
                         <input type="text" x-model="uiSliceSearch" placeholder="Filter slices (e.g. Projects, Invoices)..." class="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary">
                     </div>
                     <!-- Scrollable Slices List -->
-                    <div class="space-y-1 overflow-y-auto pr-1 text-xs flex-1">
+                    <div class="space-y-1 overflow-y-auto pe-1 text-xs flex-1">
                         <template x-for="sl in getAllUiSlices()" :key="sl.name">
                             <div @click="selectedUiSlice = sl.name; selectedUiSubTab = 'overview'" 
                                  :class="selectedUiSlice === sl.name ? 'border-primary/50 bg-primary/10 text-primary font-bold shadow-xs' : 'border-border/40 hover:bg-muted/40 text-foreground'"
@@ -401,16 +401,16 @@
                                 <!-- 4-Step Page Switcher Buttons -->
                                 <div class="inline-flex rounded-lg p-0.5 bg-muted/60 border border-border text-xs shrink-0">
                                     <button type="button" @click="selectedUiPage = 'index'" :class="selectedUiPage === 'index' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-2.5 py-1 rounded-md transition cursor-pointer">
-                                        📋 Listing (Index)
+                                         Listing (Index)
                                     </button>
                                     <button type="button" @click="selectedUiPage = 'show'" :class="selectedUiPage === 'show' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-2.5 py-1 rounded-md transition cursor-pointer">
-                                        🔍 Workspace (Show)
+                                         Workspace (Show)
                                     </button>
                                     <button type="button" @click="selectedUiPage = 'forms'" :class="selectedUiPage === 'forms' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-2.5 py-1 rounded-md transition cursor-pointer">
-                                        ✏️ Forms
+                                         Forms
                                     </button>
                                     <button type="button" @click="selectedUiPage = 'workflow'" :class="selectedUiPage === 'workflow' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-2.5 py-1 rounded-md transition cursor-pointer">
-                                        ⚡ Workflow
+                                         Workflow
                                     </button>
                                 </div>
                             </div>
@@ -421,10 +421,10 @@
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-muted/30 p-2.5 rounded-xl border border-border/60">
                                     <div class="inline-flex rounded-lg p-0.5 bg-muted/80 border border-border text-xs">
                                         <button type="button" @click="portIndexView = 'columns'" :class="portIndexView === 'columns' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                                            <span>⚙️ Semantic Columns & Formatters</span>
+                                            <span> Semantic Columns & Formatters</span>
                                         </button>
                                         <button type="button" @click="portIndexView = 'preview'" :class="portIndexView === 'preview' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1.5">
-                                            <span>👁️ Table Preview</span>
+                                            <span><x-ui.icon name="icon:view" /> Table Preview</span>
                                         </button>
                                     </div>
 
@@ -436,13 +436,13 @@
                                                 @click="if(!getSelectedUiSliceObj().ui) getSelectedUiSliceObj().ui = {}; if(!getSelectedUiSliceObj().ui.forms) getSelectedUiSliceObj().ui.forms = {}; getSelectedUiSliceObj().ui.forms.presentation = 'drawer'"
                                                 :class="(getSelectedUiSliceObj()?.ui?.forms?.presentation !== 'page') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'"
                                                 class="px-2 py-0.5 rounded text-[10px] transition cursor-pointer flex items-center gap-1">
-                                                <span>⚡ Slide-Over Drawer (?drawer=create)</span>
+                                                <span><x-ui.icon name="icon:energy" /> Slide-Over Drawer (?drawer=create)</span>
                                             </button>
                                             <button type="button" 
                                                 @click="if(!getSelectedUiSliceObj().ui) getSelectedUiSliceObj().ui = {}; if(!getSelectedUiSliceObj().ui.forms) getSelectedUiSliceObj().ui.forms = {}; getSelectedUiSliceObj().ui.forms.presentation = 'page'"
                                                 :class="(getSelectedUiSliceObj()?.ui?.forms?.presentation === 'page') ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'"
                                                 class="px-2 py-0.5 rounded text-[10px] transition cursor-pointer flex items-center gap-1">
-                                                <span>📄 Standalone Page</span>
+                                                <span><x-ui.icon name="icon:file-text" /> Standalone Page</span>
                                             </button>
                                         </div>
                                     </div>
@@ -454,7 +454,7 @@
                                     <div class="rounded-xl border border-border bg-card p-3 space-y-2">
                                         <div class="flex items-center justify-between border-b border-border/40 pb-1.5">
                                             <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                                <span>🔍</span> Multi-Dimensional Filters & Searchable Comboboxes
+                                                <x-ui.icon name="icon:search" /> Multi-Dimensional Filters & Searchable Comboboxes
                                             </span>
                                             <span class="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full">ERP Searchable Select Standard</span>
                                         </div>
@@ -500,7 +500,7 @@
                                             <span class="font-bold text-foreground text-xs">Composite Semantic Directory Columns</span>
                                             <span class="text-[10px] text-muted-foreground">Adjust display label, formatters, and sortability</span>
                                         </div>
-                                        <table class="w-full text-left">
+                                        <table class="w-full text-start">
                                             <thead class="bg-muted/50 text-[10px] uppercase font-bold text-muted-foreground border-b border-border">
                                                 <tr>
                                                     <th class="p-2 text-center w-12">Order</th>
@@ -589,7 +589,7 @@
                                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2">
                                             <div>
                                                 <span class="font-bold text-foreground text-xs flex items-center gap-1.5">
-                                                    <span>⚡</span> Table Row Actions & Deep-Linking Layout
+                                                    <x-ui.icon name="icon:energy" /> Table Row Actions & Deep-Linking Layout
                                                 </span>
                                                 <p class="text-[10px] text-muted-foreground">Select presentation format for row-level operations</p>
                                             </div>
@@ -618,7 +618,7 @@
                                             </div>
                                         </div>
 
-                                        <div class="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                                        <div class="space-y-1.5 max-h-36 overflow-y-auto pe-1">
                                             <template x-for="(act, aIdx) in (getSelectedUiSliceObj()?.ui?.directory?.row_actions?.items || [])" :key="aIdx">
                                                 <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg border border-border/60 bg-muted/20 text-xs">
                                                     <div class="flex items-center gap-2">
@@ -678,13 +678,13 @@
 
                                     <!-- Data Table Mockup -->
                                     <div class="rounded-lg border border-border overflow-hidden text-xs">
-                                        <table class="w-full text-left">
+                                        <table class="w-full text-start">
                                             <thead class="bg-muted/50 text-[10px] uppercase font-bold text-muted-foreground border-b border-border">
                                                 <tr>
                                                     <template x-for="(col, cIdx) in (getSelectedUiSliceObj()?.pages?.index?.columns || [])" :key="cIdx">
                                                         <th class="p-2.5" x-text="col.label"></th>
                                                     </template>
-                                                    <th class="p-2.5 text-right">Actions</th>
+                                                    <th class="p-2.5 text-end">Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-border">
@@ -693,7 +693,7 @@
                                                     <td class="p-2.5 text-muted-foreground">Enterprise Client A</td>
                                                     <td class="p-2.5">
                                                         <span class="inline-flex size-5 rounded-full bg-indigo-600 text-white font-bold text-[9px] items-center justify-center">JD</span>
-                                                        <span class="inline-flex size-5 rounded-full bg-emerald-600 text-white font-bold text-[9px] items-center justify-center -ml-1.5">AS</span>
+                                                        <span class="inline-flex size-5 rounded-full bg-emerald-600 text-white font-bold text-[9px] items-center justify-center -ms-1.5">AS</span>
                                                     </td>
                                                     <td class="p-2.5 text-muted-foreground">Oct 24, 2026</td>
                                                     <td class="p-2.5">
@@ -704,7 +704,7 @@
                                                     <td class="p-2.5">
                                                         <span class="rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-semibold px-2 py-0.5">In Progress</span>
                                                     </td>
-                                                    <td class="p-2.5 text-right text-muted-foreground">•••</td>
+                                                    <td class="p-2.5 text-end text-muted-foreground">•••</td>
                                                 </tr>
                                                 <tr class="hover:bg-muted/20">
                                                     <td class="p-2.5 font-bold text-foreground">Sample Deliverable Alpha</td>
@@ -721,7 +721,7 @@
                                                     <td class="p-2.5">
                                                         <span class="rounded-full bg-amber-500/10 text-amber-400 text-[10px] font-semibold px-2 py-0.5">Pending</span>
                                                     </td>
-                                                    <td class="p-2.5 text-right text-muted-foreground">•••</td>
+                                                    <td class="p-2.5 text-end text-muted-foreground">•••</td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -775,7 +775,7 @@
                                     <p class="text-slate-300 leading-relaxed text-[11px]" x-text="getSelectedUiSliceObj()?.pages?.show?.sub_tabs?.find(t => t.id === selectedUiSubTab)?.description || 'Primary view details and operational specifications.'"></p>
                                     
                                     <div class="rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5 mt-2 text-[11px] text-slate-400">
-                                        💡 <span class="text-slate-300 font-semibold">Alpine.js Aggregate Rendering:</span> Child records stream asynchronously or via embedded Blade components with isolated pagination and quick-actions without triggering a full page reload.
+                                         <span class="text-slate-300 font-semibold">Alpine.js Aggregate Rendering:</span> Child records stream asynchronously or via embedded Blade components with isolated pagination and quick-actions without triggering a full page reload.
                                     </div>
                                 </div>
                             </div>
@@ -803,7 +803,7 @@
                                         <div class="rounded-xl border border-border bg-card p-3.5 space-y-3 shadow-2xs">
                                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2">
                                                 <div class="flex items-center gap-2 flex-1 min-w-[200px]">
-                                                    <span class="text-xs">📁</span>
+                                                    <x-ui.icon name="icon:folder" class="text-xs" />
                                                     <input type="text" x-model="sec.name" class="font-bold text-xs text-foreground bg-transparent border-b border-transparent hover:border-input focus:border-primary focus:outline-none px-1">
                                                 </div>
                                                 <div class="flex items-center gap-2">
@@ -838,7 +838,7 @@
                                                                 :class="(typeof f === 'object' && f.searchable) ? 'bg-indigo-600 text-white font-bold' : 'bg-muted text-muted-foreground hover:text-foreground'"
                                                                 class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono border border-border cursor-pointer transition" 
                                                                 title="Toggle Searchable Dropdown (x-ui.searchable-select)">
-                                                                <span>🔍 Searchable</span>
+                                                                <span><x-ui.icon name="icon:search" /> Searchable</span>
                                                             </button>
                                                             <!-- Field Span Toggle -->
                                                             <div class="inline-flex rounded border border-border bg-muted/40 p-0.5 text-[9px] font-mono">
@@ -878,7 +878,7 @@
 
                                     <!-- Allowed Transitions Table -->
                                     <div class="rounded-lg border border-border overflow-hidden text-xs mt-3">
-                                        <table class="w-full text-left">
+                                        <table class="w-full text-start">
                                             <thead class="bg-muted/50 text-[10px] uppercase font-bold text-muted-foreground border-b border-border">
                                                 <tr>
                                                     <th class="p-2">From State</th>
@@ -905,10 +905,10 @@
                             <!-- AI Scaffolding Command Bar -->
                             <div class="rounded-xl border border-indigo-500/30 bg-indigo-950/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-indigo-400 font-bold">🤖 AI / CLI Scaffold Command:</span>
+                                    <span class="text-indigo-400 font-bold"><x-ui.icon name="icon:assistant" /> AI / CLI Scaffold Command:</span>
                                     <code class="rounded bg-black/40 px-2 py-0.5 font-mono text-[11px] text-indigo-300" x-text="'php artisan slice:page ' + getSelectedUiSliceObj()?.name + ' --view=' + selectedUiPage"></code>
                                 </div>
-                                <button type="button" @click="navigator.clipboard.writeText('php artisan slice:page ' + getSelectedUiSliceObj()?.name + ' --view=' + selectedUiPage); alert('Command copied to clipboard!')" class="rounded border border-indigo-500/40 bg-indigo-600/20 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 hover:bg-indigo-600/40 transition cursor-pointer shrink-0">
+                                <button type="button" @click="window.__lsCopyText('php artisan slice:page ' + getSelectedUiSliceObj()?.name + ' --view=' + selectedUiPage).then(ok => alert(ok ? 'Command copied to clipboard!' : 'Copy failed — copy the command manually.'))" class="rounded border border-indigo-500/40 bg-indigo-600/20 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 hover:bg-indigo-600/40 transition cursor-pointer shrink-0">
                                     Copy CLI Command
                                 </button>
                             </div>
@@ -923,11 +923,11 @@
             <div class="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Standard LaraSlice VSA Architecture Plan (<code class="text-primary font-mono text-[10px]">porting-architecture-plan.json</code>)</span>
                 <div class="flex items-center gap-2">
-                    <button type="button" @click="navigator.clipboard.writeText(portPlanJsonText); alert('Architecture Plan JSON copied to clipboard!')" class="rounded border border-border px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-accent transition cursor-pointer flex items-center gap-1">
-                        <span>📋 Copy JSON</span>
+                    <button type="button" @click="window.__lsCopyText(portPlanJsonText).then(ok => alert(ok ? 'Architecture Plan JSON copied to clipboard!' : 'Copy failed — copy the JSON manually.'))" class="rounded border border-border px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-accent transition cursor-pointer flex items-center gap-1">
+                        <span><x-ui.icon name="icon:clipboard" /> Copy JSON</span>
                     </button>
                     <button type="button" @click="downloadPlanJson()" class="rounded border border-border px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-accent transition cursor-pointer flex items-center gap-1">
-                        <span>💾 Download JSON</span>
+                        <span><x-ui.icon name="icon:save" /> Download JSON</span>
                     </button>
                 </div>
             </div>
@@ -938,7 +938,7 @@
         <div x-show="portActiveTab === 'etl'" class="space-y-3">
             <div x-show="!portPlanData" class="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 <p class="font-semibold text-foreground text-sm">No ETL preview yet</p>
-                <p class="mt-1">Choose a preset or source path and click <span class="font-bold">🔍 Analyze</span> to detect record counts and build the migration pipeline.</p>
+                <p class="mt-1">Choose a preset or source path and click <span class="font-bold"><x-ui.icon name="icon:search" /> Analyze</span> to detect record counts and build the migration pipeline.</p>
             </div>
             <div x-show="portPlanData" class="flex items-center justify-between text-xs text-muted-foreground">
                 <div>
@@ -948,11 +948,11 @@
                 <span class="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-500" x-text="(portPlanData.summary?.total_records_detected || 0).toLocaleString() + ' Records Detected'"></span>
             </div>
             <div class="max-h-[380px] overflow-y-auto rounded-xl border border-border text-xs">
-                <table class="w-full text-left">
+                <table class="w-full text-start">
                     <thead class="bg-muted/50 text-[10px] uppercase font-bold text-muted-foreground sticky top-0 backdrop-blur-md">
                         <tr>
                             <th class="p-2.5">Table Name</th>
-                            <th class="p-2.5 text-right">Row Count</th>
+                            <th class="p-2.5 text-end">Row Count</th>
                             <th class="p-2.5">ETL Mode</th>
                             <th class="p-2.5">Integrity Guard</th>
                         </tr>
@@ -961,7 +961,7 @@
                         <template x-for="(row, rIdx) in (portPlanData?.etl_data_pipeline?.top_tables_to_migrate || [])" :key="rIdx">
                             <tr class="hover:bg-muted/20">
                                 <td class="p-2.5 font-mono text-foreground font-semibold" x-text="row.table"></td>
-                                <td class="p-2.5 text-right font-mono font-bold text-emerald-400" x-text="row.rows"></td>
+                                <td class="p-2.5 text-end font-mono font-bold text-emerald-400" x-text="row.rows"></td>
                                 <td class="p-2.5 text-[10px] text-muted-foreground">Direct Streaming (Chunked)</td>
                                 <td class="p-2.5 text-[10px] text-indigo-400 font-semibold">FK Checks Guarded</td>
                             </tr>
@@ -975,32 +975,32 @@
         <div x-show="portActiveTab === 'datasources'" class="space-y-3">
             <div x-show="!portPlanData" class="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 <p class="font-semibold text-foreground text-sm">No data sources analyzed yet</p>
-                <p class="mt-1">Choose a preset or source path and click <span class="font-bold">🔍 Analyze</span> to detect seeders and database availability.</p>
+                <p class="mt-1">Choose a preset or source path and click <span class="font-bold"><x-ui.icon name="icon:search" /> Analyze</span> to detect seeders and database availability.</p>
             </div>
             <div x-show="portPlanData" class="space-y-3">
                 <div class="rounded-xl border border-border p-4 bg-muted/20">
-                    <p class="font-bold text-sm text-foreground mb-1">💡 Recommendation</p>
+                    <p class="font-bold text-sm text-foreground mb-1"><x-ui.icon name="icon:lightbulb" /> Recommendation</p>
                     <p class="text-xs text-muted-foreground" x-text="portPlanData?.data_sources?.recommendation || 'Analyze to get recommendation.'"></p>
                 </div>
 
                 <!-- Real Data Option -->
                 <div class="rounded-xl border border-border p-4">
                     <div class="flex items-center justify-between mb-2">
-                        <p class="font-bold text-sm text-foreground">🗄️ Real Data (Live Database)</p>
+                        <p class="font-bold text-sm text-foreground"><x-ui.icon name="icon:database" /> Real Data (Live Database)</p>
                         <span x-show="portPlanData?.data_sources?.real_data?.available" class="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-500">Available</span>
                         <span x-show="!portPlanData?.data_sources?.real_data?.available" class="rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-bold text-amber-500">Not configured</span>
                     </div>
                     <p class="text-xs text-muted-foreground" x-text="portPlanData?.data_sources?.real_data?.note || ''"></p>
-                    <p class="text-[11px] text-muted-foreground mt-1">✅ Always up-to-date &nbsp;✅ Real relationships &nbsp;✅ Production data volume</p>
+                    <p class="text-[11px] text-muted-foreground mt-1"><x-ui.icon name="icon:status-success" /> Always up-to-date &nbsp; Real relationships &nbsp; Production data volume</p>
                 </div>
 
                 <!-- Seeders Option -->
                 <div class="rounded-xl border border-border p-4">
                     <div class="flex items-center justify-between mb-2">
-                        <p class="font-bold text-sm text-foreground">🌱 Seeders (Source Seed Files)</p>
+                        <p class="font-bold text-sm text-foreground"><x-ui.icon name="icon:sprout" /> Seeders (Source Seed Files)</p>
                         <span class="rounded-full bg-indigo-500/10 px-2.5 py-0.5 text-xs font-bold text-indigo-400" x-text="(portPlanData?.data_sources?.seeders?.length || 0) + ' found'"></span>
                     </div>
-                    <p class="text-[11px] text-amber-400 mb-2">⚠️ Seeders may be outdated. Database is always current.</p>
+                    <p class="text-[11px] text-amber-400 mb-2"><x-ui.icon name="icon:warning" /> Seeders may be outdated. Database is always current.</p>
                     <div class="max-h-[200px] overflow-y-auto space-y-1.5">
                         <template x-for="(seeder, sIdx) in (portPlanData?.data_sources?.seeders || [])" :key="sIdx">
                             <div class="rounded-lg border border-border p-2.5 bg-muted/10">
@@ -1048,13 +1048,13 @@
             </div>
             <div class="flex items-center gap-2.5">
                 <button type="button" @click="loadPortedToStudio()" :disabled="!portPlanData && !portInspectionData" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20 transition cursor-pointer shadow-xs disabled:opacity-50" title="Load entire ported suite into Studio to inspect and edit models & pages">
-                    <span>📥 Load into Studio</span>
+                    <span><x-ui.icon name="icon:download" /> Load into Studio</span>
                 </button>
                 <button type="button" @click="showPortModal = false" class="rounded-lg border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer">
                     Close
                 </button>
                 <button type="button" @click="executePortPlan()" :disabled="portExecuting || !portPlanData" class="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition shadow-md disabled:opacity-50 cursor-pointer">
-                    <span x-show="!portExecuting">🚀 Execute 100% Usable Porting</span>
+                    <span x-show="!portExecuting"><x-ui.icon name="icon:rocket" /> Execute 100% Usable Porting</span>
                     <span x-show="portExecuting">Porting in Progress...</span>
                 </button>
             </div>

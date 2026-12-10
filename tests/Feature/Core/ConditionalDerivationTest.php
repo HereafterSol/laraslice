@@ -289,6 +289,12 @@ final class ConditionalDerivationTest extends TestCase
 
     public function test_date_add_derives_end_date_from_the_linked_campaign_schedule(): void
     {
+        // Frozen clock: the fixture campaign runs 2026-11-14 →
+        // 2026-11-21 and the derived status case reads @today, so
+        // the assertion only holds inside that window. Freezing
+        // keeps this test independent of the wall-clock date.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-16'));
+
         $this->bindCampaignFixture();
         Schema::create('campaign_email_schedules', function (Blueprint $table) {
             $table->increments('id');

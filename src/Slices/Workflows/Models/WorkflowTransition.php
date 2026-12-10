@@ -6,9 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Core\Tenancy\Traits\HasTenant;
 
 class WorkflowTransition extends Model
 {
+    use HasTenant;
+
     protected $table = 'laraslice_workflow_transitions';
 
     protected $guarded = [];

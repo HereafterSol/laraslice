@@ -1,16 +1,20 @@
-@extends(view()->exists('layouts.app') ? 'layouts.app' : 'laraslice::layout')
+@extends('laraslice::studio-layout')
 
 @section('title', 'Dev Studio')
 
 @section('content')
-<div class="min-h-screen bg-background" x-data="oneStudioShell(@js($initialMode), @js($hasSlices), @js($sliceCount ?? 0))" x-cloak>
-    <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-        <div class="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
+<div class="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-background" x-data="oneStudioShell(@js($initialMode), @js($hasSlices), @js($sliceCount ?? 0))" x-cloak>
+    <header class="sticky top-0 z-40 w-full max-w-[100vw] overflow-x-hidden border-b border-border bg-card/95 backdrop-blur">
+        <div class="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 md:px-6">
             <div class="flex min-w-0 items-center gap-3">
-                <button type="button" @click="setMode('home')" class="text-left" title="Studio Home (⌘0)">
+                {{-- Fix-pass F-1: the "Collapse Nav" host-sidebar toggle
+                     is gone — the shell renders in its own document
+                     (laraslice::studio-layout), so there is no host
+                     sidebar to collapse. One chrome, this header. --}}
+                <button type="button" @click="setMode('home')" class="text-start" title="Studio Home (⌘0)">
                     <h1 class="text-lg font-bold leading-tight text-foreground">Dev Studio</h1>
                     <p class="text-[11px] leading-tight text-muted-foreground">
-                        One surface. Six modes.<span x-show="sliceCount > 0" x-cloak> · <span x-text="sliceCount"></span> slices</span>
+                        One surface. Seven modes.<span x-show="sliceCount > 0" x-cloak> · <span x-text="sliceCount"></span> slices</span>
                     </p>
                 </button>
             </div>
@@ -23,24 +27,24 @@
                                 :aria-selected="mode === m.id"
                                 :title="m.label + ' (⌘' + m.key + ')'"
                                 class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition">
-                            <span x-text="m.icon"></span>
+                            <template x-if="m.id === 'port'"><x-ui.icon name="icon:port" /></template><template x-if="m.id === 'design'"><x-ui.icon name="icon:design" /></template><template x-if="m.id === 'create'"><x-ui.icon name="icon:create" /></template><template x-if="m.id === 'manage'"><x-ui.icon name="icon:manage" /></template><template x-if="m.id === 'plan'"><x-ui.icon name="icon:plan" /></template><template x-if="m.id === 'operate'"><x-ui.icon name="icon:operate" /></template>
                             <span x-text="m.label"></span>
                         </button>
                     </template>
                 </div>
                 <div class="relative sm:hidden" x-data="{ open: false }">
                     <button type="button" @click="open = !open" class="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold">
-                        <span x-text="modes.find(m => m.id === mode)?.icon || '🏠'"></span>
+                        <template x-if="mode === 'port'"><x-ui.icon name="icon:port" /></template><template x-if="mode === 'design'"><x-ui.icon name="icon:design" /></template><template x-if="mode === 'create'"><x-ui.icon name="icon:create" /></template><template x-if="mode === 'manage'"><x-ui.icon name="icon:manage" /></template><template x-if="mode === 'plan'"><x-ui.icon name="icon:plan" /></template><template x-if="mode === 'operate'"><x-ui.icon name="icon:operate" /></template><template x-if="mode === 'history'"><x-ui.icon name="icon:history" /></template><template x-if="mode === 'home'"><x-ui.icon name="icon:home" /></template>
                         <span x-text="modes.find(m => m.id === mode)?.label || 'Home'"></span>
                         <span>▾</span>
                     </button>
                     <div x-show="open" @click.outside="open = false" x-cloak
-                         class="absolute right-0 top-full z-50 mt-1 min-w-[170px] rounded-xl border border-border bg-card py-1 shadow-lg">
-                        <button type="button" @click="setMode('home'); open = false" class="w-full px-3 py-2 text-left text-xs hover:bg-accent">🏠&nbsp; Home</button>
+                         class="absolute end-0 top-full z-50 mt-1 min-w-[170px] rounded-xl border border-border bg-card py-1 shadow-lg">
+                        <button type="button" @click="setMode('home'); open = false" class="w-full px-3 py-2 text-start text-xs hover:bg-accent inline-flex items-center gap-2"><x-ui.icon name="icon:home" /> Home</button>
                         <template x-for="m in modes" :key="m.id">
                             <button type="button" @click="setMode(m.id); open = false"
-                                    class="w-full px-3 py-2 text-left text-xs hover:bg-accent"
-                                    x-text="m.icon + '  ' + m.label"></button>
+                                    class="w-full px-3 py-2 text-start text-xs hover:bg-accent"
+                                    ><span class="inline-flex items-center gap-2"><template x-if="m.id === 'port'"><x-ui.icon name="icon:port" /></template><template x-if="m.id === 'design'"><x-ui.icon name="icon:design" /></template><template x-if="m.id === 'create'"><x-ui.icon name="icon:create" /></template><template x-if="m.id === 'manage'"><x-ui.icon name="icon:manage" /></template><template x-if="m.id === 'plan'"><x-ui.icon name="icon:plan" /></template><template x-if="m.id === 'operate'"><x-ui.icon name="icon:operate" /></template><span x-text="m.label"></span></span></button>
                         </template>
                     </div>
                 </div>
@@ -58,7 +62,7 @@
                 {{-- AI / BRD entry: describes the app, lands in Design with the text carried over --}}
                 <div class="mt-6 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
                     <div class="flex items-center gap-2">
-                        <span class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-base">🪄</span>
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-base"><x-ui.icon name="icon:magic" /></span>
                         <div>
                             <p class="text-sm font-semibold text-foreground">Describe your app — or paste a BRD</p>
                             <p class="text-xs text-muted-foreground">AI drafts a blueprint from it. You review the YAML diff in Design before anything is written.</p>
@@ -68,27 +72,27 @@
                               class="mt-3 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/40"></textarea>
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         <button type="button" @click="startFromText()" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90">
-                            ✨ Draft blueprint in Design →
+                            Draft blueprint in Design →
                         </button>
                         <span class="text-[11px] text-muted-foreground">Freelancer fast-path and team BRD flow use the same door.</span>
                     </div>
                 </div>
 
                 <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <button type="button" @click="setMode('port')" class="group rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition hover:shadow-md">
-                        <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-base">🔀</span>
+                    <button type="button" @click="setMode('port')" class="group rounded-2xl border border-border bg-card p-4 text-start shadow-sm transition hover:shadow-md">
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-base"><x-ui.icon name="icon:port" /></span>
                         <p class="mt-2.5 text-sm font-semibold text-foreground">Port a legacy app</p>
                         <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Analyze a legacy Laravel app or database, review journeys, then execute when ready — no files written until you confirm.</p>
                         <p class="mt-2 text-xs font-semibold text-primary">Open Port →</p>
                     </button>
-                    <button type="button" @click="setMode('design')" class="group rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition hover:shadow-md">
-                        <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-base">📐</span>
+                    <button type="button" @click="setMode('design')" class="group rounded-2xl border border-border bg-card p-4 text-start shadow-sm transition hover:shadow-md">
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-base"><x-ui.icon name="icon:design" /></span>
                         <p class="mt-2.5 text-sm font-semibold text-foreground">Design a domain</p>
                         <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Model slices in YAML or visually, plan the blueprint, then apply.</p>
                         <p class="mt-2 text-xs font-semibold text-primary">Open Design →</p>
                     </button>
-                    <button type="button" @click="setMode(hasSlices ? 'manage' : 'create')" class="group rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition hover:shadow-md">
-                        <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-base" x-text="hasSlices ? '🛠️' : '🧩'"></span>
+                    <button type="button" @click="setMode(hasSlices ? 'manage' : 'create')" class="group rounded-2xl border border-border bg-card p-4 text-start shadow-sm transition hover:shadow-md">
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-base"><template x-if="hasSlices"><x-ui.icon name="icon:manage" /></template><template x-if="!hasSlices"><x-ui.icon name="icon:create" /></template></span>
                         <p class="mt-2.5 text-sm font-semibold text-foreground" x-text="hasSlices ? 'Manage existing slices' : 'Create your first slice'"></p>
                         <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground" x-text="hasSlices ? 'Fields, UI, workflows and version history for installed slices.' : 'Guided scaffold: one slice, step by step.'"></p>
                         <p class="mt-2 text-xs font-semibold text-primary" x-text="hasSlices ? 'Open Manage →' : 'Open Create →'"></p>
@@ -105,19 +109,19 @@
         <div x-show="mode === 'design'" x-cloak>
             <div x-show="kickoffBrief" x-cloak class="mb-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
                 <div class="flex items-start justify-between gap-3">
-                    <p class="text-xs font-semibold text-foreground">📄 Kickoff brief from Studio Home</p>
+                    <p class="text-xs font-semibold text-foreground inline-flex items-center gap-1.5"><x-ui.icon name="icon:file-text" /> Kickoff brief from Studio Home</p>
                     <button type="button" @click="dismissKickoff()" class="text-[11px] font-semibold text-muted-foreground hover:text-foreground">Dismiss</button>
                 </div>
                 <p class="mt-1 text-[11px] text-muted-foreground">Carried from your BRD / description. With an AI provider connected (Settings → AI), draft a starting blueprint from it — the draft lands in Design as an unsaved draft for your review; nothing is generated until you say so.</p>
                 <pre class="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-background/70 p-3 text-[11px] leading-relaxed text-foreground" x-text="kickoffBrief"></pre>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
                     <button type="button" @click="draftBlueprintFromBrief()" :disabled="briefDrafting" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 cursor-pointer">
-                        <span x-text="briefDrafting ? '✨ Drafting…' : '✨ Draft blueprint from this brief'"></span>
+                        <span x-text="briefDrafting ? 'Drafting…' : 'Draft blueprint from this brief'"></span>
                     </button>
                     <span x-show="briefDraftStatus" class="text-[11px] text-muted-foreground" x-text="briefDraftStatus"></span>
                 </div>
                 <div x-show="briefMind" x-cloak class="mt-3 rounded-xl border border-border bg-background/70 p-3">
-                    <p class="text-[11px] font-semibold text-foreground">🧠 Mind seed drafted from this brief</p>
+                    <p class="text-[11px] font-semibold text-foreground">Mind seed drafted from this brief</p>
                     <p class="mt-1 text-[11px] leading-relaxed text-muted-foreground" x-text="briefMind ? briefMind.purpose : ''"></p>
                     <p class="mt-1 text-[11px] text-muted-foreground" x-show="briefMind">
                         <span class="font-semibold text-foreground">Actors:</span> <span x-text="briefMind ? briefMind.actors.join(', ') : ''"></span><template x-if="briefMind && briefMind.journeys.length"><span> · <span class="font-semibold text-foreground">Journeys:</span> <span x-text="briefMind.journeys.join(', ')"></span></span></template>
@@ -133,18 +137,26 @@
             <div class="mb-4 flex w-fit items-center gap-0.5 rounded-full bg-muted p-1" role="tablist" aria-label="Design views">
                 <button type="button" role="tab" @click="setDesignView('blueprint')"
                         :class="designView === 'blueprint' ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground hover:text-foreground'"
-                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition">📐 Blueprint</button>
+                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition"><x-ui.icon name="icon:design" /> Blueprint</button>
                 <button type="button" role="tab" @click="setDesignView('schema')"
                         :class="designView === 'schema' ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground hover:text-foreground'"
-                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition">⚡ Schema</button>
+                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition"><x-ui.icon name="icon:schema" /> Schema</button>
             </div>
             <div x-show="designView === 'blueprint'">
                 <div x-show="!designLoaded" class="py-12 text-center text-sm text-muted-foreground">Loading Design…</div>
-                <div id="one-studio-design" x-show="designLoaded"></div>
+                <div class="md:hidden desktop-recommended-gate rounded-xl border border-border bg-card p-4" data-mobile-tier="desktop-recommended">
+                    <p class="text-sm font-semibold text-foreground">Desktop recommended for Design</p>
+                    <p class="mt-1 text-xs text-muted-foreground">The blueprint canvas is optimized for a larger screen. Switch to Plan or Manage on this device.</p>
+                </div>
+                <div id="one-studio-design" class="hidden md:block" x-show="designLoaded"></div>
             </div>
             <div x-show="designView === 'schema'" x-cloak>
                 <div x-show="!schemaLoaded" class="py-12 text-center text-sm text-muted-foreground">Loading Schema…</div>
-                <div id="one-studio-schema" x-show="schemaLoaded"></div>
+                <div class="md:hidden desktop-recommended-gate rounded-xl border border-border bg-card p-4" data-mobile-tier="desktop-recommended">
+                    <p class="text-sm font-semibold text-foreground">Desktop recommended for Schema</p>
+                    <p class="mt-1 text-xs text-muted-foreground">The field-and-relation canvas needs a larger screen. Use the read-only summary or open Design on desktop.</p>
+                </div>
+                <div id="one-studio-schema" class="hidden md:block" x-show="schemaLoaded"></div>
             </div>
         </div>
         {{-- OPERATE: lazy-mounted panel (health, backups, audit, access) --}}
@@ -156,6 +168,11 @@
         <div x-show="mode === 'plan'" x-cloak>
             <div x-show="!planLoaded" class="py-12 text-center text-sm text-muted-foreground">Loading Plan…</div>
             <div id="one-studio-plan" x-show="planLoaded"></div>
+        </div>
+        {{-- HISTORY: lazy-mounted panel (declaration ledger, diff, revert) --}}
+        <div x-show="mode === 'history'" x-cloak>
+            <div x-show="!historyLoaded" class="py-12 text-center text-sm text-muted-foreground">Loading History…</div>
+            <div id="one-studio-history" x-show="historyLoaded"></div>
         </div>
         {{-- CREATE + MANAGE share one mounted wizard panel; the shell mode drives its tab. --}}
         <div x-show="mode === 'create' || mode === 'manage'" x-cloak>
@@ -182,10 +199,47 @@ window.__loadDesignFactory = window.__loadDesignFactory || function () {
     });
     return window.__designFactoryPromise;
 };
+
+/* Fix-pass F-3: when a panel fetch fails with a server-rendered
+   Studio fragment (the missing-slice 404 carries the "Slice not
+   found" explanation and the did-you-mean suggestions), show THAT
+   to the user instead of collapsing every failure into a generic
+   "Could not load …" line — the suggestion used to be computed
+   server-side and then thrown away by the shell's error path.
+   Only bodies that are recognisably Studio fragments are injected;
+   anything else (framework error pages, empty bodies) falls back
+   to the generic message. */
+window.__lsPanelError = window.__lsPanelError || async function (el, res, label) {
+    try {
+        const body = await res.text();
+        if (res.status === 404 && body && body.indexOf('Slice not found') !== -1) {
+            el.innerHTML = body;
+            return;
+        }
+    } catch (e) { /* fall through to the generic message */ }
+    el.innerHTML = '<p class="text-sm text-destructive">Could not load ' + label + '.</p>';
+};
+
+window.__lsCopyText = window.__lsCopyText || async function (text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const copied = document.execCommand('copy');
+    ta.remove();
+    return copied;
+};
 </script>
 <script>
 function oneStudioShell(initialMode, hasSlices, sliceCount) {
-    const allowed = ['home', 'port', 'design', 'create', 'manage', 'plan', 'operate'];
+    const allowed = ['home', 'port', 'design', 'create', 'manage', 'plan', 'operate', 'history'];
     const start = allowed.includes(initialMode) ? initialMode : 'home';
     return {
         mode: start,
@@ -194,9 +248,23 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
         portLoaded: false,
         planLoaded: false,
         operateLoaded: false,
+        historyLoaded: false,
         designLoaded: false,
         wizardLoaded: false,
+        wizardMountedTabs: { create: false, manage: false },
         schemaLoaded: false,
+        ensureWizardFactory() {
+            if (typeof window.larasliceWizard === 'function') return Promise.resolve(window.larasliceWizard);
+            if (window.__wizardFactoryPromise) return window.__wizardFactoryPromise;
+            window.__wizardFactoryPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = @js(route('laraslice.studio.wizard_factory'));
+                s.onload = () => typeof window.larasliceWizard === 'function' ? resolve(window.larasliceWizard) : reject(new Error('wizard factory did not define editor'));
+                s.onerror = () => reject(new Error('wizard factory failed to load'));
+                document.head.appendChild(s);
+            });
+            return window.__wizardFactoryPromise;
+        },
         designView: new URLSearchParams(window.location.search).get('view') === 'schema' ? 'schema' : 'blueprint',
         kickoffText: '',
         kickoffBrief: '',
@@ -207,12 +275,13 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
         briefMindStatus: '',
         briefMindBusy: false,
         modes: [
-            { id: 'port', key: '1', icon: '🔀', label: 'Port' },
-            { id: 'design', key: '2', icon: '📐', label: 'Design' },
-            { id: 'create', key: '3', icon: '🧩', label: 'Create' },
-            { id: 'manage', key: '4', icon: '🛠️', label: 'Manage' },
-            { id: 'plan', key: '5', icon: '🧭', label: 'Plan' },
-            { id: 'operate', key: '6', icon: '🎛️', label: 'Operate' },
+            { id: 'port', key: '1', icon: 'icon:port', label: 'Port' },
+            { id: 'design', key: '2', icon: 'icon:design', label: 'Design' },
+            { id: 'create', key: '3', icon: 'icon:create', label: 'Create' },
+            { id: 'manage', key: '4', icon: 'icon:manage', label: 'Manage' },
+            { id: 'plan', key: '5', icon: 'icon:plan', label: 'Plan' },
+            { id: 'operate', key: '6', icon: 'icon:operate', label: 'Operate' },
+            { id: 'history', key: '7', icon: 'icon:history', label: 'History' },
         ],
         init() {
             if (window.__loadDesignFactory) window.__loadDesignFactory().catch(() => {});
@@ -232,6 +301,9 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
             }
             if (this.mode === 'operate') {
                 this.mountOperate();
+            }
+            if (this.mode === 'history') {
+                this.mountHistory();
             }
             document.addEventListener('keydown', (e) => {
                 if (!(e.metaKey || e.ctrlKey)) return;
@@ -262,6 +334,9 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
             }
             if (id === 'operate') {
                 this.mountOperate();
+            }
+            if (id === 'history') {
+                this.mountHistory();
             }
         },
         startFromText() {
@@ -341,7 +416,7 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
                 headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
             });
             if (!res.ok) {
-                el.innerHTML = '<p class="text-sm text-destructive">Could not load Schema.</p>';
+                await window.__lsPanelError(el, res, 'Schema');
                 this.schemaLoaded = true;
                 return;
             }
@@ -370,7 +445,7 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
                 headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
             });
             if (!res.ok) {
-                el.innerHTML = '<p class="text-sm text-destructive">Could not load Operate.</p>';
+                await window.__lsPanelError(el, res, 'Operate');
                 this.operateLoaded = true;
                 return;
             }
@@ -384,6 +459,28 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
             this.operateLoaded = true;
             this.$nextTick(() => { if (window.Alpine) window.Alpine.initTree(el); });
         },
+        async mountHistory() {
+            if (this.historyLoaded) return;
+            const el = document.getElementById('one-studio-history');
+            if (!el) return;
+            const res = await fetch(@js(route('laraslice.studio.panel', ['mode' => 'history'])), {
+                headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!res.ok) {
+                await window.__lsPanelError(el, res, 'History');
+                this.historyLoaded = true;
+                return;
+            }
+            const html = await res.text();
+            el.innerHTML = html;
+            el.querySelectorAll('script').forEach((oldScript) => {
+                const s = document.createElement('script');
+                if (oldScript.src) { s.src = oldScript.src; } else { s.textContent = oldScript.textContent; }
+                oldScript.replaceWith(s);
+            });
+            this.historyLoaded = true;
+            this.$nextTick(() => { if (window.Alpine) window.Alpine.initTree(el); });
+        },
         async mountPlan() {
             if (this.planLoaded) return;
             const el = document.getElementById('one-studio-plan');
@@ -392,7 +489,7 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
                 headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
             });
             if (!res.ok) {
-                el.innerHTML = '<p class="text-sm text-destructive">Could not load Plan.</p>';
+                await window.__lsPanelError(el, res, 'Plan');
                 this.planLoaded = true;
                 return;
             }
@@ -414,7 +511,7 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
                 headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
             });
             if (!res.ok) {
-                el.innerHTML = '<p class="text-sm text-destructive">Could not load Port.</p>';
+                await window.__lsPanelError(el, res, 'Port');
                 this.portLoaded = true;
                 return;
             }
@@ -468,7 +565,7 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
                 headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
             });
             if (!res.ok) {
-                el.innerHTML = '<p class="text-sm text-destructive">Could not load Design.</p>';
+                await window.__lsPanelError(el, res, 'Design');
                 this.designLoaded = true;
                 return;
             }
@@ -499,60 +596,80 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
             window.dispatchEvent(new CustomEvent('laraslice:design-mounted'));
         },
         async mountWizard(firstMode) {
-            if (this.wizardLoaded) {
+            const targetKey = firstMode === 'manage' ? 'manage' : 'create';
+            const el = document.getElementById('one-studio-wizard');
+            if (!el) return;
+
+            if (this.wizardLoaded && this.wizardMountedTabs[targetKey]) {
                 this.syncWizardTab();
                 return;
             }
-            const el = document.getElementById('one-studio-wizard');
-            if (!el) return;
+
             const src = new URLSearchParams(window.location.search);
             const fwd = new URLSearchParams();
             ['slice', 'tab'].forEach(k => { if (src.get(k)) fwd.set(k, src.get(k)); });
-            const base = @js(route('laraslice.studio.panel', ['mode' => '__MODE__']));
-            const url = base.replace('__MODE__', firstMode) + (fwd.toString() ? '?' + fwd.toString() : '');
-            const res = await fetch(url, {
-                headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
-            });
-            if (!res.ok) {
-                el.innerHTML = '<p class="text-sm text-destructive">Could not load Studio panel.</p>';
-                this.wizardLoaded = true;
+            const base = @js(route('laraslice.studio.panel', ['mode' => '__MODE__'])).replace('__MODE__', targetKey);
+
+            try {
+                await this.ensureWizardFactory();
+            } catch (e) {
+                el.innerHTML = '<p class="text-sm text-destructive">Could not load wizard factory script.</p>';
                 return;
             }
+
+            if (!this.wizardLoaded) {
+                const url = base + (fwd.toString() ? '?' + fwd.toString() : '');
+                const res = await fetch(url, {
+                    headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!res.ok) {
+                    await window.__lsPanelError(el, res, 'Studio panel');
+                    this.wizardLoaded = true;
+                    return;
+                }
+                const html = await res.text();
+                el.innerHTML = html;
+                el.querySelectorAll('script').forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    if (oldScript.src) { s.src = oldScript.src; } else { s.textContent = oldScript.textContent; }
+                    document.body.appendChild(s);
+                    oldScript.remove();
+                });
+                this.wizardLoaded = true;
+                this.wizardMountedTabs[targetKey] = true;
+                if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                    window.Alpine.initTree(el);
+                }
+                this.syncWizardTab();
+                return;
+            }
+
+            // Second split fragment lazy-loaded inside shared #laraslice-wizard-root
+            fwd.set('inner', '1');
+            const res = await fetch(base + '?' + fwd.toString(), {
+                headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!res.ok) return;
             const html = await res.text();
-            // Parse as a full document: the wizard markup's tag balance was authored
-            // for document parsing; fragment (innerHTML) parsing mis-nests it.
-            const doc = new DOMParser().parseFromString(html, 'text/html');
-            el.innerHTML = '';
-            // The wizard panel leads with <style>/<script>, which a document
-            // parse places in <head> — import those too, in order.
-            [...doc.head.childNodes].forEach(n => el.appendChild(document.importNode(n, true)));
-            [...doc.body.childNodes].forEach(n => el.appendChild(document.importNode(n, true)));
-            // The wizard markup nests the Studio section inside the Wizard grid
-            // (unbalanced tags upstream), where x-show would hide it with its
-            // parent. Hoist mode sections to the component root before Alpine runs.
+            this.wizardMountedTabs[targetKey] = true;
             const wroot = el.querySelector('#laraslice-wizard-root');
             if (wroot) {
-                el.querySelectorAll('div[x-show^="mainTab ==="]').forEach(sec => {
-                    if (sec.parentElement !== wroot) wroot.appendChild(sec);
-                });
-            }
-            el.querySelectorAll('script').forEach((oldScript) => {
-                const s = document.createElement('script');
-                if (oldScript.src) {
-                    s.src = oldScript.src;
-                } else {
-                    s.textContent = oldScript.textContent;
+                const tmp = document.createElement('div');
+                tmp.innerHTML = html;
+                const frag = tmp.firstElementChild;
+                if (frag) {
+                    const modals = wroot.querySelector('#wizard-shared-modals');
+                    if (modals) {
+                        wroot.insertBefore(frag, modals);
+                    } else {
+                        wroot.appendChild(frag);
+                    }
+                    if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                        window.Alpine.initTree(frag);
+                    }
                 }
-                document.body.appendChild(s);
-                oldScript.remove();
-            });
-            this.wizardLoaded = true;
-            if (window.Alpine && typeof window.Alpine.initTree === 'function') {
-                window.Alpine.initTree(el);
             }
-            // Sync once the component has settled (its init + first render);
-            // syncing earlier races Alpine's effect creation.
-            setTimeout(() => this.syncWizardTab(), 600);
+            this.syncWizardTab();
         },
         syncWizardTab() {
             const root = document.getElementById('laraslice-wizard-root');
@@ -560,13 +677,7 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
             try {
                 const data = window.Alpine.$data(root);
                 if (!data) return;
-                const target = this.mode === 'manage' ? 'studio' : 'wizard';
-                // Force the x-show effects to re-evaluate: after the fetch-mount,
-                // the panel's first effect pass can run before its component data
-                // settles, leaving the active section hidden. Toggling through
-                // the other tab and back reliably re-runs them.
-                data.mainTab = target === 'studio' ? 'wizard' : 'studio';
-                data.mainTab = target;
+                data.mainTab = this.mode === 'manage' ? 'studio' : 'wizard';
             } catch (e) {}
         },
     };

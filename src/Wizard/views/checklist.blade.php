@@ -23,9 +23,9 @@
                     @foreach ($progress['steps'] as $step)
                         <li class="flex items-start gap-3 py-3">
                             @if ($step['done'])
-                                <x-lucide-check-circle-2 class="size-5 text-emerald-500 shrink-0 mt-0.5" />
+                                <x-ui.icon name="icon:success" class="size-5 text-success shrink-0 mt-0.5" />
                             @else
-                                <x-lucide-circle class="size-5 text-muted-foreground shrink-0 mt-0.5" />
+                                <x-ui.icon name="icon:checkbox-unselected" class="size-5 text-muted-foreground shrink-0 mt-0.5" />
                             @endif
                             <div class="flex-1 min-w-0">
                                 <div class="text-sm font-medium {{ $step['done'] ? 'text-muted-foreground line-through' : 'text-foreground' }}">{{ $step['label'] }}</div>

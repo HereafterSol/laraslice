@@ -25,12 +25,12 @@ if (!window.__lsTabRibbon) {
             btn.type = 'button';
             btn.setAttribute('aria-haspopup', 'true');
             btn.setAttribute('aria-expanded', 'false');
-            btn.className = 'px-4 py-2 text-[13px] font-medium border-b-2 border-transparent text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
+            btn.className='px-4 py-2 text-[13px] font-medium border-b-2 border-transparent text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
             btn.innerHTML = '<span>More</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
             var menu = document.createElement('div');
             menu.setAttribute('role', 'menu');
             menu.style.cssText = 'position:absolute;right:0;top:100%;z-index:50;min-width:11rem;display:none;';
-            menu.className = 'rounded-xl border border-border bg-card p-1 shadow-lg';
+            menu.className='rounded-xl border border-border bg-card p-1 shadow-lg';
             wrap.appendChild(btn);
             wrap.appendChild(menu);
             btn.addEventListener('click', function (e) {
@@ -112,7 +112,7 @@ if (!window.__lsTabRibbon) {
                 var item = document.createElement('button');
                 item.type = 'button';
                 item.setAttribute('role', 'menuitem');
-                item.className = 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors whitespace-nowrap cursor-pointer';
+                item.className='flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors whitespace-nowrap cursor-pointer';
                 if (t.getAttribute('data-ls-tab') === active) {
                     item.classList.add('text-primary');
                 }

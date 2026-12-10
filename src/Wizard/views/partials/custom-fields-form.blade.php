@@ -17,7 +17,7 @@
                     <x-ui.card-title class="text-base font-bold text-foreground">Custom Fields</x-ui.card-title>
                 </div>
                 <x-ui.card-description class="text-xs">Additional fields defined for this module</x-ui.card-description>
-                <button type="button" @click="lsSectionOpen = !lsSectionOpen" class="absolute right-4 top-4 inline-flex items-center justify-center size-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer" :class="lsSectionOpen ? '' : '-rotate-90'" aria-label="Toggle section">
+                <button type="button" @click="lsSectionOpen = !lsSectionOpen" class="absolute end-4 top-4 inline-flex items-center justify-center size-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer" :class="lsSectionOpen ? '' : '-rotate-90'" aria-label="Toggle section">
                     <x-lucide-chevron-down class="size-4 transition-transform" />
                 </button>
             </x-ui.card-header>

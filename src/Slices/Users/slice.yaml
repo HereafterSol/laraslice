@@ -146,6 +146,9 @@ child_tables:
   - user_push_devices
   - user_resets
   - user_tokens
+  - user_passkeys
+  - user_recovery_codes
+  - user_security_logs
 navigation:
   label: 'User Management'
   route: users.index
@@ -324,3 +327,31 @@ ui:
             handle: roles
             span: 2
             searchable: true
+ui_benchmark:
+  references:
+    - 'Clerk user management'
+  pattern_matrix:
+    layout: 'Search-first directory in shell; record view per user'
+    search: 'Search by name/email + status filters'
+    table_vs_grid: 'Table: identity cell (avatar+name+email), status, roles, last active'
+    actions: 'Primary: invite/add. Row: open record, edit, suspend. Bulk: bar on selection (suspend/export)'
+    detail: 'Record view: profile, sessions/devices, roles, security log in one page'
+    create_edit: 'Invite-first create flow; lifecycle actions (suspend/deactivate/anonymise) explicit'
+    states: 'Empty: invite CTA. Lifecycle states badged in human language'
+    settings: 'Registration mode, verification policy in Settings workspace'
+    mobile: 'Rows shed to identity + status; record view stacks'
+  deviations: 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.'
+settings:
+  -
+    handle: users
+    title: Users
+    icon: users
+    description: 'Operational user-lifecycle options. Changes apply immediately — no deploy or env edit needed. The purge day count is a legal retention knob: it only takes effect while no Closure policy is declared in config, and purge stays disabled (fail closed) until a count is set somewhere.'
+    fields:
+      -
+        handle: purge_min_anonymised_days
+        key: users.purge_min_anonymised_days
+        label: 'Purge after anonymised for (days)'
+        type: number
+        default: ''
+        help: 'Blank = purge disabled unless declared in config (laraslice.users.purge_retention). A declared Closure policy always outranks this value.'

@@ -18,10 +18,10 @@
 @if($lsHasBuilder || $lsHasDeclared)
 <div x-data="{ filtersOpen: false }" @keydown.escape.window="filtersOpen = false" @open-ls-filters.window="filtersOpen = true" @close-ls-filters.window="filtersOpen = false">
     <div x-show="filtersOpen" x-cloak class="fixed inset-0 z-40 bg-black/40" @click="filtersOpen = false"></div>
-    <aside x-show="filtersOpen" x-cloak x-transition:enter="transition transform duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" class="fixed inset-y-0 right-0 z-50 flex w-[26rem] max-w-[92vw] flex-col border-l border-border bg-card shadow-xl" role="dialog" aria-label="Filters">
+    <aside x-show="filtersOpen" x-cloak x-transition:enter="transition transform duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" class="fixed inset-y-0 end-0 z-50 flex w-[26rem] max-w-[92vw] flex-col border-s border-border bg-card shadow-xl" role="dialog" aria-label="Filters">
         <div class="flex items-center justify-between border-b border-border px-4 py-3">
             <h3 class="text-sm font-semibold text-foreground">Filters</h3>
-            <button type="button" @click="filtersOpen = false" class="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground cursor-pointer" title="Close">
+            <button type="button" @click="filtersOpen = false" class="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground cursor-pointer" title="Close" aria-label="Close">
                 <x-lucide-x class="size-4" />
             </button>
         </div>

@@ -241,6 +241,152 @@ class DeclarationHistory
         return $diffs;
     }
 
+    /**
+     * The full tracked-file state (relative path => blob sha)
+     * as it stood immediately AFTER the given entry was
+     * recorded, or null when the entry does not exist.
+     *
+     * @return array<string, string>|null
+     */
+    public function stateAt(string $entryId): ?array
+    {
+        $index = $this->readIndex();
+        $state = [];
+        foreach ($index['entries'] as $entry) {
+            foreach ($entry['changes'] as $change) {
+                if ($change['to'] === null) {
+                    unset($state[$change['path']]);
+                } else {
+                    $state[$change['path']] = $change['to'];
+                }
+            }
+            if ($entry['id'] === $entryId) {
+                return $state;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What reverting to an entry would do, without doing it:
+     * per-file restore/delete actions plus the down-migration
+     * consequences for slice declarations (tables a restore
+     * would drop or create). The migration plan is REPORTED,
+     * never executed — revert restores declaration files;
+     * database changes stay a deliberate, separate act.
+     *
+     * @return array{entry: string, actions: list<array{path: string, action: string}>, down_migration_plan: list<string>}|null
+     */
+    public function revertPlan(string $entryId): ?array
+    {
+        $target = $this->stateAt($entryId);
+        if ($target === null) {
+            return null;
+        }
+        $root = $this->root();
+        $actions = [];
+        $paths = array_unique(array_merge(array_keys($target), array_keys($this->trackedFiles())));
+        sort($paths);
+        foreach ($paths as $rel) {
+            $abs = $root.'/'.$rel;
+            $currentSha = is_file($abs) ? sha1_file($abs) : null;
+            if (isset($target[$rel])) {
+                if ($currentSha !== $target[$rel]) {
+                    $actions[] = ['path' => $rel, 'action' => 'restore'];
+                }
+            } elseif ($currentSha !== null) {
+                $actions[] = ['path' => $rel, 'action' => 'delete'];
+            }
+        }
+
+        $migrationPlan = [];
+        foreach ($actions as $action) {
+            if (! str_ends_with($action['path'], 'slice.yaml')) {
+                continue;
+            }
+            $abs = $root.'/'.$action['path'];
+            $currentTables = is_file($abs) ? self::tablesOf((string) file_get_contents($abs)) : [];
+            $targetTables = [];
+            if ($action['action'] === 'restore' && isset($target[$action['path']])) {
+                $blob = $this->blobPath($target[$action['path']]);
+                $targetTables = is_file($blob) ? self::tablesOf((string) file_get_contents($blob)) : [];
+            }
+            foreach (array_diff($currentTables, $targetTables) as $table) {
+                $migrationPlan[] = "{$action['path']}: table '{$table}' is not in the target declaration — reverting needs a down migration (Schema::dropIfExists('{$table}')) which revert does NOT run.";
+            }
+            foreach (array_diff($targetTables, $currentTables) as $table) {
+                $migrationPlan[] = "{$action['path']}: table '{$table}' returns in the target declaration — its create migration must be re-run after revert (revert does NOT run migrations).";
+            }
+        }
+
+        return ['entry' => $entryId, 'actions' => $actions, 'down_migration_plan' => $migrationPlan];
+    }
+
+    /** @return list<string> table names declared by a slice.yaml document */
+    private static function tablesOf(string $yaml): array
+    {
+        try {
+            $parsed = \Symfony\Component\Yaml\Yaml::parse($yaml);
+        } catch (\Throwable) {
+            return [];
+        }
+        if (! is_array($parsed)) {
+            return [];
+        }
+        $tables = [];
+        foreach ($parsed['models'] ?? [] as $model) {
+            if (is_array($model) && isset($model['table'])) {
+                $tables[] = (string) $model['table'];
+            }
+        }
+        foreach ($parsed['tables'] ?? [] as $table) {
+            if (is_string($table)) {
+                $tables[] = $table;
+            }
+        }
+
+        return array_values(array_unique($tables));
+    }
+
+    /**
+     * Execute a revert: restore/delete the declaration files
+     * to the entry's state, then record the revert itself as
+     * a new ledger entry (history is append-only — a revert
+     * is a new change, not an erasure).
+     *
+     * @return array{entry: string, actions: list<array{path: string, action: string}>, down_migration_plan: list<string>, recorded: ?array}|null
+     */
+    public function revert(string $entryId, string $actor, ?string $by = null): ?array
+    {
+        $plan = $this->revertPlan($entryId);
+        if ($plan === null) {
+            return null;
+        }
+        $target = $this->stateAt($entryId) ?? [];
+        $root = $this->root();
+        foreach ($plan['actions'] as $action) {
+            $abs = $root.'/'.$action['path'];
+            if ($action['action'] === 'delete') {
+                if (is_file($abs)) {
+                    unlink($abs);
+                }
+                continue;
+            }
+            $blob = $this->blobPath($target[$action['path']]);
+            if (! is_file($blob)) {
+                throw new \RuntimeException("History blob missing for {$action['path']} — revert aborted, no files changed by this step.");
+            }
+            if (! is_dir(dirname($abs))) {
+                mkdir(dirname($abs), 0755, true);
+            }
+            copy($blob, $abs);
+        }
+        $plan['recorded'] = $this->record($actor, $by);
+
+        return $plan;
+    }
+
     /** @return list<string>|null */
     private function blobLines(string $sha): ?array
     {

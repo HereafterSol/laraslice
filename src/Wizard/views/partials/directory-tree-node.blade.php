@@ -5,10 +5,10 @@
     per-node Alpine, driven globally by the root's
     Expand/Collapse All window events.
 --}}
-<div x-data="{ open: true }" x-on:ls-tree-expand.window="open = true" x-on:ls-tree-collapse.window="open = false" style="margin-left: {{ min((int) ($depth ?? 0), 8) * 20 }}px">
+<div x-data="{ open: true }" x-on:ls-tree-expand.window="open = true" x-on:ls-tree-collapse.window="open = false" style="margin-inline-start: {{ min((int) ($depth ?? 0), 8) * 20 }}px">
     <div class="group flex items-center gap-2 border-b border-border/50 py-2">
         @if(!empty($node['children']))
-            <button type="button" @click="open = !open" class="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted" :aria-expanded="open">
+            <button type="button" @click="open = !open" class="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted" :aria-expanded="open" aria-label="Toggle">
                 <x-lucide-chevron-right class="size-4 transition-transform duration-150" x-bind:class="open ? 'rotate-90' : ''" />
             </button>
         @else

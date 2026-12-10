@@ -4,7 +4,7 @@
     <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
         <p class="max-w-3xl text-xs text-muted-foreground">Turn a legacy app into vertical slices. <strong class="text-foreground">Analyze</strong> builds a read-only plan; <strong class="text-foreground">Execute</strong> writes code under <code class="rounded bg-muted px-1 font-mono text-[10px]">app/Slices</code>. Day-to-day edits live in <button type="button" @click="setMode('manage')" class="font-semibold text-primary underline">Manage</button>.</p>
         <button @click="analyze()" :disabled="analyzing" title="Inspect the source and build a port plan (does not write files yet)" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 md:px-4 md:text-sm">
-            <span x-show="!analyzing">🔍 Analyze source</span>
+            <span x-show="!analyzing"><x-ui.icon name="icon:search" /> Analyze source</span>
             <span x-show="analyzing" class="animate-pulse">Analyzing…</span>
         </button>
     </div>
@@ -32,14 +32,14 @@
                 <div>
                     <label class="block text-xs font-semibold text-foreground mb-1">System Archetype</label>
                     <select x-model="preset" @change="onPresetChange()" class="w-full h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground">
-                        <option value="auto">⚡ Auto-Detect Archetype</option>
-                        <option value="adjudication">⚖️ Dispute Adjudication (Ombudsman)</option>
-                        <option value="custom">🔍 Custom Application / Service</option>
-                        <option value="healthcare">🏥 Healthcare & Clinical EMR</option>
-                        <option value="ecommerce">🛒 E-Commerce & Retail</option>
-                        <option value="edtech">🎓 EdTech & Learning (LMS)</option>
-                        <option value="fintech">💳 FinTech & Banking</option>
-                        <option value="erp">🏢 ERP Enterprise Suite</option>
+                        <option value="auto">Auto-Detect Archetype</option>
+                        <option value="adjudication">Dispute Adjudication (Ombudsman)</option>
+                        <option value="custom">Custom Application / Service</option>
+                        <option value="healthcare">Healthcare & Clinical EMR</option>
+                        <option value="ecommerce">E-Commerce & Retail</option>
+                        <option value="edtech">EdTech & Learning (LMS)</option>
+                        <option value="fintech">FinTech & Banking</option>
+                        <option value="erp">ERP Enterprise Suite</option>
                     </select>
                 </div>
                 <div>
@@ -51,10 +51,10 @@
                     <div class="flex rounded-lg border border-input overflow-hidden h-10">
                         <button type="button" @click="sourceType = 'local'"
                             :class="sourceType === 'local' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground'"
-                            class="flex-1 text-xs font-semibold px-3 transition-colors">📁 Local Path</button>
+                            class="flex-1 text-xs font-semibold px-3 transition-colors"><x-ui.icon name="icon:folder" /> Local Path</button>
                         <button type="button" @click="sourceType = 'git'"
                             :class="sourceType === 'git' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground'"
-                            class="flex-1 text-xs font-semibold px-3 transition-colors">🔗 Git Repository</button>
+                            class="flex-1 text-xs font-semibold px-3 transition-colors"><x-ui.icon name="icon:link" /> Git Repository</button>
                     </div>
                 </div>
             </div>
@@ -80,10 +80,10 @@
                         <input x-model="gitToken" type="password" placeholder="ghp_… / glpat-…" autocomplete="off" class="w-full h-10 rounded-lg border border-input bg-background px-3 text-sm font-mono text-foreground">
                     </div>
                 </div>
-                <p class="text-[11px] text-muted-foreground">🔒 The token is used only for cloning and is never stored or logged.</p>
+                <p class="text-[11px] text-muted-foreground"><x-ui.icon name="icon:lock" /> The token is used only for cloning and is never stored or logged.</p>
                 <label class="flex items-center gap-2 text-xs text-foreground cursor-pointer">
                     <input x-model="gitKeep" type="checkbox" class="size-4 rounded border-input">
-                    <span>📌 Keep cloned repository <span class="text-muted-foreground">(skip 24h auto-cleanup; manage manually below)</span></span>
+                    <span><x-ui.icon name="icon:pin" /> Keep cloned repository <span class="text-muted-foreground">(skip 24h auto-cleanup; manage manually below)</span></span>
                 </label>
             </div>
             <div x-show="error" class="mt-3 rounded-lg bg-red-500/10 border border-red-500/20 p-3 text-xs text-red-400" x-text="error"></div>
@@ -99,7 +99,7 @@
             </div>
 
             <div x-show="restoredPlan" class="mt-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-                <span class="font-semibold text-foreground">↩️ Restored your last analysis</span> — <span x-text="restoredPlan?.source"></span><span x-show="restoredPlan?.total_tables"> · <span x-text="restoredPlan?.total_tables"></span> tables</span> · <span x-text="restoredPlan?.retained_at"></span>. Review it below, or run Analyze source again to refresh it.
+                <span class="font-semibold text-foreground">↩ Restored your last analysis</span> — <span x-text="restoredPlan?.source"></span><span x-show="restoredPlan?.total_tables"> · <span x-text="restoredPlan?.total_tables"></span> tables</span> · <span x-text="restoredPlan?.retained_at"></span>. Review it below, or run Analyze source again to refresh it.
             </div>
 
             <div x-show="!planData && !analyzing" class="mt-3 rounded-lg border border-dashed border-border bg-muted/20 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
@@ -110,27 +110,27 @@
             <div class="mt-3 flex flex-wrap items-center gap-2">
                 <button type="button" @click="savePreset()" :disabled="!planData"
                     class="h-9 px-3 rounded-lg border border-input text-xs font-semibold text-foreground disabled:opacity-40 hover:bg-muted transition-colors">
-                    💾 Save as Preset
+                     Save as Preset
                 </button>
                 <select x-model="selectedSavedPreset" @change="loadPreset()" class="h-9 rounded-lg border border-input bg-background px-2 text-xs text-foreground max-w-[220px]">
-                    <option value="">📂 Load saved preset…</option>
+                    <option value="">Load saved preset…</option>
                     <template x-for="p in savedPresets" :key="p.slug">
                         <option :value="p.slug" x-text="p.name"></option>
                     </template>
                 </select>
                 <button type="button" @click="deletePreset()" x-show="selectedSavedPreset"
                     class="h-9 px-3 rounded-lg border border-red-500/30 text-xs font-semibold text-red-400 hover:bg-red-500/10 transition-colors">
-                    🗑️ Delete
+                     Delete
                 </button>
                 <button type="button" @click="toggleSourceManager(); loadCachedSources()"
                     class="h-9 px-3 rounded-lg border border-input text-xs font-semibold text-foreground hover:bg-muted transition-colors">
-                    📦 Cached Repos <span x-show="cachedSources.length" class="ml-1 rounded-full bg-primary/15 px-1.5 text-[10px] text-primary" x-text="cachedSources.length"></span>
+                     Cached Repos <span x-show="cachedSources.length" class="ms-1 rounded-full bg-primary/15 px-1.5 text-[10px] text-primary" x-text="cachedSources.length"></span>
                 </button>
             </div>
 
             <!-- Cached sources manager -->
             <div x-show="showSourceManager" class="mt-3 rounded-lg border border-border bg-muted/30 p-3">
-                <h4 class="text-xs font-bold text-foreground mb-2">📦 Cached Git Repositories</h4>
+                <h4 class="text-xs font-bold text-foreground mb-2"><x-ui.icon name="icon:package" /> Cached Git Repositories</h4>
                 <div x-show="!cachedSources.length" class="text-xs text-muted-foreground">No cached repositories. Clone a repo above to see it here.</div>
                 <div class="space-y-2">
                     <template x-for="s in cachedSources" :key="s.key">
@@ -140,15 +140,15 @@
                                 <div class="text-[10px] text-muted-foreground">
                                     <span x-text="s.branch || 'default branch'"></span> ·
                                     <span x-text="s.size_mb + ' MB'"></span> ·
-                                    <span x-show="s.keep" class="text-amber-400 font-semibold">📌 kept</span>
+                                    <span x-show="s.keep" class="text-amber-400 font-semibold"><x-ui.icon name="icon:pin" /> kept</span>
                                     <span x-show="!s.keep" class="text-muted-foreground">auto-expires 24h</span>
                                 </div>
                             </div>
                             <button type="button" @click="toggleKeep(s)" :title="s.keep ? 'Allow auto-cleanup' : 'Keep permanently'"
                                 :class="s.keep ? 'text-amber-400' : 'text-muted-foreground'"
-                                class="shrink-0 h-8 w-8 rounded-lg border border-input text-sm hover:bg-muted">📌</button>
+                                class="shrink-0 h-8 w-8 rounded-lg border border-input text-sm hover:bg-muted"><span x-text="s.keep ? 'Kept' : 'Keep'"></span></button>
                             <button type="button" @click="deleteCachedSource(s.key)" title="Delete clone"
-                                class="shrink-0 h-8 w-8 rounded-lg border border-red-500/30 text-sm text-red-400 hover:bg-red-500/10">🗑️</button>
+                                class="shrink-0 h-8 w-8 rounded-lg border border-red-500/30 text-sm text-red-400 hover:bg-red-500/10" aria-label="Remove"><x-ui.icon name="icon:delete" class="size-4" /></button>
                         </div>
                     </template>
                 </div>
@@ -177,7 +177,7 @@
 
         <!-- Tab: Workflow Guide -->
         <div x-show="activeTab === 'guide'" class="rounded-xl border border-border bg-card p-4 md:p-6">
-            <h2 class="font-bold text-base md:text-lg text-foreground mb-3">🧭 Recommended Porting Workflow</h2>
+            <h2 class="font-bold text-base md:text-lg text-foreground mb-3"><x-ui.icon name="icon:compass" /> Recommended Porting Workflow</h2>
             <ol class="space-y-3">
                 <template x-for="(step, idx) in workflowSteps" :key="idx">
                     <li class="flex gap-3">
@@ -195,16 +195,16 @@
         <!-- Tab: User Journeys -->
         <div x-show="activeTab === 'journeys'" class="space-y-4">
             <div x-show="!planData" class="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                Click <strong>🔍 Analyze</strong> to detect user journeys from the source system.
+                Click <strong><x-ui.icon name="icon:search" /> Analyze</strong> to detect user journeys from the source system.
             </div>
             <div x-show="planData && (!planData.journeys || Object.keys(planData.journeys).length === 0)" class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-xs text-amber-600 dark:text-amber-400">
                 <p class="font-bold mb-1">No user journeys detected</p>
-                <p>Run <strong>🔍 Analyze</strong> with the live source connection to introspect end-to-end user workflows.</p>
+                <p>Run <strong><x-ui.icon name="icon:search" /> Analyze</strong> with the live source connection to introspect end-to-end user workflows.</p>
             </div>
 
             <!-- Generic BRD Persona Filter Bar (Dynamically populated for ANY project domain) -->
             <div x-show="planData?.journeys" class="flex items-center gap-1.5 flex-wrap pb-3 border-b border-border/60">
-                <span class="text-xs font-semibold text-muted-foreground mr-1">Filter by Persona:</span>
+                <span class="text-xs font-semibold text-muted-foreground me-1">Filter by Persona:</span>
                 <button type="button" @click="selectedRole = 'all'" :class="selectedRole === 'all' ? 'bg-primary text-primary-foreground font-bold shadow-xs' : 'bg-muted text-muted-foreground hover:text-foreground'" class="rounded-full px-2.5 py-1 text-[11px] transition cursor-pointer flex items-center gap-1">
                     <span>All Journeys</span>
                     <span class="opacity-70 font-mono text-[10px]" x-text="'(' + Object.keys(planData?.journeys || {}).length + ')'"></span>
@@ -222,15 +222,15 @@
                 <div class="rounded-xl border border-border bg-card p-4 transition hover:border-primary/40 shadow-xs space-y-3">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xl" x-text="journey.icon || '🧭'"></span>
+                            <span class="text-xl" x-text="journey.icon || ''"></span>
                             <h3 class="font-bold text-sm md:text-base text-foreground" x-text="journey.name || journey.title"></h3>
                             <span class="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold text-indigo-400" x-text="journey.persona"></span>
                             <span x-show="journey.role" class="rounded-full bg-muted px-2 py-0.5 text-[9px] font-mono text-muted-foreground uppercase" x-text="`Role: ${journey.role}`"></span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span x-show="journey.entry_point" class="rounded bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground" x-text="`🚪 ${journey.entry_point}`"></span>
+                            <span x-show="journey.entry_point" class="rounded bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground" x-text="` ${journey.entry_point}`"></span>
                             <button type="button" @click="toggleMermaid(key)" class="rounded-md border border-border bg-background px-2 py-1 text-[10px] font-medium text-foreground hover:bg-muted transition cursor-pointer flex items-center gap-1">
-                                <span>📊</span>
+                                <x-ui.icon name="icon:chart" />
                                 <span x-text="showMermaid[key] ? 'Hide Diagram' : 'View BRD Flowchart'"></span>
                             </button>
                         </div>
@@ -238,7 +238,7 @@
 
                     <!-- Auth & Onboarding Flow Ribbon -->
                     <div x-show="journey.auth_flow" class="rounded-lg bg-muted/40 border border-border/50 px-3 py-1.5 text-[11px] text-muted-foreground flex items-center gap-2">
-                        <span class="font-semibold text-foreground shrink-0">🔐 Auth & Entry Lifecycle:</span>
+                        <span class="font-semibold text-foreground shrink-0"><x-ui.icon name="icon:lock" /> Auth & Entry Lifecycle:</span>
                         <span x-text="journey.auth_flow"></span>
                     </div>
 
@@ -251,10 +251,10 @@
                             <!-- View Switcher -->
                             <div class="flex items-center rounded-lg border border-border bg-muted/40 p-0.5 text-[11px]">
                                 <button type="button" @click="setDiagramMode(key, 'visual')" :class="(diagramModes[key] || 'visual') === 'visual' ? 'bg-background text-foreground font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="rounded px-2.5 py-1 transition cursor-pointer flex items-center gap-1">
-                                    <span>📊</span><span>Rendered Diagram</span>
+                                    <x-ui.icon name="icon:chart" /><span>Rendered Diagram</span>
                                 </button>
                                 <button type="button" @click="setDiagramMode(key, 'code')" :class="diagramModes[key] === 'code' ? 'bg-background text-foreground font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="rounded px-2.5 py-1 transition cursor-pointer flex items-center gap-1">
-                                    <span>📝</span><span>Mermaid Code</span>
+                                    <x-ui.icon name="icon:file-text" /><span>Mermaid Code</span>
                                 </button>
                             </div>
 
@@ -264,10 +264,10 @@
                                     <button type="button" @click="zoomOut(key)" title="Zoom Out" class="rounded px-2 py-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer font-bold">−</button>
                                     <span class="px-1.5 font-mono text-[10px] text-muted-foreground" x-text="Math.round((zoomLevels[key] || 1) * 100) + '%'"></span>
                                     <button type="button" @click="zoomIn(key)" title="Zoom In" class="rounded px-2 py-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer font-bold">+</button>
-                                    <button type="button" @click="resetZoom(key)" title="Reset Zoom" class="rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer ml-0.5">⟲</button>
+                                    <button type="button" @click="resetZoom(key)" title="Reset Zoom" class="rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer ms-0.5">⟲</button>
                                 </div>
                                 <button type="button" @click="copyMermaid(key)" class="rounded-lg border border-border bg-background px-2.5 py-1 text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center gap-1 text-[11px]">
-                                    <span x-text="copiedKey === key ? '✓ Copied' : '📋 Copy Syntax'"></span>
+                                    <span x-text="copiedKey === key ? ' Copied' : ' Copy Syntax'"></span>
                                 </button>
                             </div>
                         </div>
@@ -280,7 +280,7 @@
                                 </div>
                             </div>
                             <div class="w-full flex items-center justify-between text-[10px] text-slate-500 pt-2 border-t border-slate-900 mt-2">
-                                <span>💡 <strong>Click any diagram node</strong> to inspect its Blade view, trigger UI & VSA slice</span>
+                                <span><x-ui.icon name="icon:lightbulb" /> <strong>Click any diagram node</strong> to inspect its Blade view, trigger UI & VSA slice</span>
                                 <span>Mermaid.js Graphic Vector Engine</span>
                             </div>
                         </div>
@@ -289,11 +289,11 @@
                         <div x-show="activeNodes[key]" class="rounded-xl border border-primary/40 bg-primary/5 p-3 text-xs space-y-1.5 transition">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2 font-bold text-foreground">
-                                    <span class="rounded-full bg-primary/20 text-primary size-5 flex items-center justify-center text-[10px]">🎯</span>
+                                    <x-ui.icon name="icon:target" class="rounded-full bg-primary/20 text-primary size-5 flex items-center justify-center text-[10px]" />
                                     <span>Selected Flow Step:</span>
                                     <span class="font-mono text-primary text-[12px]" x-text="activeNodes[key]?.title || activeNodes[key]?.step"></span>
                                 </div>
-                                <button type="button" @click="activeNodes[key] = null" class="text-muted-foreground hover:text-foreground text-xs font-semibold cursor-pointer">✕ Close</button>
+                                <button type="button" @click="activeNodes[key] = null" class="text-muted-foreground hover:text-foreground text-xs font-semibold cursor-pointer"> Close</button>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] pt-1">
                                 <div>
@@ -324,11 +324,11 @@
                     <!-- Real Architectural Contrast: Legacy Bottleneck vs VSA Modernization -->
                     <div x-show="journey.legacy_friction || journey.modernization_gain" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
                         <div x-show="journey.legacy_friction" class="rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5 text-amber-600 dark:text-amber-400">
-                            <span class="font-bold block mb-0.5">⚠️ Legacy Monolith Bottleneck:</span>
+                            <span class="font-bold block mb-0.5"><x-ui.icon name="icon:warning" /> Legacy Monolith Bottleneck:</span>
                             <span x-text="journey.legacy_friction"></span>
                         </div>
                         <div x-show="journey.modernization_gain" class="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5 text-emerald-600 dark:text-emerald-400">
-                            <span class="font-bold block mb-0.5">✨ LaraSlice VSA Real Improvement:</span>
+                            <span class="font-bold block mb-0.5"><x-ui.icon name="icon:sparkles" /> LaraSlice VSA Real Improvement:</span>
                             <span x-text="journey.modernization_gain"></span>
                         </div>
                     </div>
@@ -351,12 +351,12 @@
 
                                 <!-- Blade View & Trigger Badges -->
                                 <div x-show="step.blade_view || step.trigger_ui" class="flex items-center gap-2 flex-wrap mb-1.5 text-[10px]">
-                                    <span x-show="step.blade_view" class="rounded bg-indigo-500/10 px-2 py-0.5 font-mono text-indigo-400" x-text="`📄 View: ${step.blade_view}`"></span>
-                                    <span x-show="step.trigger_ui" class="rounded bg-amber-500/10 px-2 py-0.5 text-amber-600 dark:text-amber-400" x-text="`🖱️ Trigger: ${step.trigger_ui}`"></span>
+                                    <span x-show="step.blade_view" class="rounded bg-indigo-500/10 px-2 py-0.5 font-mono text-indigo-400" x-text="` View: ${step.blade_view}`"></span>
+                                    <span x-show="step.trigger_ui" class="rounded bg-amber-500/10 px-2 py-0.5 text-amber-600 dark:text-amber-400" x-text="` Trigger: ${step.trigger_ui}`"></span>
                                 </div>
 
                                 <!-- Architectural Transformation -->
-                                <div x-show="step.legacy_behavior || step.vsa_improvement" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[10px] pl-7 pt-1 border-t border-border/20">
+                                <div x-show="step.legacy_behavior || step.vsa_improvement" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[10px] ps-7 pt-1 border-t border-border/20">
                                     <div x-show="step.legacy_behavior" class="text-muted-foreground">
                                         <strong class="text-amber-600 dark:text-amber-400">Legacy:</strong> <span x-text="step.legacy_behavior"></span>
                                     </div>
@@ -374,7 +374,7 @@
         <!-- Tab: Sidebar & Navigation -->
         <div x-show="activeTab === 'sidebar'" class="space-y-3">
             <div x-show="!planData" class="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                Click <strong>🔍 Analyze</strong> to generate the navigation preview.
+                Click <strong><x-ui.icon name="icon:search" /> Analyze</strong> to generate the navigation preview.
             </div>
             <div x-show="planData">
                 <!-- Source navigation comparison -->
@@ -382,7 +382,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="font-bold text-sm text-foreground flex items-center gap-2">
-                                <span>🔍 Real Source Code Navigation</span>
+                                <span><x-ui.icon name="icon:search" /> Real Source Code Navigation</span>
                                 <span class="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-mono text-indigo-300" x-text="(planData?.sidebar_preview?.source_navigation?.groups || []).length + ' items detected'"></span>
                             </p>
                             <p class="text-[11px] text-muted-foreground mt-0.5">Parsed directly from live Blade navigation components (<code class="font-mono text-indigo-400">sidebar.blade.php</code>) with role-gated permissions and icon telemetry.</p>
@@ -394,12 +394,12 @@
                         <div x-show="(planData?.sidebar_preview?.source_navigation?.contexts?.admin || []).length" class="rounded-lg border border-indigo-500/20 bg-indigo-950/20 p-3 space-y-2">
                             <div class="flex items-center justify-between border-b border-indigo-500/20 pb-1.5">
                                 <span class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
-                                    <span>🏛️</span>
+                                    <x-ui.icon name="icon:landmark" />
                                     <span>Judicial Secretariat / Admin Navigation</span>
                                 </span>
                                 <span class="text-[10px] text-indigo-400/80 font-mono" x-text="(planData?.sidebar_preview?.source_navigation?.contexts?.admin || []).length + ' links'"></span>
                             </div>
-                            <div class="space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
+                            <div class="space-y-1.5 max-h-[360px] overflow-y-auto pe-1">
                                 <template x-for="(nav, nIdx) in (planData?.sidebar_preview?.source_navigation?.contexts?.admin || [])" :key="nIdx">
                                     <div class="flex items-start justify-between rounded-md bg-indigo-500/10 p-2 text-xs border border-indigo-500/10 hover:border-indigo-500/30 transition">
                                         <div class="space-y-0.5">
@@ -423,12 +423,12 @@
                         <div x-show="(planData?.sidebar_preview?.source_navigation?.contexts?.complainant || []).length" class="rounded-lg border border-emerald-500/20 bg-emerald-950/20 p-3 space-y-2">
                             <div class="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
                                 <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
-                                    <span>👥</span>
+                                    <x-ui.icon name="icon:users" />
                                     <span>Citizen / Complainant Portal Navigation</span>
                                 </span>
                                 <span class="text-[10px] text-emerald-400/80 font-mono" x-text="(planData?.sidebar_preview?.source_navigation?.contexts?.complainant || []).length + ' links'"></span>
                             </div>
-                            <div class="space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
+                            <div class="space-y-1.5 max-h-[360px] overflow-y-auto pe-1">
                                 <template x-for="(nav, nIdx) in (planData?.sidebar_preview?.source_navigation?.contexts?.complainant || [])" :key="nIdx">
                                     <div class="flex items-start justify-between rounded-md bg-emerald-500/10 p-2 text-xs border border-emerald-500/10 hover:border-emerald-500/30 transition">
                                         <div class="space-y-0.5">
@@ -496,7 +496,7 @@
         <!-- Tab: VSA Architecture -->
         <div x-show="activeTab === 'vsa'" class="space-y-3">
             <div x-show="!planData" class="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                Click <strong>🔍 Analyze</strong> to map tables to slices.
+                Click <strong><x-ui.icon name="icon:search" /> Analyze</strong> to map tables to slices.
             </div>
             <div x-show="planData" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 <template x-for="(slice, sIdx) in (planData?.studio_slices || [])" :key="sIdx">
@@ -516,7 +516,7 @@
                             <template x-for="(ch, cIdx) in (slice.child_tables || (slice.tables ? slice.tables.slice(1) : [])).slice(0, 6)" :key="cIdx">
                                 <li class="flex items-center gap-1.5 font-mono">
                                     <span x-text="typeof ch === 'string' ? ch : (ch.table || ch.name || ch)"></span>
-                                    <span class="text-amber-500/90" x-show="ch.confidence" x-text="'⚡ ' + Math.round((ch.confidence || 0) * 100) + '%'"></span>
+                                    <span class="text-amber-500/90" x-show="ch.confidence" x-text="' ' + Math.round((ch.confidence || 0) * 100) + '%'"></span>
                                     <span class="opacity-60" x-show="ch.reason" x-text="ch.reason"></span>
                                     <span class="opacity-60" x-show="ch.records !== undefined" x-text="'(' + ch.records + ' rows)'"></span>
                                 </li>
@@ -530,7 +530,7 @@
         <!-- Tab: Page & UI Architecture -->
         <div x-show="activeTab === 'pages'" class="space-y-3">
             <div x-show="!planData" class="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                Click <strong>🔍 Analyze</strong> to preview page UI architecture.
+                Click <strong><x-ui.icon name="icon:search" /> Analyze</strong> to preview page UI architecture.
             </div>
             <div x-show="planData" class="space-y-4">
                 <!-- Slice selector -->
@@ -548,7 +548,7 @@
                     <div class="space-y-4">
                         <!-- Summary Cards -->
                         <div class="rounded-xl border border-border bg-card p-4">
-                            <h4 class="font-bold text-sm mb-2">📊 Summary Cards</h4>
+                            <h4 class="font-bold text-sm mb-2"><x-ui.icon name="icon:chart" /> Summary Cards</h4>
                             <div class="text-xs text-muted-foreground" x-show="!(planData.studio_slices[selectedSliceIdx]?.blueprint?.ui?.directory?.summary_cards?.length)">
                                 No summary cards detected. Money/decimal fields generate these automatically.
                             </div>
@@ -561,7 +561,7 @@
 
                         <!-- Quick Filters -->
                         <div class="rounded-xl border border-border bg-card p-4">
-                            <h4 class="font-bold text-sm mb-2">🔖 Quick Filters (Tabs)</h4>
+                            <h4 class="font-bold text-sm mb-2"><x-ui.icon name="icon:bookmark" /> Quick Filters (Tabs)</h4>
                             <div class="text-xs text-muted-foreground" x-show="!(planData.studio_slices[selectedSliceIdx]?.blueprint?.ui?.directory?.quick_filters?.length)">
                                 No quick filters detected. Status/enum fields generate these automatically.
                             </div>
@@ -575,7 +575,7 @@
                         <!-- Row Actions (NEW) -->
                         <div class="rounded-xl border border-border bg-card p-4">
                             <div class="flex items-center justify-between mb-2">
-                                <h4 class="font-bold text-sm">⚡ Row Actions</h4>
+                                <h4 class="font-bold text-sm"><x-ui.icon name="icon:energy" /> Row Actions</h4>
                                 <span class="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary" x-text="(planData.studio_slices[selectedSliceIdx]?.blueprint?.ui?.directory?.row_actions?.items?.length || 0) + ' actions'"></span>
                             </div>
                             <div class="flex items-center gap-2 mb-3">
@@ -595,12 +595,12 @@
                                     <div class="flex items-center gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2">
                                         <span class="text-xs font-bold" x-text="action.label"></span>
                                         <span class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground" x-text="action.handle"></span>
-                                        <select x-model="action.placement" class="ml-auto rounded border border-border bg-background px-2 py-1 text-xs">
+                                        <select x-model="action.placement" class="ms-auto rounded border border-border bg-background px-2 py-1 text-xs">
                                             <option value="inline">Inline</option>
                                             <option value="dropdown">Dropdown</option>
                                         </select>
                                         <button type="button" @click="planData.studio_slices[selectedSliceIdx].blueprint.ui.directory.row_actions.items.splice(aIdx, 1)"
-                                            class="rounded p-1 text-destructive hover:bg-destructive/10 text-xs">✕</button>
+                                            class="rounded p-1 text-destructive hover:bg-destructive/10 text-xs" aria-label="Remove"><x-ui.icon name="icon:delete" class="size-4" /></button>
                                     </div>
                                 </template>
                             </div>
@@ -611,7 +611,7 @@
                         <!-- Bulk Actions (editable — same shape as Blueprint Studio) -->
                         <div class="rounded-xl border border-emerald-500/30 bg-card p-4 space-y-3">
                             <div class="flex items-center justify-between gap-2">
-                                <h4 class="font-bold text-sm">📦 Table Bulk Actions</h4>
+                                <h4 class="font-bold text-sm"><x-ui.icon name="icon:package" /> Table Bulk Actions</h4>
                                 <div class="flex gap-1.5">
                                     <button type="button" class="rounded-lg border border-border px-2 py-1 text-[10px] font-semibold"
                                         @click="
@@ -653,8 +653,8 @@
                                                 <label class="flex items-center gap-1" x-show="ba.type === 'workflow'">
                                                     <input type="checkbox" x-model="ba.requires_remarks" class="rounded"> Remarks
                                                 </label>
-                                                <button type="button" class="ml-auto text-rose-500"
-                                                    @click="planData.studio_slices[selectedSliceIdx].blueprint.ui.directory.bulk_actions.splice(bIdx, 1)">✕</button>
+                                                <button type="button" class="ms-auto text-rose-500"
+                                                    @click="planData.studio_slices[selectedSliceIdx].blueprint.ui.directory.bulk_actions.splice(bIdx, 1)" aria-label="Remove"><x-ui.icon name="icon:delete" class="size-4" /></button>
                                             </div>
                                         </template>
                                     </div>
@@ -668,7 +668,7 @@
                         <!-- Step 3: Create & Edit Form Sections -->
                         <div class="rounded-xl border border-indigo-500/30 bg-card p-4 space-y-3">
                             <div class="flex items-center justify-between">
-                                <h4 class="font-bold text-sm">📝 Step 3: Create & Edit Form</h4>
+                                <h4 class="font-bold text-sm"><x-ui.icon name="icon:file-text" /> Step 3: Create & Edit Form</h4>
                                 <div class="flex items-center gap-2">
                                     <span class="text-[11px] text-muted-foreground">Mode:</span>
                                     <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary"
@@ -681,7 +681,7 @@
                                         <div class="flex items-center gap-2 mb-2">
                                             <span class="size-5 rounded bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px]" x-text="'S' + (sIdx + 1)"></span>
                                             <span class="text-xs font-bold" x-text="sec.title || sec.name || 'Section ' + (sIdx + 1)"></span>
-                                            <span class="ml-auto text-[10px] text-muted-foreground" x-text="(sec.fields?.length || 0) + ' fields'"></span>
+                                            <span class="ms-auto text-[10px] text-muted-foreground" x-text="(sec.fields?.length || 0) + ' fields'"></span>
                                         </div>
                                         <div class="flex flex-wrap gap-1.5">
                                             <template x-for="(fld, fIdx) in (sec.fields || [])" :key="fIdx">
@@ -695,7 +695,7 @@
                                     No form sections in port plan. Sections auto-generate from fields on port.
                                 </div>
                             </div>
-                            <p class="text-[11px] text-muted-foreground">💡 Edit sections in Slice Studio after porting — full section editor with field assignment.</p>
+                            <p class="text-[11px] text-muted-foreground"><x-ui.icon name="icon:lightbulb" /> Edit sections in Slice Studio after porting — full section editor with field assignment.</p>
                         </div>
                     </div>
                 </template>
@@ -705,34 +705,34 @@
         <!-- Tab: Data Sources -->
         <div x-show="activeTab === 'datasources'" class="space-y-3">
             <div x-show="!planData" class="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                Click <strong>🔍 Analyze</strong> to detect data sources.
+                Click <strong><x-ui.icon name="icon:search" /> Analyze</strong> to detect data sources.
             </div>
             <div x-show="planData" class="space-y-3">
                 <div class="rounded-xl border border-border bg-card p-4">
-                    <p class="font-bold text-sm text-foreground mb-1">💡 Recommendation</p>
+                    <p class="font-bold text-sm text-foreground mb-1"><x-ui.icon name="icon:lightbulb" /> Recommendation</p>
                     <p class="text-xs text-muted-foreground" x-text="planData?.data_sources?.recommendation"></p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div class="rounded-xl border border-border bg-card p-4">
                         <div class="flex items-center justify-between mb-2">
-                            <p class="font-bold text-sm">🗄️ Real Data</p>
+                            <p class="font-bold text-sm"><x-ui.icon name="icon:database" /> Real Data</p>
                             <span x-show="planData?.data_sources?.real_data?.available" class="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-500">Available</span>
                             <span x-show="!planData?.data_sources?.real_data?.available" class="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-500">Not configured</span>
                         </div>
                         <p class="text-xs text-muted-foreground" x-text="planData?.data_sources?.real_data?.note"></p>
-                        <p class="text-[11px] text-emerald-400 mt-2">✅ Always up-to-date</p>
+                        <p class="text-[11px] text-emerald-400 mt-2"><x-ui.icon name="icon:status-success" /> Always up-to-date</p>
                     </div>
                     <div class="rounded-xl border border-border bg-card p-4">
                         <div class="flex items-center justify-between mb-2">
-                            <p class="font-bold text-sm">🌱 Seeders</p>
+                            <p class="font-bold text-sm"><x-ui.icon name="icon:sprout" /> Seeders</p>
                             <span class="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold text-indigo-400" x-text="(planData?.data_sources?.seeders?.length || 0) + ' found'"></span>
                         </div>
-                        <p class="text-[11px] text-amber-400 mb-2">⚠️ May be outdated</p>
+                        <p class="text-[11px] text-amber-400 mb-2"><x-ui.icon name="icon:warning" /> May be outdated</p>
                         <div class="space-y-1.5 max-h-[200px] overflow-y-auto">
                             <template x-for="(s, idx) in (planData?.data_sources?.seeders || [])" :key="idx">
                                 <div class="rounded-lg bg-muted/20 p-2 text-[11px]">
                                     <span class="font-mono font-bold" x-text="s.class"></span>
-                                    <span x-show="s.is_reference_data" class="ml-1 rounded-full bg-emerald-500/10 px-1.5 text-[10px] font-bold text-emerald-500">reference</span>
+                                    <span x-show="s.is_reference_data" class="ms-1 rounded-full bg-emerald-500/10 px-1.5 text-[10px] font-bold text-emerald-500">reference</span>
                                     <div class="text-muted-foreground" x-text="'→ ' + (s.slices || []).join(', ')"></div>
                                 </div>
                             </template>
@@ -744,7 +744,7 @@
                     <label class="block text-xs font-bold text-foreground mb-2">Select data source for porting:</label>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
                         <template x-for="opt in dataSourceOptions" :key="opt.value">
-                            <button @click="dataSource = opt.value" :class="dataSource === opt.value ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border'" class="rounded-lg border p-3 text-left transition">
+                            <button @click="dataSource = opt.value" :class="dataSource === opt.value ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border'" class="rounded-lg border p-3 text-start transition">
                                 <p class="font-bold text-xs" x-text="opt.label"></p>
                                 <p class="text-[10px] opacity-70 mt-0.5" x-text="opt.desc"></p>
                             </button>
@@ -759,7 +759,7 @@
             <!-- RBAC protection notice -->
             <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
                 <div class="flex items-start gap-3">
-                    <span class="text-lg">🛡️</span>
+                    <x-ui.icon name="icon:shield" class="text-lg" />
                     <div class="flex-1">
                         <p class="text-xs font-bold text-foreground">Framework auth tables are protected</p>
                         <p class="text-[11px] text-muted-foreground mt-0.5">
@@ -781,17 +781,17 @@
                 </div>
             </div>
             <div class="rounded-xl border border-border bg-card overflow-hidden">
-            <div x-show="!planData" class="p-6 text-center text-sm text-muted-foreground">Click <strong>🔍 Analyze</strong> first.</div>
+            <div x-show="!planData" class="p-6 text-center text-sm text-muted-foreground">Click <strong><x-ui.icon name="icon:search" /> Analyze</strong> first.</div>
             <div x-show="planData" class="overflow-x-auto">
-                <table class="w-full text-left text-xs min-w-[500px]">
+                <table class="w-full text-start text-xs min-w-[500px]">
                     <thead class="bg-muted/50 text-[10px] uppercase font-bold text-muted-foreground">
-                        <tr><th class="p-3">Table</th><th class="p-3 text-right">Rows</th><th class="p-3">Mode</th></tr>
+                        <tr><th class="p-3">Table</th><th class="p-3 text-end">Rows</th><th class="p-3">Mode</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border">
                         <template x-for="(row, idx) in (planData?.etl_data_pipeline?.top_tables_to_migrate || [])" :key="idx">
                             <tr>
                                 <td class="p-3 font-mono font-semibold" x-text="row.table"></td>
-                                <td class="p-3 text-right font-mono font-bold text-emerald-400" x-text="row.rows"></td>
+                                <td class="p-3 text-end font-mono font-bold text-emerald-400" x-text="row.rows"></td>
                                 <td class="p-3 text-muted-foreground">Chunked streaming</td>
                             </tr>
                         </template>
@@ -805,7 +805,7 @@
         <div x-show="activeTab === 'yaml'" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
                 <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-foreground">📄 domain.blueprint.yaml</span>
+                    <span class="text-xs font-bold text-foreground"><x-ui.icon name="icon:file-text" /> domain.blueprint.yaml</span>
                     <span class="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary" 
                           x-text="(planData?.studio_slices?.length || 0) + ' Slices in [' + (planData?.domain || targetDomain || 'Core') + ']'"></span>
                     <span class="rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">schema_version: 1</span>
@@ -813,16 +813,16 @@
                 <div class="flex items-center gap-2">
                     <button type="button" @click="copyYaml()" 
                             class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent transition shadow-xs cursor-pointer">
-                        <span x-show="!yamlCopied">📋 Copy YAML</span>
-                        <span x-show="yamlCopied" class="text-emerald-500 font-bold">✅ Copied!</span>
+                        <span x-show="!yamlCopied"><x-ui.icon name="icon:clipboard" /> Copy YAML</span>
+                        <span x-show="yamlCopied" class="text-emerald-500 font-bold"><x-ui.icon name="icon:status-success" /> Copied!</span>
                     </button>
                     <button type="button" @click="downloadYaml()" 
                             class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent transition shadow-xs cursor-pointer">
-                        <span>💾 Download YAML</span>
+                        <span><x-ui.icon name="icon:save" /> Download YAML</span>
                     </button>
                     <button type="button" @click="loadIntoBlueprint()" x-show="planData"
                             class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 transition shadow-xs cursor-pointer">
-                        <span>📥 Open in Blueprint Studio</span>
+                        <span><x-ui.icon name="icon:download" /> Open in Blueprint Studio</span>
                     </button>
                 </div>
             </div>
@@ -850,8 +850,8 @@
         <!-- Action bar (sticky bottom on mobile) -->
         <div x-show="planData" class="sticky bottom-0 -mx-4 px-4 py-3 bg-card/95 backdrop-blur border-t border-border md:static md:mx-0 md:px-0 md:bg-transparent md:border-0">
             <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <button type="button" @click="loadIntoBlueprint()" title="Load the analyzed plan into Design mode (still no disk write until Apply/Execute)" class="flex-1 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-500">📐 Open in Design</button>
-                <button type="button" @click="execute()" :disabled="executing || !planData" title="Write slice code from the current plan — confirm journeys first" class="flex-1 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50">⚡ Execute Porting</button>
+                <button type="button" @click="loadIntoBlueprint()" title="Load the analyzed plan into Design mode (still no disk write until Apply/Execute)" class="flex-1 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-500"><x-ui.icon name="icon:ruler" /> Open in Design</button>
+                <button type="button" @click="execute()" :disabled="executing || !planData" title="Write slice code from the current plan — confirm journeys first" class="flex-1 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"><x-ui.icon name="icon:energy" /> Execute Porting</button>
                 <p class="w-full text-[10px] text-muted-foreground">Analyze is safe to rerun. Execute creates files under <code class="font-mono">app/Slices</code>; refine live data and UI in Manage, then <code class="font-mono">slice:sync</code> if the DB drifted.</p>
             </div>
         </div>
@@ -863,16 +863,16 @@ function portingStudio() {
     return {
         activeTab: 'guide',
         tabs: [
-            { id: 'guide', label: '🧭 Workflow Guide' },
-            { id: 'journeys', label: '👥 User Journeys' },
-            { id: 'sidebar', label: '🖥️ Sidebar & Navigation' },
-            { id: 'vsa', label: '🏗️ VSA Architecture' },
-            { id: 'pages', label: '📄 Page & UI' },
-            { id: 'datasources', label: '💾 Data Sources' },
-            { id: 'etl', label: '⚡ ETL Pipeline' },
-            { id: 'yaml', label: '📄 YAML Blueprint' },
-            { id: 'json', label: '📋 JSON Plan' },
-            { id: 'log', label: '📟 Execution Log' },
+            { id: 'guide', label: ' Workflow Guide' },
+            { id: 'journeys', label: ' User Journeys' },
+            { id: 'sidebar', label: ' Sidebar & Navigation' },
+            { id: 'vsa', label: ' VSA Architecture' },
+            { id: 'pages', label: ' Page & UI' },
+            { id: 'datasources', label: ' Data Sources' },
+            { id: 'etl', label: ' ETL Pipeline' },
+            { id: 'yaml', label: ' YAML Blueprint' },
+            { id: 'json', label: ' JSON Plan' },
+            { id: 'log', label: ' Execution Log' },
         ],
         workflowSteps: [
             { title: 'Review User Journeys', desc: 'Understand how end users, admins, and clients flow through the system. This is the most important part.', tab: 'journeys', tabLabel: 'Journeys' },
@@ -882,10 +882,10 @@ function portingStudio() {
             { title: 'Execute & Load', desc: 'Run the porting, then load into Blueprint Studio for fine-tuning.', tab: 'log', tabLabel: 'Execution' },
         ],
         dataSourceOptions: [
-            { value: 'real', label: '🗄️ Real Data', desc: 'Live DB, always current' },
-            { value: 'seeders', label: '🌱 Seeders', desc: 'May be outdated' },
-            { value: 'both', label: '🔀 Both', desc: 'Real + reference seeders' },
-            { value: 'none', label: '🚫 None', desc: 'Schema only' },
+            { value: 'real', label: ' Real Data', desc: 'Live DB, always current' },
+            { value: 'seeders', label: ' Seeders', desc: 'May be outdated' },
+            { value: 'both', label: ' Both', desc: 'Real + reference seeders' },
+            { value: 'none', label: ' None', desc: 'Schema only' },
         ],
         preset: 'auto',
         targetDomain: 'Core',
@@ -984,30 +984,28 @@ function portingStudio() {
         copyMermaid(key) {
             const flow = this.planData?.journeys?.[key]?.mermaid_flow || '';
             if (!flow) return;
-            navigator.clipboard.writeText(flow);
+            if (window.__lsCopyText) {
+                window.__lsCopyText(flow);
+            }
             this.copiedKey = key;
             setTimeout(() => { this.copiedKey = null; }, 2000);
         },
 
         async loadMermaid() {
             if (window.mermaid) return;
-            return new Promise((resolve, reject) => {
-                const s = document.createElement('script');
-                s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
-                s.onload = () => {
-                    if (window.mermaid) {
-                        window.mermaid.initialize({
-                            startOnLoad: false,
-                            theme: document.documentElement.classList.contains('dark') ? 'dark' : 'default',
-                            securityLevel: 'loose',
-                            flowchart: { useMaxWidth: false, htmlLabels: true, curve: 'basis' }
-                        });
-                    }
-                    resolve();
-                };
-                s.onerror = reject;
-                document.head.appendChild(s);
-            });
+            // Mermaid ships with the host app's own bundle (a lazy Vite chunk) —
+            // never a third-party CDN. The host exposes window.__loadMermaidBundle().
+            if (typeof window.__loadMermaidBundle === 'function') {
+                await window.__loadMermaidBundle();
+            }
+            if (window.mermaid) {
+                window.mermaid.initialize({
+                    startOnLoad: false,
+                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'default',
+                    securityLevel: 'loose',
+                    flowchart: { useMaxWidth: false, htmlLabels: true, curve: 'basis' }
+                });
+            }
         },
 
         async renderDiagram(key) {
@@ -1099,7 +1097,7 @@ function portingStudio() {
                     rolesMap[roleId] = {
                         id: roleId,
                         label: j.persona || j.name || j.title || roleId,
-                        icon: j.icon || (roleId === 'master' ? '🌐' : '👤'),
+                        icon: j.icon || (roleId === 'master' ? '' : ''),
                     };
                 }
             }
@@ -1158,7 +1156,7 @@ function portingStudio() {
                     if (!sr.ok) throw new Error(sd.message || 'Source check failed');
                     if (sd.tables) {
                         this.analyzeScope = sd;
-                        this.log('🔍 Scope: ' + sd.tables + ' tables (' + sd.kind + ') — analyzing…');
+                        this.log(' Scope: ' + sd.tables + ' tables (' + sd.kind + ') — analyzing…');
                     }
                 }
                 const res = await fetch('/laraslice/wizard/port-plan', {
@@ -1172,7 +1170,7 @@ function portingStudio() {
                 this.planData = data.plan || data;
                 this.planJsonText = JSON.stringify(this.planData, null, 2);
                 if (data.cloned_from) {
-                    this.log('📥 Cloned from ' + data.cloned_from + (this.gitBranch ? ' @ ' + this.gitBranch : ''));
+                    this.log(' Cloned from ' + data.cloned_from + (this.gitBranch ? ' @ ' + this.gitBranch : ''));
                 }
                 this.activeTab = 'journeys';
                 // Retain the plan on the server: leaving Port and
@@ -1188,7 +1186,7 @@ function portingStudio() {
                             plan: this.planData,
                         }),
                     });
-                    this.log('💾 Analysis retained — it will be restored when you return to Port.');
+                    this.log(' Analysis retained — it will be restored when you return to Port.');
                 } catch (e) { /* retention is best-effort */ }
             } catch (e) {
                 if (e.name === 'AbortError') {
@@ -1221,7 +1219,7 @@ function portingStudio() {
             if (this.planData?.studio_slices && this.planData.studio_slices.length > 0) {
                 return this.generateFallbackYaml();
             }
-            return '# No architecture plan analyzed yet.\n# Select a preset or enter a source path, then click "⚡ Analyze Legacy Architecture".';
+            return '# No architecture plan analyzed yet.\n# Select a preset or enter a source path, then click " Analyze Legacy Architecture".';
         },
 
         generateFallbackYaml() {
@@ -1265,7 +1263,9 @@ function portingStudio() {
         async copyYaml() {
             const text = this.getYamlBlueprint();
             try {
-                await navigator.clipboard.writeText(text);
+                if (window.__lsCopyText) {
+                    await window.__lsCopyText(text);
+                }
                 this.yamlCopied = true;
                 setTimeout(() => { this.yamlCopied = false; }, 2000);
             } catch (e) {
@@ -1346,7 +1346,7 @@ function portingStudio() {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message || 'Save failed');
-                this.log('💾 Preset saved: ' + data.name);
+                this.log(' Preset saved: ' + data.name);
                 // Refresh list
                 const lr = await fetch('/laraslice/wizard/port-saved-presets', { headers: { 'Accept': 'application/json' } });
                 const ld = await lr.json();
@@ -1372,7 +1372,7 @@ function portingStudio() {
                     this.targetDomain = p.domain;
                     if (p.domain.toLowerCase() === 'erp') this.preset = 'erp';
                 }
-                this.log('📂 Preset loaded: ' + (p.name || p.domain || this.selectedSavedPreset));
+                this.log(' Preset loaded: ' + (p.name || p.domain || this.selectedSavedPreset));
                 this.activeTab = 'journeys';
             } catch (e) {
                 this.error = e.message;
@@ -1473,7 +1473,7 @@ function portingStudio() {
             this.executing = true;
             this.activeTab = 'log';
             if (!this.planData) {
-                this.logs.push('✗ Run Analyze first — Execute needs a port plan (not only domain YAML).');
+                this.logs.push(' Run Analyze first — Execute needs a port plan (not only domain YAML).');
                 this.executing = false;
                 return;
             }
@@ -1495,17 +1495,17 @@ function portingStudio() {
                 });
                 const data = await res.json();
                 if (!res.ok || data.success === false) {
-                    this.logs.push('✗ ' + (data.message || 'Porting failed'));
+                    this.logs.push(' ' + (data.message || 'Porting failed'));
                     const errs = data.result?.errors || {};
                     Object.keys(errs).slice(0, 25).forEach(k => this.logs.push('  · ' + k + ': ' + errs[k]));
                     if (Object.keys(errs).length > 25) this.logs.push('  · … ' + (Object.keys(errs).length - 25) + ' more');
                 } else {
-                    this.logs.push('✓ ' + (data.message || 'Porting completed'));
+                    this.logs.push(' ' + (data.message || 'Porting completed'));
                     this.logs.push('  slices written: ' + (data.slices_created_count ?? Object.keys(data.result?.slices_created || {}).length));
                     this.logs.push('→ Next: open Manage (⌘4) for fields/UI, or Design to adjust YAML and re-apply.');
                 }
             } catch (e) {
-                this.logs.push('✗ Error: ' + e.message);
+                this.logs.push(' Error: ' + e.message);
             } finally {
                 this.executing = false;
             }
@@ -1513,4 +1513,5 @@ function portingStudio() {
     };
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+{{-- Mermaid is NOT loaded here: it ships in the host app's own bundle and is
+     fetched lazily by loadMermaid() via window.__loadMermaidBundle() — no CDN. --}}

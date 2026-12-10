@@ -58,12 +58,12 @@ class DestructiveOperationsTest extends TestCase
             ]);
             $admin = $this->makeSuperAdmin();
 
-            $this->actingAs($admin)->postJson('/laraslice/wizard/generate', ['projectName' => 'Tickets'])->assertForbidden();
-            $this->actingAs($admin)->postJson('/laraslice/wizard/migrate')->assertForbidden();
-            $this->actingAs($admin)->postJson('/laraslice/wizard/destroy-slice', ['slice' => 'Tickets'])->assertForbidden();
+            $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->postJson('/laraslice/wizard/generate', ['projectName' => 'Tickets'])->assertForbidden();
+            $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->postJson('/laraslice/wizard/migrate')->assertForbidden();
+            $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->postJson('/laraslice/wizard/destroy-slice', ['slice' => 'Tickets'])->assertForbidden();
 
             config(['laraslice.wizard.allow_in_production' => true]);
-            $this->actingAs($admin)->postJson('/laraslice/wizard/destroy-slice', ['slice' => 'Users'])
+            $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->postJson('/laraslice/wizard/destroy-slice', ['slice' => 'Users'])
                 ->assertJson(['success' => false]);
             $this->assertTrue(Schema::hasTable('users'));
         } finally {

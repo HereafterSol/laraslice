@@ -64,7 +64,7 @@ class SettingsUi
                         'handle' => $fieldHandle,
                         'key' => $key,
                         'label' => (string) ($field['label'] ?? Str::headline($fieldHandle)),
-                        'type' => in_array(($field['type'] ?? 'text'), ['text', 'number', 'textarea', 'select', 'toggle', 'secret', 'time', 'roles'], true)
+                        'type' => in_array(($field['type'] ?? 'text'), ['text', 'number', 'textarea', 'select', 'toggle', 'secret', 'time', 'roles', 'bytes_mb', 'chips'], true)
                             ? (string) $field['type']
                             : 'text',
                         'options' => self::normalizeOptions($field['options'] ?? null),

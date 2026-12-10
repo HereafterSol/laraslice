@@ -13,11 +13,15 @@
      through the confirm controller only after the human
      approves. --}}
 <div class="mx-auto w-full max-w-[1200px] px-3 py-4 sm:px-6 lg:px-8" data-csrf="{{ csrf_token() }}"@if(! empty($schema)) data-slice="{{ $schema['id'] }}" data-propose-url="{{ route('laraslice.studio.confirm_propose') }}" data-execute-url="{{ route('laraslice.studio.confirm_execute') }}"@endif>
+    <nav class="mb-4 flex flex-wrap items-center gap-2 text-xs" aria-label="Explorer navigation">
+        <a class="rounded-lg border border-border bg-card px-3 py-1.5 font-semibold text-foreground hover:bg-muted" href="{{ route('laraslice.studio') }}?mode=design">← Back to Design</a>
+        <a class="rounded-lg border border-border bg-card px-3 py-1.5 font-semibold text-foreground hover:bg-muted" href="{{ route('laraslice.studio') }}?mode=manage">Back to Manage</a>
+    </nav>
     @if($schema === null)
-        <h1 class="text-xl font-semibold">Slice Explorer</h1>
-        <div class="mt-4 rounded border border-red-300 bg-red-50 p-4">
-            <p class="font-medium text-red-800">This call was rejected — here is exactly what to fix:</p>
-            <ul class="mt-2 list-disc pl-5 text-sm text-red-800">
+        <h1 class="text-xl font-semibold text-foreground">Slice Explorer</h1>
+        <div class="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 p-4">
+            <p class="font-medium text-destructive">This call was rejected — here is exactly what to fix:</p>
+            <ul class="mt-2 list-disc ps-5 text-sm text-red-800">
                 @foreach($issues as $issue)
                     <li><strong>{{ $issue['field'] }}</strong>: {{ $issue['problem'] }} <em>Expected: {{ $issue['expected'] }}</em></li>
                 @endforeach
@@ -26,8 +30,8 @@
         </div>
     @else
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 class="text-xl font-semibold">{{ $schema['title'] }}</h1>
-            <span class="text-sm text-gray-500">{{ $schema['name'] }} · {{ $schema['domain'] }} · {{ $schema['status'] }}</span>
+            <h1 class="text-xl font-semibold text-foreground">{{ $schema['title'] }}</h1>
+            <span class="text-sm text-muted-foreground">{{ $schema['name'] }} · {{ $schema['domain'] }} · {{ $schema['status'] }}</span>
         </div>
         <p class="mt-1 text-sm text-gray-600">
             Schema contract <code>{{ $schema['schema'] }}/v{{ $schema['schema_version'] }}</code> ·
@@ -47,7 +51,7 @@
 
         <h2 class="mt-6 text-base font-semibold">Fields (from the schema)</h2>
         <div class="mt-2 overflow-x-auto rounded border">
-            <table class="w-full text-left text-sm">
+            <table class="w-full text-start text-sm">
                 <thead class="bg-gray-50"><tr>
                     <th class="px-3 py-2">Field</th><th class="px-3 py-2">Label</th><th class="px-3 py-2">Type</th>
                     <th class="px-3 py-2">Required</th><th class="px-3 py-2">Values / references</th>
@@ -233,16 +237,16 @@
                         row.appendChild(head);
                         if (component.destructive) {
                             const warn = document.createElement('span');
-                            warn.className = 'ml-2 font-medium text-red-700';
+                            warn.className = 'ms-2 font-medium text-red-700';
                             warn.textContent = 'destructive';
                             row.appendChild(warn);
                         }
                     } else if (component.type === 'field') {
                         const label = document.createElement('span');
-                        label.className = 'font-medium';
+                        label.className='font-medium';
                         label.textContent = component.label + ': ';
                         const value = document.createElement('span');
-                        value.className = 'font-mono';
+                        value.className='font-mono';
                         value.textContent = component.value;
                         row.appendChild(label);
                         row.appendChild(value);
@@ -250,13 +254,13 @@
                         row.className = component.level === 'destructive' ? 'font-medium text-red-800' : 'text-amber-800';
                         row.textContent = component.text;
                     } else if (component.type === 'note') {
-                        row.className = 'text-gray-600';
+                        row.className='text-gray-600';
                         row.textContent = component.text;
                     } else if (component.type === 'expiry') {
-                        row.className = 'text-xs text-gray-500';
+                        row.className='text-xs text-gray-500';
                         row.textContent = 'This proposal expires at ' + component.expires_at + ' (' + component.ttl_seconds + ' seconds) and can be used once.';
                     } else {
-                        row.className = 'italic text-gray-500';
+                        row.className='italic text-gray-500';
                         row.textContent = 'Unknown spec component: ' + component.type;
                     }
                     container.appendChild(row);
@@ -266,11 +270,11 @@
             function explorerRenderIssues(container, issues) {
                 container.textContent = '';
                 const intro = document.createElement('p');
-                intro.className = 'font-medium text-red-800';
+                intro.className='font-medium text-red-800';
                 intro.textContent = 'Rejected — here is exactly what to fix:';
                 container.appendChild(intro);
                 const list = document.createElement('ul');
-                list.className = 'list-disc pl-5 text-red-800';
+                list.className = 'list-disc ps-5 text-red-800';
                 (issues || []).forEach((issue) => {
                     const item = document.createElement('li');
                     item.textContent = issue.field + ': ' + issue.problem + ' Expected: ' + issue.expected;

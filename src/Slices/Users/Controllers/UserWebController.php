@@ -918,6 +918,18 @@ class UserWebController extends BaseSliceWebController
             'remember_device_days' => 'nullable|integer|min:0|max:365',
         ]);
 
+        try {
+            \LaraSlice\Core\Governance\PolicyAsCode::assertRuntimeOverridesAllowed([
+                'mfa_enforcement' => (string) $request->input('mfa_enforcement'),
+            ]);
+        } catch (\LaraSlice\Core\Governance\PolicyViolationException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'control' => $e->control, 'message' => $e->getMessage()], 422);
+            }
+
+            return back()->withErrors(['mfa_enforcement' => $e->getMessage()])->withInput();
+        }
+
         $lockoutMinutes = (int) ($request->input('lockout_minutes') ?: $request->input('lockout_duration_minutes') ?: 15);
         $idleLockMinutes = (int) ($request->input('idle_lock_minutes', 15));
         $rememberDays = (int) ($request->input('remember_device_days') ?: 30);

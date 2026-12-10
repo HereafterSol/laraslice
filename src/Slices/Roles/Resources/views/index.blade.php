@@ -2,7 +2,6 @@
 
 @section('content')
 <div class="w-full mx-auto space-y-4">
-    <!-- Compact header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h1 class="text-xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
@@ -29,61 +28,47 @@
         </div>
     @endif
 
-    <!-- Roles Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        @forelse ($pagedList->items as $role)
-            <x-ui.card class="bg-card border border-border shadow-xs hover:border-primary/40 transition flex flex-col justify-between">
-                <x-ui.card-header class="pb-3 px-5 pt-5">
-                    @php
-                        $privilegedRoles = class_exists(\LaraSlice\Slices\Users\Services\SecurityPolicyService::class) 
-                            ? \LaraSlice\Slices\Users\Services\SecurityPolicyService::getPrivilegedRoles() 
-                            : [];
-                        $isMfaRole = in_array($role->slug, $privilegedRoles);
-                    @endphp
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="flex items-center gap-1.5">
-                            <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md {{ $role->slug === 'super-admin' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' : 'bg-primary/10 text-primary border border-primary/20' }}">
-                                {{ $role->slug }}
-                            </span>
-                            @if($isMfaRole)
-                                <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center gap-1" title="MFA Enforced for this role">
-                                    <x-lucide-shield-alert class="size-2.5" />
-                                    <span>MFA</span>
-                                </span>
-                            @endif
-                        </div>
-                        <span class="text-xs text-muted-foreground font-medium">{{ $role->usersCount }} Users</span>
-                    </div>
-                    <x-ui.card-title class="text-base font-bold text-foreground">{{ $role->name }}</x-ui.card-title>
-                    <x-ui.card-description class="text-xs line-clamp-2 mt-1">{{ $role->description ?? 'No description provided.' }}</x-ui.card-description>
-                </x-ui.card-header>
+    <x-ui.facet-bar :action="route('roles.index')" search-name="q" :search-value="request('q')" search-placeholder="Search roles by name…" />
 
-                <div class="px-5 py-4 mt-auto border-t border-border/50 flex items-center justify-between bg-muted/10">
-                    <span class="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
-                        <x-lucide-shield-check class="size-3.5 text-primary" />
-                        <span>{{ $role->permissionsCount }} Permissions</span>
-                    </span>
-                    <div class="flex items-center gap-2">
-                        <x-ui.button href="{{ route('roles.edit', $role->id) }}" as="a" variant="ghost" size="sm" class="size-8 p-0">
-                            <x-lucide-pencil class="size-3.5 text-muted-foreground" />
-                        </x-ui.button>
-                        @if (! in_array($role->slug, ['super-admin', 'super-dev']))
-                            <form action="{{ route('roles.destroy', $role->id) }}" method="POST" class="inline" onsubmit="return confirm('Delete this role?')">
-                                @csrf
-                                @method('DELETE')
-                                <x-ui.button type="submit" variant="ghost" size="sm" aria-label="Delete role" class="size-8 p-0 hover:text-destructive">
-                                    <x-lucide-trash-2 class="size-3.5" />
-                                </x-ui.button>
-                            </form>
+    <div class="rounded-xl border bg-card overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead><tr class="border-b text-left"><th class="px-4 py-3">Role</th><th class="px-4 py-3">Members</th><th class="px-4 py-3">Permissions</th><th class="px-4 py-3">Updated</th><th class="px-4 py-3"></th></tr></thead>
+            <tbody>
+            @forelse ($pagedList->items as $role)
+                @php
+                    $privilegedRoles = class_exists(\LaraSlice\Slices\Users\Services\SecurityPolicyService::class)
+                        ? \LaraSlice\Slices\Users\Services\SecurityPolicyService::getPrivilegedRoles()
+                        : [];
+                    $isMfaRole = in_array($role->slug, $privilegedRoles);
+                    $groups = collect($permissionGroups[$role->id] ?? []);
+                @endphp
+                <tr class="border-b">
+                    <td class="px-4 py-3">
+                        <a href="{{ route('roles.edit', $role->id) }}" class="font-medium underline-offset-4 hover:underline">{{ $role->name }}</a>
+                        <span class="ms-1 px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-primary/10 text-primary border border-primary/20">{{ $role->slug }}</span>
+                        @if ($isMfaRole)
+                            <span class="ms-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-muted text-muted-foreground border border-border inline-flex items-center gap-1" title="MFA enforced for this role"><x-lucide-shield-alert class="size-2.5" /> MFA</span>
                         @endif
-                    </div>
-                </div>
-            </x-ui.card>
-        @empty
-            <div class="col-span-3 text-center py-12 text-muted-foreground bg-card rounded-2xl border border-border">
-                No roles found. Click "+ Create New Role" to begin.
-            </div>
-        @endforelse
+                        <div class="text-xs text-muted-foreground mt-0.5">{{ $role->description ?? 'No description provided.' }}</div>
+                    </td>
+                    <td class="px-4 py-3">{{ $role->usersCount }}</td>
+                    <td class="px-4 py-3">{{ $role->permissionsCount }}<span class="block text-xs text-muted-foreground">{{ $groups->take(3)->implode(', ') }}{{ $groups->count() > 3 ? ' +'.($groups->count() - 3).' more groups' : '' }}</span></td>
+                    <td class="px-4 py-3">{{ $role->updatedAt ?? '—' }}</td>
+                    <td class="px-4 py-3">
+                        <span class="inline-flex items-center gap-3">
+                            <a href="{{ route('roles.edit', $role->id) }}" class="text-sm font-medium">Edit</a>
+                            <form action="{{ route('roles.clone', $role->id) }}" method="POST" class="inline">@csrf<button type="submit" class="text-sm font-medium">Clone</button></form>
+                            @if (! in_array($role->slug, ['super-admin', 'super-dev']))
+                                <form action="{{ route('roles.destroy', $role->id) }}" method="POST" class="inline" onsubmit="return confirm('Delete this role?')">@csrf @method('DELETE')<button type="submit" class="text-sm font-medium text-red-600">Delete</button></form>
+                            @endif
+                        </span>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="5" class="px-4 py-8 text-center text-muted-foreground">No roles found. <a href="{{ route('roles.create') }}" class="underline underline-offset-4">Create a role</a> to begin.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
     </div>
 </div>
 @endsection

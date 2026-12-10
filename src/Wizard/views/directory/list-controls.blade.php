@@ -34,7 +34,7 @@
     <div class="mb-3 flex flex-wrap items-center gap-1.5">
         @foreach($lsConditions as $lsIdx => $lsCond)
             @php $lsKeep = $lsRawConditions; unset($lsKeep[$lsIdx]); $lsKeep = array_values($lsKeep); @endphp
-            <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-3 pr-1.5 text-xs font-medium text-foreground shadow-2xs">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card py-1 ps-3 pe-1.5 text-xs font-medium text-foreground shadow-2xs">
                 {{ $lsCond['label'] }} <span class="text-muted-foreground">{{ $lsCond['glyph'] }}</span> {{ $lsCond['value_label'] }}
                 <a href="{{ $lsChipUrl($lsKeep) }}" class="flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-destructive" title="Remove filter">×</a>
             </span>

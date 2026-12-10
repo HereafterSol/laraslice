@@ -62,11 +62,11 @@
             <table class="w-full text-sm">
                 <thead>
                     <tr class="bg-muted/50">
-                        <th class="text-left font-semibold px-3 py-2 min-w-44">{{ \Illuminate\Support\Str::headline(str_replace('_id', '', $bulk['row_key'])) }}</th>
+                        <th class="text-start font-semibold px-3 py-2 min-w-44">{{ \Illuminate\Support\Str::headline(str_replace('_id', '', $bulk['row_key'])) }}</th>
                         @foreach ($bulk['fields'] as $field)
-                        <th class="text-left font-semibold px-3 py-2">{{ $field['label'] }}</th>
+                        <th class="text-start font-semibold px-3 py-2">{{ $field['label'] }}</th>
                         @endforeach
-                        <th class="text-left font-semibold px-3 py-2">Status</th>
+                        <th class="text-start font-semibold px-3 py-2">Status</th>
                     </tr>
                 </thead>
                 <tbody>

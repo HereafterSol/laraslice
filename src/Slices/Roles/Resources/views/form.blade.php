@@ -135,14 +135,14 @@
                 <div class="p-4 rounded-xl border border-border/80 bg-muted/20 flex items-center justify-between">
                     <div class="space-y-0.5 pr-4">
                         <label for="enforce_mfa" class="text-xs font-bold uppercase tracking-wider text-foreground cursor-pointer flex items-center gap-1.5">
-                            <x-lucide-shield-alert class="size-3.5 text-purple-600" />
+                            <x-lucide-shield-alert class="size-3.5 text-primary" />
                             <span>Enforce Multi-Factor Authentication (MFA)</span>
                         </label>
                         <p class="text-xs text-muted-foreground">When security policy is active, all users assigned to this role are required to verify 2FA TOTP credentials.</p>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer shrink-0">
                         <input type="checkbox" id="enforce_mfa" name="enforce_mfa" value="1" {{ !empty($isMfaEnforced) ? 'checked' : '' }} class="sr-only peer">
-                        <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                        <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                     </label>
                 </div>
             </x-ui.card-content>
@@ -158,6 +158,7 @@
                             <span>Scoped Module Authorization Matrix</span>
                         </x-ui.card-title>
                         <x-ui.card-description>5-level scope matrix (All, Added, Owned, Both, None) with inline sub-permissions accordion</x-ui.card-description>
+                        <input type="search" id="cap-search" placeholder="Search capabilities…" class="mt-2 w-full sm:w-64 px-3 py-1.5 rounded-lg border bg-background text-sm" aria-label="Search capabilities">
                     </div>
 
                     <div class="flex items-center gap-2 flex-wrap">
@@ -417,8 +418,8 @@
             </x-ui.card-content>
         </x-ui.card>
 
-        <!-- Form Submission Actions -->
-        <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3 pt-4 border-t border-border">
+        <!-- Form Submission Actions (sticky save bar) -->
+        <div class="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 sm:gap-3 py-3 px-2 -mx-2 bg-card/95 backdrop-blur border-t border-border">
             <x-ui.button href="{{ route('roles.index') }}" as="a" variant="outline">
                 Cancel
             </x-ui.button>
@@ -431,4 +432,19 @@
         </div>
     </form>
 </div>
+<script>
+(function () {
+    var input = document.getElementById('cap-search');
+    if (!input) return;
+    input.addEventListener('input', function () {
+        var q = input.value.trim().toLowerCase();
+        var card = input.closest('section, div');
+        var scope = document;
+        document.querySelectorAll('table tbody tr').forEach(function (row) {
+            if (row.querySelector('td[colspan]')) return; // accordion detail rows stay with their module
+            row.style.display = (!q || row.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+        });
+    });
+})();
+</script>
 @endsection

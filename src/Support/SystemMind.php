@@ -205,6 +205,439 @@ class SystemMind
         return $mind;
     }
 
+    /**
+     * Ensure stable IDs across Actors, Roles, Journeys, and Success Metrics, and
+     * bind every Journey's `actor_id` to its Actor's stable ID so actor renames
+     * propagate cleanly without breaking journeys (Phase 2 Item 3).
+     *
+     * @param  array<string, mixed>  $mind
+     * @return array<string, mixed>
+     */
+    public static function ensureIds(array $mind): array
+    {
+        $usedActorIds = [];
+        $actorsByName = [];
+        $actorsById = [];
+        $actors = [];
+
+        foreach ((array) ($mind['actors'] ?? []) as $index => $actor) {
+            if (is_string($actor)) {
+                $parts = array_map('trim', explode('|', $actor));
+                $actor = [
+                    'name' => $parts[0] ?? 'Actor '.($index + 1),
+                    'kind' => strtolower($parts[1] ?? '') === 'internal' ? 'internal' : 'external',
+                    'description' => implode(' | ', array_slice($parts, 2)),
+                ];
+            }
+            if (! is_array($actor)) {
+                continue;
+            }
+            $name = trim((string) ($actor['name'] ?? 'Actor '.($index + 1)));
+            $id = trim((string) ($actor['id'] ?? ''));
+            if ($id === '' || isset($usedActorIds[$id])) {
+                $id = self::uniqueStableId('act', $name, $usedActorIds);
+            }
+            $usedActorIds[$id] = true;
+            $normalized = [
+                'id' => $id,
+                'name' => $name,
+                'kind' => strtolower((string) ($actor['kind'] ?? 'external')) === 'internal' ? 'internal' : 'external',
+                'description' => (string) ($actor['description'] ?? ''),
+            ];
+            $actors[] = $normalized;
+            $actorsById[$id] = $normalized;
+            $actorsByName[strtolower($name)] = $normalized;
+        }
+        $mind['actors'] = $actors;
+
+        $usedRoleIds = [];
+        $clubs = [];
+        foreach ((array) ($mind['roles']['clubs'] ?? []) as $index => $club) {
+            if (is_string($club)) {
+                [$rName, $perms] = array_pad(array_map('trim', explode('|', $club, 2)), 2, '');
+                $club = [
+                    'name' => $rName,
+                    'permissions' => array_values(array_filter(array_map('trim', explode(',', $perms)))),
+                ];
+            }
+            if (! is_array($club)) {
+                continue;
+            }
+            $name = trim((string) ($club['name'] ?? 'Role '.($index + 1)));
+            $id = trim((string) ($club['id'] ?? ''));
+            if ($id === '' || isset($usedRoleIds[$id])) {
+                $id = self::uniqueStableId('role', $name, $usedRoleIds);
+            }
+            $usedRoleIds[$id] = true;
+            $clubs[] = [
+                'id' => $id,
+                'name' => $name,
+                'permissions' => array_values(array_map('strval', (array) ($club['permissions'] ?? []))),
+            ];
+        }
+        if (isset($mind['roles']) || $clubs !== []) {
+            $mind['roles']['model'] = $mind['roles']['model'] ?? 'role-clubs-with-user-overrides';
+            $mind['roles']['clubs'] = $clubs;
+        }
+
+        $usedJourneyIds = [];
+        $journeys = [];
+        foreach ((array) ($mind['journeys'] ?? []) as $index => $journey) {
+            if (is_string($journey)) {
+                $parts = array_map('trim', explode('|', $journey));
+                $journey = [
+                    'name' => $parts[0] ?? 'Journey '.($index + 1),
+                    'actor' => $parts[1] ?? '',
+                    'steps' => array_values(array_filter(array_map('trim', explode('>', $parts[2] ?? '')))),
+                    'outcome' => $parts[3] ?? '',
+                ];
+            }
+            if (! is_array($journey)) {
+                continue;
+            }
+            $name = trim((string) ($journey['name'] ?? 'Journey '.($index + 1)));
+            $id = trim((string) ($journey['id'] ?? ''));
+            if ($id === '' || isset($usedJourneyIds[$id])) {
+                $id = self::uniqueStableId('jrn', $name, $usedJourneyIds);
+            }
+            $usedJourneyIds[$id] = true;
+
+            $actorId = trim((string) ($journey['actor_id'] ?? ''));
+            $actorName = trim((string) ($journey['actor'] ?? ''));
+            if ($actorId !== '' && isset($actorsById[$actorId])) {
+                $actorName = $actorsById[$actorId]['name'];
+            } elseif ($actorName !== '' && isset($actorsByName[strtolower($actorName)])) {
+                $actorId = $actorsByName[strtolower($actorName)]['id'];
+                $actorName = $actorsByName[strtolower($actorName)]['name'];
+            }
+
+            $entry = [
+                'id' => $id,
+                'name' => $name,
+                'actor_id' => $actorId !== '' ? $actorId : null,
+                'actor' => $actorName,
+                'steps' => array_values(array_filter(array_map('trim', array_map('strval', (array) ($journey['steps'] ?? []))), static fn (string $s): bool => $s !== '')),
+                'outcome' => trim((string) ($journey['outcome'] ?? '')),
+            ];
+            if ($entry['actor_id'] === null) {
+                unset($entry['actor_id']);
+            }
+            $journeys[] = $entry;
+        }
+        $mind['journeys'] = $journeys;
+
+        $usedMetricIds = [];
+        $metrics = [];
+        foreach ((array) ($mind['success_metrics'] ?? []) as $index => $metric) {
+            if (is_string($metric)) {
+                [$mName, $mTarget] = array_pad(array_map('trim', explode('|', $metric, 2)), 2, '');
+                $metric = ['name' => $mName, 'target' => $mTarget];
+            }
+            if (! is_array($metric)) {
+                continue;
+            }
+            $name = trim((string) ($metric['name'] ?? 'Metric '.($index + 1)));
+            $id = trim((string) ($metric['id'] ?? ''));
+            if ($id === '' || isset($usedMetricIds[$id])) {
+                $id = self::uniqueStableId('met', $name, $usedMetricIds);
+            }
+            $usedMetricIds[$id] = true;
+            $metrics[] = [
+                'id' => $id,
+                'name' => $name,
+                'target' => trim((string) ($metric['target'] ?? '')),
+            ];
+        }
+        $mind['success_metrics'] = $metrics;
+
+        return $mind;
+    }
+
+    /**
+     * Build ID-backed structured Plan payload for table/card editors.
+     *
+     * @param  array<string, mixed>  $mind
+     * @return array<string, mixed>
+     */
+    public static function toStructured(array $mind): array
+    {
+        $norm = self::ensureIds($mind);
+        $ops = [];
+        foreach ((array) ($norm['operations'] ?? []) as $k => $v) {
+            $ops[] = [
+                'key' => (string) $k,
+                'value' => is_array($v) ? (string) json_encode($v) : (string) $v,
+            ];
+        }
+
+        return [
+            'purpose' => (string) ($norm['system']['purpose'] ?? ''),
+            'actors' => (array) ($norm['actors'] ?? []),
+            'roles' => (array) ($norm['roles']['clubs'] ?? []),
+            'journeys' => (array) ($norm['journeys'] ?? []),
+            'metrics' => (array) ($norm['success_metrics'] ?? []),
+            'operations' => $ops,
+        ];
+    }
+
+    /**
+     * Apply structured Plan records (actors, roles, journeys, metrics, operations),
+     * propagating any actor rename across all journeys bound by actor_id (or matching
+     * pre-rename actor name) so Plan relationships never break silently.
+     *
+     * @param  array<string, mixed>  $mind
+     * @param  array<string, mixed>  $structured
+     * @return array<string, mixed>
+     */
+    public static function applyStructured(array $mind, array $structured): array
+    {
+        $baseline = self::ensureIds($mind);
+        $oldNameById = [];
+        foreach ((array) ($baseline['actors'] ?? []) as $oldActor) {
+            if (! empty($oldActor['id'])) {
+                $oldNameById[(string) $oldActor['id']] = (string) ($oldActor['name'] ?? '');
+            }
+        }
+
+        $mind['system']['purpose'] = trim((string) ($structured['purpose'] ?? ($mind['system']['purpose'] ?? '')));
+
+        $actorsById = [];
+        $actorsByName = [];
+        $renamedOldNameToId = [];
+
+        if (array_key_exists('actors', $structured) && is_array($structured['actors'])) {
+            $used = [];
+            $actors = [];
+            foreach ($structured['actors'] as $index => $rawActor) {
+                if (! is_array($rawActor)) {
+                    continue;
+                }
+                $name = trim((string) ($rawActor['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $id = trim((string) ($rawActor['id'] ?? ''));
+                if ($id === '' || isset($used[$id])) {
+                    $id = self::uniqueStableId('act', $name, $used);
+                }
+                $used[$id] = true;
+                $entry = [
+                    'id' => $id,
+                    'name' => $name,
+                    'kind' => strtolower((string) ($rawActor['kind'] ?? 'external')) === 'internal' ? 'internal' : 'external',
+                    'description' => trim((string) ($rawActor['description'] ?? '')),
+                ];
+                $actors[] = $entry;
+                $actorsById[$id] = $entry;
+                $actorsByName[strtolower($name)] = $entry;
+                if (isset($oldNameById[$id]) && strcasecmp($oldNameById[$id], $name) !== 0) {
+                    $renamedOldNameToId[strtolower($oldNameById[$id])] = $id;
+                }
+            }
+            $mind['actors'] = $actors;
+        } else {
+            foreach ((array) ($baseline['actors'] ?? []) as $entry) {
+                $actorsById[$entry['id']] = $entry;
+                $actorsByName[strtolower($entry['name'])] = $entry;
+            }
+        }
+
+        if (array_key_exists('roles', $structured) && is_array($structured['roles'])) {
+            $usedRoles = [];
+            $clubs = [];
+            foreach ($structured['roles'] as $rawRole) {
+                if (! is_array($rawRole)) {
+                    continue;
+                }
+                $name = trim((string) ($rawRole['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $id = trim((string) ($rawRole['id'] ?? ''));
+                if ($id === '' || isset($usedRoles[$id])) {
+                    $id = self::uniqueStableId('role', $name, $usedRoles);
+                }
+                $usedRoles[$id] = true;
+                $perms = $rawRole['permissions'] ?? [];
+                if (is_string($perms)) {
+                    $perms = array_values(array_filter(array_map('trim', explode(',', $perms))));
+                }
+                $clubs[] = [
+                    'id' => $id,
+                    'name' => $name,
+                    'permissions' => array_values(array_map('strval', (array) $perms)),
+                ];
+            }
+            $mind['roles']['model'] = $mind['roles']['model'] ?? 'role-clubs-with-user-overrides';
+            $mind['roles']['clubs'] = $clubs;
+        }
+
+        $journeyInput = array_key_exists('journeys', $structured) && is_array($structured['journeys'])
+            ? $structured['journeys']
+            : (array) ($baseline['journeys'] ?? []);
+
+        $usedJourneys = [];
+        $journeys = [];
+        foreach ($journeyInput as $rawJourney) {
+            if (! is_array($rawJourney)) {
+                continue;
+            }
+            $name = trim((string) ($rawJourney['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $id = trim((string) ($rawJourney['id'] ?? ''));
+            if ($id === '' || isset($usedJourneys[$id])) {
+                $id = self::uniqueStableId('jrn', $name, $usedJourneys);
+            }
+            $usedJourneys[$id] = true;
+
+            $actorId = trim((string) ($rawJourney['actor_id'] ?? ''));
+            $actorName = trim((string) ($rawJourney['actor'] ?? ''));
+            if ($actorId !== '' && isset($actorsById[$actorId])) {
+                $actorName = $actorsById[$actorId]['name'];
+            } elseif ($actorName !== '' && isset($renamedOldNameToId[strtolower($actorName)])) {
+                $actorId = $renamedOldNameToId[strtolower($actorName)];
+                $actorName = $actorsById[$actorId]['name'];
+            } elseif ($actorName !== '' && isset($actorsByName[strtolower($actorName)])) {
+                $actorId = $actorsByName[strtolower($actorName)]['id'];
+                $actorName = $actorsByName[strtolower($actorName)]['name'];
+            }
+
+            $steps = $rawJourney['steps'] ?? [];
+            if (is_string($steps)) {
+                $steps = array_map('trim', explode('>', $steps));
+            }
+
+            $entry = [
+                'id' => $id,
+                'name' => $name,
+                'actor_id' => $actorId !== '' ? $actorId : null,
+                'actor' => $actorName,
+                'steps' => array_values(array_filter(array_map('trim', array_map('strval', (array) $steps)), static fn (string $s): bool => $s !== '')),
+                'outcome' => trim((string) ($rawJourney['outcome'] ?? '')),
+            ];
+            if ($entry['actor_id'] === null) {
+                unset($entry['actor_id']);
+            }
+            $journeys[] = $entry;
+        }
+        $mind['journeys'] = $journeys;
+
+        if (array_key_exists('metrics', $structured) && is_array($structured['metrics'])) {
+            $usedMetrics = [];
+            $metrics = [];
+            foreach ($structured['metrics'] as $rawMetric) {
+                if (! is_array($rawMetric)) {
+                    continue;
+                }
+                $name = trim((string) ($rawMetric['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $id = trim((string) ($rawMetric['id'] ?? ''));
+                if ($id === '' || isset($usedMetrics[$id])) {
+                    $id = self::uniqueStableId('met', $name, $usedMetrics);
+                }
+                $usedMetrics[$id] = true;
+                $metrics[] = [
+                    'id' => $id,
+                    'name' => $name,
+                    'target' => trim((string) ($rawMetric['target'] ?? '')),
+                ];
+            }
+            $mind['success_metrics'] = $metrics;
+        }
+
+        if (array_key_exists('operations', $structured) && is_array($structured['operations'])) {
+            $ops = [];
+            foreach ($structured['operations'] as $k => $row) {
+                if (is_array($row) && array_key_exists('key', $row)) {
+                    $opKey = trim((string) $row['key']);
+                    if ($opKey !== '') {
+                        $ops[$opKey] = (string) ($row['value'] ?? '');
+                    }
+                } elseif (is_string($k) && trim($k) !== '') {
+                    $ops[trim($k)] = $row;
+                }
+            }
+            if ($ops !== []) {
+                $mind['operations'] = $ops;
+            }
+        }
+
+        $mind['plan_schema'] = 'structured/v2';
+
+        return $mind;
+    }
+
+    /**
+     * Upgrade a legacy pipe-delimited Mind array to ID-backed structured Plan records.
+     *
+     * @param  array<string, mixed>  $mind
+     * @return array<string, mixed>
+     */
+    public static function migrateLegacy(array $mind): array
+    {
+        $migrated = self::ensureIds($mind);
+        $migrated['plan_schema'] = 'structured/v2';
+
+        return $migrated;
+    }
+
+    /**
+     * Migrate an on-disk `porting/system.yaml` file in place to structured ID-backed records.
+     *
+     * @return array{migrated: bool, path: string|null, actors: int, roles: int, journeys: int, metrics: int, mind: array<string, mixed>}
+     */
+    public static function migrateFile(?string $path = null): array
+    {
+        $target = $path ?? self::path() ?? self::defaultPath();
+        if (! is_file($target)) {
+            $empty = self::migrateLegacy(['system' => ['name' => config('app.name')]]);
+
+            return [
+                'migrated' => false,
+                'path' => null,
+                'actors' => 0,
+                'roles' => 0,
+                'journeys' => 0,
+                'metrics' => 0,
+                'mind' => $empty,
+            ];
+        }
+
+        $parsed = Yaml::parseFile($target);
+        $raw = is_array($parsed) ? $parsed : [];
+        $migrated = self::migrateLegacy($raw);
+        file_put_contents($target, self::render($migrated));
+
+        return [
+            'migrated' => true,
+            'path' => $target,
+            'actors' => count((array) ($migrated['actors'] ?? [])),
+            'roles' => count((array) ($migrated['roles']['clubs'] ?? [])),
+            'journeys' => count((array) ($migrated['journeys'] ?? [])),
+            'metrics' => count((array) ($migrated['success_metrics'] ?? [])),
+            'mind' => $migrated,
+        ];
+    }
+
+    /** @param array<string, bool> $used */
+    private static function uniqueStableId(string $prefix, string $label, array $used): string
+    {
+        $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '_', $label), '_'));
+        $base = $prefix.'_'.($slug !== '' ? substr($slug, 0, 24) : 'item');
+        $candidate = $base;
+        $n = 2;
+        while (isset($used[$candidate])) {
+            $candidate = $base.'_'.$n;
+            $n++;
+        }
+
+        return $candidate;
+    }
+
     /** Compact unified line diff (LCS) for diff-before-save. */
     public static function diff(string $before, string $after): string
     {

@@ -226,8 +226,8 @@ class FieldCondition
     private static function resolveToken(mixed $value): mixed
     {
         return match ($value) {
-            '@today' => date('Y-m-d'),
-            '@now' => date('Y-m-d H:i:s'),
+            '@today' => now()->toDateString(),
+            '@now' => now()->toDateTimeString(),
             default => $value,
         };
     }

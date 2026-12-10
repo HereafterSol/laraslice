@@ -79,7 +79,7 @@
                             <form method="POST" action="{{ $row['delete_url'] }}" class="inline" onsubmit="return confirm('Delete this record?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="inline-flex items-center justify-center size-7 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-muted transition-colors cursor-pointer" title="Delete"><x-lucide-trash-2 class="size-3.5" /></button>
+                                <button type="submit" class="inline-flex items-center justify-center size-7 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-muted transition-colors cursor-pointer" title="Delete" aria-label="Delete"><x-lucide-trash-2 class="size-3.5" /></button>
                             </form>
                             @endif
                         </div>
@@ -124,7 +124,7 @@ if (!window.__lsTabList) {
                     for (let p = 1; p <= pages; p++) {
                         const b = document.createElement('button');
                         b.type = 'button'; b.textContent = p;
-                        b.className = 'px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ' + (p === page ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-card hover:bg-muted');
+                        b.className='px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ' + (p === page ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-card hover:bg-muted');
                         b.addEventListener('click', () => { page = p; render(); });
                         box.appendChild(b);
                     }
