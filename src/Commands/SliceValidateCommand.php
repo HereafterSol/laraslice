@@ -3,24 +3,30 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Validation\SliceYamlValidator;
 
 class SliceValidateCommand extends Command
 {
+    use JsonOutput;
     protected $signature = 'slice:validate
                             {path? : Path to a slice.yaml (omit with --all)}
                             {--all : Validate every discovered slice manifest}
-                            {--schema= : Override path to slice-v0.1.json}';
+                            {--schema= : Override path to slice-v0.1.json} {--format=text : Output format: text or json}';
 
     protected $description = 'Validate slice YAML/JSON against Slice YAML v0.1 (closed formatters & field types)';
 
     public function handle(SliceYamlValidator $validator, SliceManager $manager): int
     {
+        $this->beginJson();
         $path = $this->argument('path');
         $all = (bool) $this->option('all');
 
         if (! $all && ($path === null || $path === '')) {
+            if ($this->wantsJson()) {
+                return $this->codedError('E_INPUT_REQUIRED', 'Provide a path or use --all.', self::FAILURE);
+            }
             $this->error('Provide a path or use --all.');
             $this->line('  php artisan slice:validate path/to/slice.yaml');
             $this->line('  php artisan slice:validate --all');
@@ -29,7 +35,7 @@ class SliceValidateCommand extends Command
         }
 
         $schema = $validator->schemaPath();
-        if (is_file($schema)) {
+        if (! $this->wantsJson() && is_file($schema)) {
             $this->line('<fg=gray>Schema:</> '.$schema);
         }
 
@@ -46,6 +52,9 @@ class SliceValidateCommand extends Command
                 }
             }
             if ($targets === []) {
+                if ($this->wantsJson()) {
+                    return $this->emitJson(['success' => true, 'results' => [], 'passed' => 0, 'failed' => 0]);
+                }
                 $this->warn('No slice manifests found.');
 
                 return self::SUCCESS;
@@ -56,19 +65,29 @@ class SliceValidateCommand extends Command
 
         $failed = 0;
         $passed = 0;
+        $results = [];
         foreach ($targets as $label => $file) {
             $errors = $validator->validateFile($file);
+            $results[] = ['slice' => $label, 'file' => $file, 'valid' => $errors === [], 'errors' => array_values($errors)];
             if ($errors === []) {
-                $this->line("<fg=green>PASS</> {$label}  <fg=gray>{$file}</>");
+                if (! $this->wantsJson()) {
+                    $this->line("<fg=green>PASS</> {$label}  <fg=gray>{$file}</>");
+                }
                 $passed++;
             } else {
-                $this->line("<fg=red>FAIL</> {$label}  <fg=gray>{$file}</>");
-                foreach ($errors as $err) {
-                    $p = $err['path'] !== '' ? $err['path'].': ' : '';
-                    $this->line("  <fg=red>•</> {$p}{$err['message']}");
+                if (! $this->wantsJson()) {
+                    $this->line("<fg=red>FAIL</> {$label}  <fg=gray>{$file}</>");
+                    foreach ($errors as $err) {
+                        $p = $err['path'] !== '' ? $err['path'].': ' : '';
+                        $this->line("  <fg=red>•</> {$p}{$err['message']}");
+                    }
                 }
                 $failed++;
             }
+        }
+
+        if ($this->wantsJson()) {
+            return $this->emitJson(['success' => $failed === 0, 'results' => $results, 'passed' => $passed, 'failed' => $failed], $failed > 0 ? self::FAILURE : self::SUCCESS);
         }
 
         $this->newLine();

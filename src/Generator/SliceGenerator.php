@@ -131,6 +131,12 @@ class SliceGenerator
     public function generate(string $name, array $fields = [], bool $includeWorkflow = false, array $options = []): string
     {
         $studlyName = SliceName::canonical($name);
+        // Decision 3: folder/namespace segment is the canonical
+        // module name — unless a caller regenerating an EXISTING
+        // slice passes its grandfathered segment verbatim
+        // (options['module_segment'], e.g. a legacy plural folder).
+        $moduleSegment = isset($options['module_segment']) && is_string($options['module_segment']) && trim($options['module_segment']) !== ''
+            ? Str::studly(trim($options['module_segment'])) : $studlyName;
         $pluralName = Str::plural($studlyName);
         $snakeName = SliceName::snake($studlyName);
         $pluralSnake = SliceName::snake($pluralName);
@@ -166,20 +172,20 @@ class SliceGenerator
 
         if ($superFolder && $appFolder && $domainFolder) {
             $routePrefix = "{$superSlug}/{$appSlug}/{$domainSlug}/{$pluralSnake}";
-            $targetDir = $this->slicesPath.DIRECTORY_SEPARATOR.$superFolder.DIRECTORY_SEPARATOR.$appFolder.DIRECTORY_SEPARATOR.$domainFolder.DIRECTORY_SEPARATOR.$pluralName;
-            $sliceNamespace = "{$this->namespace}\\{$superFolder}\\{$appFolder}\\{$domainFolder}\\{$pluralName}";
+            $targetDir = $this->slicesPath.DIRECTORY_SEPARATOR.$superFolder.DIRECTORY_SEPARATOR.$appFolder.DIRECTORY_SEPARATOR.$domainFolder.DIRECTORY_SEPARATOR.$moduleSegment;
+            $sliceNamespace = "{$this->namespace}\\{$superFolder}\\{$appFolder}\\{$domainFolder}\\{$moduleSegment}";
         } elseif ($appFolder && $domainFolder) {
             $routePrefix = "{$appSlug}/{$domainSlug}/{$pluralSnake}";
-            $targetDir = $this->slicesPath.DIRECTORY_SEPARATOR.$appFolder.DIRECTORY_SEPARATOR.$domainFolder.DIRECTORY_SEPARATOR.$pluralName;
-            $sliceNamespace = "{$this->namespace}\\{$appFolder}\\{$domainFolder}\\{$pluralName}";
+            $targetDir = $this->slicesPath.DIRECTORY_SEPARATOR.$appFolder.DIRECTORY_SEPARATOR.$domainFolder.DIRECTORY_SEPARATOR.$moduleSegment;
+            $sliceNamespace = "{$this->namespace}\\{$appFolder}\\{$domainFolder}\\{$moduleSegment}";
         } elseif ($domainFolder) {
             $routePrefix = "{$domainSlug}/{$pluralSnake}";
-            $targetDir = $this->slicesPath.DIRECTORY_SEPARATOR.$domainFolder.DIRECTORY_SEPARATOR.$pluralName;
-            $sliceNamespace = "{$this->namespace}\\{$domainFolder}\\{$pluralName}";
+            $targetDir = $this->slicesPath.DIRECTORY_SEPARATOR.$domainFolder.DIRECTORY_SEPARATOR.$moduleSegment;
+            $sliceNamespace = "{$this->namespace}\\{$domainFolder}\\{$moduleSegment}";
         } else {
             $routePrefix = $pluralSnake;
-            $targetDir = $this->slicesPath.DIRECTORY_SEPARATOR.$pluralName;
-            $sliceNamespace = "{$this->namespace}\\{$pluralName}";
+            $targetDir = $this->slicesPath.DIRECTORY_SEPARATOR.$moduleSegment;
+            $sliceNamespace = "{$this->namespace}\\{$moduleSegment}";
         }
         $navUrl = '/'.$routePrefix;
         // G6 step 2: route NAMES are path-qualified for nested slices
@@ -1223,7 +1229,7 @@ HTML;
             $uiOption = HeartUiCanonicalizer::canonicalize($uiOption, $manifestFields);
 
             $manifestData = [
-                'name' => $pluralName,
+                'name' => $studlyName,
                 'title' => Str::title(SliceName::snake($pluralName, ' ')),
                 'version' => '1.0.0',
                 'description' => $description,
@@ -1264,6 +1270,27 @@ HTML;
                     ],
                 'namespace' => $sliceNamespace,
                 'ui' => $uiOption ?? [],
+                // C10 U11 (owner-ratified 2026-12-09): every
+                // view-bearing slice MUST declare its benchmark
+                // references + pattern matrix. Scaffolded here so
+                // the declaration is born with the slice; the
+                // UiConformanceTest docs check fails the build
+                // until the TODOs are replaced with real entries.
+                'ui_benchmark' => [
+                    'references' => ['TODO: name the real-world product(s) this surface follows'],
+                    'pattern_matrix' => [
+                        'layout' => 'TODO',
+                        'search' => 'TODO',
+                        'table_vs_grid' => 'TODO',
+                        'actions' => 'TODO',
+                        'detail' => 'TODO',
+                        'create_edit' => 'TODO',
+                        'states' => 'TODO',
+                        'settings' => 'TODO',
+                        'mobile' => 'TODO',
+                    ],
+                    'deviations' => 'TODO: none declared yet',
+                ],
                 'navigation' => [
                     'label' => Str::title(SliceName::snake($pluralName, ' ')),
                     'url' => $navUrl,
@@ -2044,8 +2071,14 @@ ACTIONS;
                     $quickEntryInclude = "\n@include('laraslice::directory.quick-entry')\n";
                 }
             }
-            $sliceJsonAbs = str_replace(["'"], ["\\'"], str_replace('\\', '/', rtrim($sliceDir, '/\\').'/slice.yaml'));
-            $sliceYamlAbs = str_replace('slice.yaml', 'slice.yaml', $sliceJsonAbs);
+            // The generated view must find its own manifest at
+            // RUNTIME via the app's configured slices path. (The
+            // old code embedded the build-time staging directory
+            // — a random .laraslice-<hex> path that no longer
+            // exists after publish, so dashboard widgets and
+            // YAML bulk actions silently never loaded, and every
+            // regeneration produced different bytes.)
+            $sliceManifestExpr = "rtrim((string) config('laraslice.slices_path', app_path('Slices')), '/').'/".$studlyName."/slice.yaml'";
 
             $bladeIndex = <<<BLADE
 @extends('layouts.app')
@@ -2259,7 +2292,7 @@ ACTIONS;
                 @if((\$can['seed'] ?? true) && Route::has('laraslice.wizard.seed_slice'))
                     <form action="{{ route('laraslice.wizard.seed_slice') }}" method="POST" class="inline">
                         @csrf
-                        <input type="hidden" name="slice" value="{$pluralName}">
+                        <input type="hidden" name="slice" value="{$studlyName}">
                         <input type="hidden" name="count" value="10">
                         <x-ui.button type="submit" variant="secondary" size="sm" class="gap-1.5 text-amber-600 dark:text-amber-400">
                             <x-lucide-sparkles class="size-3.5" />
@@ -2274,7 +2307,7 @@ ACTIONS;
         @php
             \$dashWidgets = [];
             try {
-                \$_mf = '{$sliceJsonAbs}';
+                \$_mf = {$sliceManifestExpr};
                 if (is_file(\$_mf)) {
                     \$_m = json_decode((string) file_get_contents(\$_mf), true) ?: [];
                     \$dashWidgets = \$_m['ui']['dashboard']['widgets'] ?? [];
@@ -2316,8 +2349,8 @@ ACTIONS;
             \$wfBulkUrl = null;
             \$bulkFromYaml = [];
             try {
-                \$sliceJson = '{$sliceJsonAbs}';
-                \$sliceYaml = '{$sliceYamlAbs}';
+                \$sliceJson = {$sliceManifestExpr};
+                \$sliceYaml = {$sliceManifestExpr};
                 \$manifest = [];
                 if (file_exists(\$sliceJson)) {
                     \$manifest = json_decode(file_get_contents(\$sliceJson), true) ?: [];
@@ -2571,7 +2604,7 @@ ACTIONS;
 @if((\$demoSeed ?? false) && (\$can['seed'] ?? true) && Route::has('laraslice.wizard.seed_slice'))
                 <form action="{{ route('laraslice.wizard.seed_slice') }}" method="POST" class="inline">
                     @csrf
-                    <input type="hidden" name="slice" value="{$pluralName}">
+                    <input type="hidden" name="slice" value="{$studlyName}">
                     <input type="hidden" name="count" value="10">
                     <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-500/30 text-amber-500 hover:bg-amber-500/10 text-xs font-semibold shadow-2xs transition-colors cursor-pointer">
                         <x-lucide-sparkles class="size-3.5" />
@@ -3786,6 +3819,11 @@ BLADE;
 @endsection
 BLADE;
             $this->writeFile($sliceDir.'/Resources/views/show.blade.php', $showView);
+
+            // Phase 1 items 2/8: provenance manifest rides with
+            // the published slice (hand-edit boundary + the
+            // regeneration gate's comparison baseline).
+            Provenance::write($sliceDir);
 
             $renamed = false;
             if (! file_exists($targetDir) && ! is_link($targetDir)) {

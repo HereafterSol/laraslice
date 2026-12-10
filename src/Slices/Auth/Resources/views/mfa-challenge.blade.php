@@ -16,12 +16,12 @@
           deviceCodeInput: ''
       }">
     <!-- Ambient Glow -->
-    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-indigo-600/20 via-violet-600/10 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-indigo-600/20 via-slate-600/10 to-transparent rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="w-full max-w-md relative z-10 my-auto">
         <!-- Brand Header -->
         <div class="text-center mb-6">
-            <div class="inline-flex w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 items-center justify-center shadow-xl shadow-indigo-500/25 mb-3">
+            <div class="inline-flex w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-slate-500 items-center justify-center shadow-xl shadow-indigo-500/25 mb-3">
                 <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
             </div>
             <h1 class="text-xl font-black tracking-tight text-white">Identity Verification</h1>
@@ -124,7 +124,7 @@
                         <p class="text-xs text-slate-400 mt-1">Authenticate using Windows Hello, Touch ID, Face ID, or your hardware security key.</p>
                     </div>
 
-                    <button type="button" @click="authenticateWithPasskey()" :disabled="passkeyLoading" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl text-sm transition shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+                    <button type="button" @click="authenticateWithPasskey()" :disabled="passkeyLoading" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-slate-600 hover:from-indigo-500 hover:to-slate-500 text-white font-semibold rounded-xl text-sm transition shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 004 11a7.96 7.96 0 002.502 5.86"></path></svg>
                         <span x-text="passkeyLoading ? 'Waiting for Biometrics...' : 'Authenticate with Passkey'"></span>
                     </button>
@@ -195,7 +195,7 @@
                     <p class="text-[11px] text-slate-500 text-center">Open Microsoft Authenticator, Google Authenticator, or 1Password</p>
                 </div>
 
-                <button type="submit" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl text-sm transition shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer">
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-slate-600 hover:from-indigo-500 hover:to-slate-500 text-white font-semibold rounded-xl text-sm transition shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer">
                     <span>Verify & Continue</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                 </button>

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.sliceframework.dev/profiles/security-provenance-v0.1.json",
+  "title": "SliceContract Security + Provenance Profile (v0.1 DRAFT)",
+  "description": "DRAFT v0.1 SliceContract profile (D17) governing declaration signing, artifact provenance, SBOM/attestation metadata, audit hash-chaining, and SLSA targets. Intentionally separate from the runtime-local Studio Security Baseline.",
+  "x-profile": {
+    "id": "SEC-PROV",
+    "version": "0.1.0-draft",
+    "status": "draft",
+    "graduated": false,
+    "decision": "D17 — separate SliceContract draft profile; Studio Security Baseline remains outside the standard"
+  },
+  "type": "object",
+  "required": ["profile", "profile_version", "status", "slsa_target", "subject"],
+  "properties": {
+    "profile": { "type": "string", "const": "security-provenance" },
+    "profile_version": { "type": "string", "const": "0.1.0-draft" },
+    "status": { "type": "string", "const": "draft" },
+    "slsa_target": {
+      "type": "object",
+      "required": ["generated_apps", "studio_and_adapters"],
+      "properties": {
+        "generated_apps": { "type": "string", "enum": ["SLSA_BUILD_L2", "SLSA_BUILD_L3"] },
+        "studio_and_adapters": { "type": "string", "enum": ["SLSA_BUILD_L2", "SLSA_BUILD_L3"] }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "required": ["name", "digest_sha256"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "digest_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
+    "signatures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key_id", "algorithm", "signature"],
+        "properties": {
+          "key_id": { "type": "string", "minLength": 1 },
+          "algorithm": { "type": "string", "enum": ["hmac-sha256", "ed25519", "ecdsa-p256-sha256"] },
+          "signature": { "type": "string", "minLength": 1 },
+          "signed_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "audit_chain": {
+      "type": "object",
+      "properties": {
+        "algorithm": { "type": "string", "const": "sha256" },
+        "multi_node_serialized": { "type": "boolean" },
+        "head_hash": { "type": ["string", "null"] }
+      }
+    },
+    "revocation": {
+      "type": "object",
+      "properties": {
+        "checked_against_list": { "type": "boolean" },
+        "revoked_key_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

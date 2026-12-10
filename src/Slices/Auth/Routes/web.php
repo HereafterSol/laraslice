@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use LaraSlice\Slices\Auth\Controllers\AuthWebController;
+use LaraSlice\Slices\Auth\Controllers\OidcController;
 
 Route::middleware(['web'])->group(function () {
     Route::get('/login', [AuthWebController::class, 'showLogin'])->name('login');
@@ -21,4 +22,8 @@ Route::middleware(['web'])->group(function () {
     Route::post('/login/passkey/verify', [AuthWebController::class, 'passkeyLoginVerify'])->middleware('throttle:laraslice-login')->name('login.passkey.verify');
     Route::get('/login/passkey/enroll-options', [AuthWebController::class, 'passkeyEnrollOptions'])->name('login.passkey.enroll.options');
     Route::post('/login/passkey/enroll-verify', [AuthWebController::class, 'passkeyEnrollVerify'])->name('login.passkey.enroll.verify');
+
+    // Team-mode OIDC SSO (client IdP + air-gapped on-prem IdP)
+    Route::get('/auth/oidc/{provider}/redirect', [OidcController::class, 'redirect'])->name('auth.oidc.redirect');
+    Route::match(['get', 'post'], '/auth/oidc/{provider}/callback', [OidcController::class, 'callback'])->name('auth.oidc.callback');
 });

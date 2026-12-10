@@ -26,7 +26,8 @@ class AuditPruneCommand extends Command
             $dbDays = SchemaCache::hasTable('settings')
                 ? DB::table('settings')->where('key', 'audit.retention_days')->value('value')
                 : null;
-            $days = $dbDays ? (int) $dbDays : (int) config('laraslice.audit.retention_days', 90);
+            $configDays = config('laraslice.audit.retention_days', null);
+            $days = $dbDays ? (int) $dbDays : ($configDays !== null ? (int) $configDays : 0);
         }
         if ($days < 1) {
             $this->error('The --days option must be at least 1.');

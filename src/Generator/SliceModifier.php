@@ -41,6 +41,24 @@ class SliceModifier
     }
 
     /**
+     * B2 hand-edit boundary: after a sanctioned SliceModifier write,
+     * refresh provenance.json so tool-driven changes are never later
+     * misreported as hand edits. ManifestRepository::writeBoth()
+     * already refreshes at declaration-write time, but several
+     * operations write code files AFTER the manifest (child-table
+     * routes/views) — this end-of-operation hook covers the whole
+     * tree. No-op for slices without provenance; never breaks a write.
+     */
+    private function refreshProvenance(string $sliceDir): void
+    {
+        try {
+            Provenance::refresh($sliceDir);
+        } catch (\Throwable) {
+            // Provenance upkeep must never break a sanctioned write.
+        }
+    }
+
+    /**
      * Add multiple fields to an existing slice in a SINGLE consolidated migration (October CMS Builder style).
      *
      * @param  array  $fields  Array of field definitions: [['name' => 'sku', 'type' => 'string', 'length' => 100, 'nullable' => true, 'default' => null, 'unsigned' => false]]
@@ -225,6 +243,8 @@ PHP;
             app(SliceManager::class)->clearCache();
         } catch (\Throwable $e) {
         }
+
+        $this->refreshProvenance($sliceDir);
 
         return [
             'success' => true,
@@ -727,6 +747,8 @@ PHP;
             }
         }
 
+        $this->refreshProvenance($sliceDir);
+
         return $manifest['navigation'];
     }
 
@@ -845,6 +867,24 @@ PHP;
             return $this->targetSliceDir;
         }
 
+        // Grandfathering (Decision 3): slices generated before
+        // the single naming rule live in PLURAL folders; new
+        // slices live in canonical (singular) module folders.
+        // Name resolution tries both forms everywhere below.
+        $nameVariants = array_values(array_unique([$pluralName, Str::singular($pluralName), Str::plural(Str::singular($pluralName))]));
+        foreach ($nameVariants as $variant) {
+            $flat = rtrim($this->slicesPath, '/\\').DIRECTORY_SEPARATOR.$variant;
+            if (is_dir($flat) && is_file($flat.DIRECTORY_SEPARATOR.'slice.yaml')) {
+                return $flat;
+            }
+            foreach (glob(rtrim($this->slicesPath, '/\\').'/*', GLOB_ONLYDIR) ?: [] as $domainDir) {
+                $candidate = $domainDir.DIRECTORY_SEPARATOR.$variant;
+                if (is_dir($candidate) && is_file($candidate.DIRECTORY_SEPARATOR.'slice.yaml')) {
+                    return $candidate;
+                }
+            }
+        }
+
         // 1. Direct flat path — only when it is a SLICE dir.
         // F3: a slice whose plural name equals its domain
         // name lives at Slices/<Domain>/<Slice>; the bare
@@ -875,8 +915,9 @@ PHP;
         // only a UNIQUE match per depth that actually holds a
         // slice.yaml; same-name twins stay unresolved rather than
         // guessed (the step-0 pin is for callers who know exactly).
-        foreach (['*/*/', '*/*/*/'] as $depthPattern) {
-            $candidates = glob(rtrim($this->slicesPath, '/\\').'/'.$depthPattern.$pluralName, GLOB_ONLYDIR) ?: [];
+        foreach ($nameVariants as $variant) {
+            foreach (['*/*/', '*/*/*/'] as $depthPattern) {
+                $candidates = glob(rtrim($this->slicesPath, '/\\').'/'.$depthPattern.$variant, GLOB_ONLYDIR) ?: [];
             $candidates = array_values(array_filter(
                 $candidates,
                 static fn (string $dir): bool => is_file($dir.DIRECTORY_SEPARATOR.'slice.yaml')
@@ -886,6 +927,7 @@ PHP;
             }
             if (count($candidates) > 1) {
                 break;
+            }
             }
         }
 
@@ -1101,15 +1143,16 @@ MIG;
         file_put_contents($migrationFile, $migrationCode);
 
         $baseSliceNamespace = $this->namespace;
+        $moduleSegment = basename(str_replace('\\', '/', rtrim($sliceDir, '/')));
         if (! empty($manifest['namespace'])) {
-            $nsParts = explode('\\'.$pluralSlice, $manifest['namespace']);
+            $nsParts = explode('\\'.$moduleSegment, $manifest['namespace']);
             if (isset($nsParts[0]) && $nsParts[0] !== '') {
                 $baseSliceNamespace = $nsParts[0];
             }
         } elseif (file_exists($parentModelFile)) {
             $parentModelContent = file_get_contents($parentModelFile);
             if (preg_match('/namespace\s+([^;]+)\\\\Models;/', $parentModelContent, $m)) {
-                $nsParts = explode('\\'.$pluralSlice, $m[1]);
+                $nsParts = explode('\\'.$moduleSegment, $m[1]);
                 if (isset($nsParts[0]) && $nsParts[0] !== '') {
                     $baseSliceNamespace = $nsParts[0];
                 }
@@ -1123,7 +1166,7 @@ MIG;
         $modelCode = <<<MOD
 <?php
 
-namespace {$baseSliceNamespace}\\{$pluralSlice}\Models;
+namespace {$baseSliceNamespace}\\{$moduleSegment}\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -1199,12 +1242,12 @@ REL;
         }
 
         $childGenerator = new ChildEntityGenerator;
-        $childGenerator->generate($sliceDir, $baseSliceNamespace, $pluralSlice, $childTable, $parentTable, $foreignKey, $fields);
-        $childModelClass = "{$baseSliceNamespace}\\{$pluralSlice}\\Models\\{$childModelName}";
+        $childGenerator->generate($sliceDir, $baseSliceNamespace, $moduleSegment, $childTable, $parentTable, $foreignKey, $fields);
+        $childModelClass = "{$baseSliceNamespace}\\{$moduleSegment}\\Models\\{$childModelName}";
         $this->injectChildRelationLink($sliceDir, $parentRouteName, $routeName, $childModelName, $parentTable, $childModelClass, $foreignKey);
 
         $apiRoutes = file_get_contents($apiRoutesFile);
-        $apiUse = "use {$baseSliceNamespace}\\{$pluralSlice}\\Controllers\\{$childModelName}ApiController;";
+        $apiUse = "use {$baseSliceNamespace}\\{$moduleSegment}\\Controllers\\{$childModelName}ApiController;";
         if (! str_contains($apiRoutes, $apiUse)) {
             $apiRoutes = preg_replace('/(use Illuminate\\\\Support\\\\Facades\\\\Route;)/', "$1\n{$apiUse}", $apiRoutes, 1);
         }
@@ -1215,6 +1258,8 @@ REL;
             ."    Route::delete('/{id}', [{$childModelName}ApiController::class, 'delete'])->name('delete');\n"
             ."});\n";
         file_put_contents($apiRoutesFile, $apiRoutes, LOCK_EX);
+
+        $this->refreshProvenance($sliceDir);
 
         return [
             'child_table' => $childTable,
@@ -1562,6 +1607,8 @@ REL;
             }
         }
 
+        $this->refreshProvenance($sliceDir);
+
         return [
             'success' => true,
             'version' => $targetVersion,
@@ -1841,6 +1888,8 @@ PHP;
         } catch (\Throwable $e) {
         }
 
+        $this->refreshProvenance($sliceDir);
+
         return [
             'success' => true,
             'slice' => $sliceName,
@@ -1974,6 +2023,8 @@ PHP;
             app(SliceManager::class)->clearCache();
         } catch (\Throwable $e) {
         }
+
+        $this->refreshProvenance($sliceDir);
 
         return [
             'success' => true,
@@ -2378,6 +2429,8 @@ PHP;
             } catch (\Throwable $e) {
             }
         }
+
+        $this->refreshProvenance($sliceDir);
 
         return [
             'success' => true,

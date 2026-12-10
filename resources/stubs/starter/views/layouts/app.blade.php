@@ -5,25 +5,33 @@
     // token + component-style layer over the standard markup —
     // the declarations underneath never change per kit.
     $activeKit = \LaraSlice\Support\Kit::current();
+
+    // Soul emission (server-side, pre-paint): the saved brand
+    // theme's soul (Settings → Theme) rides on <html> from the
+    // first byte, so the enterprise register applies without a
+    // post-boot flash. The head restorer keeps it in sync with
+    // this browser's localStorage fallback.
+    $activeSoul = \LaraSlice\Support\SettingsUi::savedTheme()['soul'] ?? null;
 @endphp
 <!DOCTYPE html>
-<html class="h-full" dir="ltr" lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if($activeKit) data-kit="{{ $activeKit }}" @endif>
+<html class="h-full" dir="{{ in_array(app()->getLocale(), ['ar', 'ur', 'fa', 'he', 'ps', 'sd'], true) ? 'rtl' : 'ltr' }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if($activeKit) data-kit="{{ $activeKit }}" @endif @if($activeSoul && $activeSoul !== 'default') data-soul="{{ $activeSoul }}" @endif>
     <head>
         @includeIf('layouts.partials.head')
         <style>
             [x-cloak] { display: none !important; }
+            .studio-host [data-slot="sidebar"],
+            .studio-host [data-studio-topbar],
+            .studio-host [data-studio-search] { display: none !important; }
+            .studio-host [data-slot="sidebar-inset"] { margin-inline: 0 !important; width: 100% !important; }
         </style>
         @if(file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
             @vite(['resources/css/app.css', 'resources/js/app.js'])
-        @else
-            <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-            <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.4/dist/cdn.min.js" integrity="sha384-5/joNqFnRyVWzXp99bHot6RHG+EksGp+USSgZwPar7T9SD9PKKER37n/8bXBAZGd" crossorigin="anonymous"></script>
         @endif
         @if($activeKit && \LaraSlice\Support\Kit::stylesheet($activeKit))
             <link rel="stylesheet" href="{{ asset(\LaraSlice\Support\Kit::stylesheet($activeKit)) }}">
         @endif
     </head>
-    <body class="min-h-screen bg-background text-foreground antialiased font-sans text-sm flex flex-col selection:bg-primary/20 selection:text-primary"
+    <body class="min-h-screen bg-background text-foreground antialiased font-sans text-sm flex flex-col selection:bg-primary/20 selection:text-primary {{ request()->routeIs('laraslice.studio') ? 'studio-host' : '' }}"
           x-data="{
               searchOpen: false,
               themeMode: localStorage.getItem('theme:mode') || 'light',
@@ -113,8 +121,9 @@
                             @endif
                         </span>
                     </div>
-                    <x-block.search-form placeholder="Search slices, routes..." readonly @focus="searchOpen = true; $el.blur()" @click="searchOpen = true" />
+                    <div data-studio-search><x-block.search-form placeholder="Search slices, routes..." readonly @focus="searchOpen = true; $el.blur()" @click="searchOpen = true" /></div>
                     @endif
+                    @includeIf('layouts.partials.admin-mode-switch')
                 </x-ui.sidebar-header>
                 <x-ui.sidebar-content class="gap-0">
                     {!! \LaraSlice\Support\NavHtml::cachedShell($navMain, $navActiveGroup) !!}
@@ -141,10 +150,10 @@
 
                 <x-ui.sidebar-inset>
                     {{-- Site Header --}}
-                    <header class="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4 lg:px-6 bg-background/95 backdrop-blur-xs sticky top-0 z-30">
+                    <header data-studio-topbar class="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4 lg:px-6 bg-background/95 backdrop-blur-xs sticky top-0 z-30">
                         @if($activeKit === 'replica')
                         {{-- Replica shell topbar: title + breadcrumb left, setup + utilities right (source chrome) --}}
-                        <x-ui.sidebar-trigger class="-ml-1" />
+                        <x-ui.sidebar-trigger class="-ms-1" />
                         @php
                             $crumbMatch = null; $crumbLen = -1; $reqPath = '/'.trim(request()->path(), '/');
                             foreach ($navSlices as $s) {
@@ -171,10 +180,10 @@
                                 @endif
                             </nav>
                         </div>
-                        <div class="ml-auto flex items-center gap-1">
+                        <div class="ms-auto flex items-center gap-1">
                             @php $spSummary = \LaraSlice\Support\SetupProgress::summary(auth()->user()); @endphp
                             @if($spSummary)
-                            <a href="{{ route('checklist') }}" class="mr-2 hidden items-center gap-2.5 lg:flex" title="Setup Progress">
+                            <a href="{{ route('checklist') }}" class="me-2 hidden items-center gap-2.5 lg:flex" title="Setup Progress">
                                 <span class="text-[13px] text-muted-foreground">Setup Progress</span>
                                 <span class="block h-1.5 w-28 overflow-hidden rounded-full bg-muted"><span class="block h-full rounded-full bg-primary" style="width: {{ $spSummary['percent'] }}%"></span></span>
                                 <span class="text-xs text-muted-foreground">{{ $spSummary['completed'] }}/{{ $spSummary['total'] }}</span>
@@ -187,8 +196,8 @@
                             <x-layout.quick-create />
                         </div>
                         @else
-                        <x-ui.sidebar-trigger class="-ml-1" />
-                        <x-ui.separator orientation="vertical" class="mr-2 data-[orientation=vertical]:h-4" />
+                        <x-ui.sidebar-trigger class="-ms-1" />
+                        <x-ui.separator orientation="vertical" class="me-2 data-[orientation=vertical]:h-4" />
                         
                         <x-ui.breadcrumb class="hidden sm:flex">
                             <x-ui.breadcrumb-list>
@@ -238,7 +247,7 @@
                             </x-ui.breadcrumb-list>
                         </x-ui.breadcrumb>
 
-                        <div class="ml-auto flex items-center gap-2">
+                        <div class="ms-auto flex items-center gap-2">
                             <x-layout.setup-progress />
                             <x-layout.global-timer />
                             <x-layout.quick-create />
@@ -249,6 +258,9 @@
                                 <span>Search slices, routes...</span>
                                 <kbd class="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono border border-border">⌘K</kbd>
                             </button>
+
+                            <!-- Notifications bell (gate-aware component) -->
+                            <x-layout.notification-bell />
 
                             <!-- Theme Toggle (Light / Dark) -->
                             <button type="button" @click="toggleTheme()"
@@ -298,25 +310,25 @@
                         <x-ui.command-group heading="Quick Actions">
                             @if ($canUseStudio)
                             <x-ui.command-item href="{{ route('laraslice.wizard') }}">
-                                <x-lucide-wand-2 class="size-4 mr-2" />
+                                <x-lucide-wand-2 class="size-4 me-2" />
                                 <span>Open Slice Studio & Architecture Wizard</span>
                             </x-ui.command-item>
                             @endif
                             @if ($canUseStudio && Route::has('laraslice.wizard.schema_studio'))
                               <x-ui.command-item href="{{ route('laraslice.wizard.schema_studio') }}">
-                                  <x-lucide-columns-2 class="size-4 mr-2 text-emerald-400" />
+                                  <x-lucide-columns-2 class="size-4 me-2 text-emerald-400" />
                                   <span>Schema Studio (2-Column Visual Builder)</span>
                               </x-ui.command-item>
                             @endif
                             @if (Route::has('settings.ai') && auth()->check() && \LaraSlice\Core\Security\Access::allows(auth()->user(), ['ai.settings.view', 'ai.settings.edit', 'settings.view']))
                               <x-ui.command-item href="{{ route('settings.ai') }}">
-                                  <x-lucide-sparkles class="size-4 mr-2 text-indigo-400" />
+                                  <x-lucide-sparkles class="size-4 me-2 text-indigo-400" />
                                   <span>AI Copilot & Model Settings</span>
                               </x-ui.command-item>
                             @endif
 
                             <x-ui.command-item href="{{ (Route::has('dashboard') ? route('dashboard') : url('/')) }}">
-                                <x-lucide-layout-dashboard class="size-4 mr-2" />
+                                <x-lucide-layout-dashboard class="size-4 me-2" />
                                 <span>Go to Dashboard Overview</span>
                             </x-ui.command-item>
                         </x-ui.command-group>
@@ -386,7 +398,7 @@
             <style>
                 aside, header, nav, [data-print-hide] { display: none !important; }
                 main { margin: 0 !important; }
-                .ls-print-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 40; display: flex; gap: .75rem; align-items: center; padding: .6rem 1rem; background: #18181b; color: #fafafa; font-size: .85rem; }
+                .ls-print-bar { position: fixed; top: 0; inset-inline: 0; z-index: 40; display: flex; gap: .75rem; align-items: center; padding: .6rem 1rem; background: #18181b; color: #fafafa; font-size: .85rem; }
                 @media print { .ls-print-bar { display: none !important; } }
             </style>
             <div class="ls-print-bar">

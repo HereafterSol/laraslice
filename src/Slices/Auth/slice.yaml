@@ -13,3 +13,18 @@ permissions:
   - auth.login
   - auth.register
   - auth.tokens.manage
+ui_benchmark:
+  references:
+    - 'Auth0 Universal Login'
+    - 'Clerk sign-in polish'
+  pattern_matrix:
+    layout: 'Centred single-step card on quiet branded backdrop; project brand + Soul tokens'
+    search: 'Not applicable'
+    table_vs_grid: 'Neither — single-step form surface'
+    actions: 'Primary: continue/sign-in. Secondary: try another way (method switch)'
+    detail: 'One factor per step; challenge methods never stacked'
+    create_edit: 'Enrolment is a guided step flow (TOTP/passkey) with recovery codes'
+    states: 'Error: inline, plain language, with retry. Locked: clear wait/recovery path'
+    settings: 'Auth policy (MFA requirement, session lifetime) in Settings workspace'
+    mobile: 'Single column, large targets, no horizontal chrome'
+  deviations: 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.'

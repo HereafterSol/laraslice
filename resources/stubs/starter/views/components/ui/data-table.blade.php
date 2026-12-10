@@ -1,7 +1,14 @@
 <style>
     /* Default listing hygiene: long text clamps to two lines (full text in the
        tooltip) instead of stretching rows or forcing columns off-screen. */
-    .ls-cell-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 300px; white-space: normal; overflow-wrap: anywhere; }
+    .ls-cell-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 30rem; white-space: normal; overflow-wrap: anywhere; }
+    /* Column sizing (space-utilisation pass): widths are declared on the
+       header cells under table-layout:fixed; hiding a column removes its
+       header + cells (display:none — the Columns menu or the D-044
+       sub-sm shedding) so its width returns to the flexible text
+       columns. (A <colgroup> was tried first and reverted: with
+       collapsed columns present, the browser gave the last column's
+       cells a zero-width box and the row actions became untappable.) */
 </style>
 @props([
     'columns' => [],      // [['key'=>'name','label'=>'Name','sortable'=>true,'class'=>''], ...]
@@ -46,6 +53,8 @@
             'key' => $c['key'] ?? $c['handle'] ?? '',
             'label' => $c['label'] ?? ucfirst($c['key'] ?? $c['handle'] ?? ''),
             'sortable' => $c['sortable'] ?? true,
+            'width' => $c['width'] ?? null,
+            'inline_edit' => $c['inline_edit'] ?? null,
             // Responsive columns (D-044): below the sm
             // breakpoint only the first two data columns stay
             // visible — the rest would squeeze until cell text
@@ -72,6 +81,66 @@
                 : null,
             'field_type' => $c['field_type'] ?? null,
         ];
+    })->values();
+    // Content-aware column sizing (space-utilisation pass): the grid uses
+    // table-layout:fixed with a <colgroup>, so leftover width must be
+    // ASSIGNED, not left to the browser's auto-layout (which scattered it
+    // across columns that cannot use it — an all-"--" date column rendered
+    // 145px wide while the primary text column sat clamped). Typed columns
+    // (dates, status editors, avatars, money, codes) get a declared width
+    // near their measured content width; every other column stays
+    // width-less and absorbs the remainder. A column whose values are all
+    // empty in the current dataset still renders, but at a compact width
+    // with its header label ellipsised (full label in the tooltip). An
+    // explicit 'width' in the column declaration always wins.
+    $lsRowVals = collect(is_array($rows) ? $rows : [])
+        ->map(fn ($r) => is_array($r) ? ($r['r'] ?? $r) : [])
+        ->filter(fn ($r) => is_array($r))->values()->all();
+    $cols = $cols->map(function ($col) use ($lsRowVals, $statusKey, $inlineEdit) {
+        $key = (string) ($col['key'] ?? '');
+        $lk = strtolower($key);
+        $vals = [];
+        foreach ($lsRowVals as $rv) {
+            if (array_key_exists($key, $rv)) {
+                $vals[] = trim(strip_tags((string) ($rv[$key] ?? '')));
+            }
+        }
+        $col['empty'] = $vals !== [] && collect($vals)->every(
+            fn ($v) => in_array($v, ['', '--', '—', '-'], true)
+        );
+        $isDate = str_contains($lk, 'date') || str_ends_with($lk, '_at') || str_ends_with($lk, '_on');
+        $w = null;
+        if ($col['empty'] && $isDate) {
+            $w = '6.75rem';
+        } elseif (in_array($key, $inlineEdit ?: [], true) || !empty($col['inline_edit'])) {
+            // A column rendering an in-cell editor (a select) earns the
+            // editor width. 'options' alone must not trigger it: FK
+            // columns carry options for filtering yet hold long text
+            // (client names measured 217px) that 8.5rem would strangle.
+            $w = '8.5rem';
+        } elseif ($key === $statusKey) {
+            // Status axis rendered as a pill (no in-cell editor): compact.
+            $w = '7rem';
+        } elseif (($col['formatter'] ?? null) === 'user_stack'
+            || (in_array($lk, ['users', 'user', 'assigned_to', 'assignee', 'owner', 'author'], true)
+                && ($col['formatter'] ?? null) !== 'composite_user')) {
+            // Avatar-STACK columns are compact (initials only, measured
+            // ~110px). composite_user is NOT: it carries a name + subtitle
+            // (invoice Client, measured 217px) and stays flexible.
+            $w = '7.5rem';
+        } elseif (($col['formatter'] ?? null) === 'money_breakdown') {
+            $w = '10.5rem';
+        } elseif (preg_match('/(^|_)(amount|total|price|balance|grand_total)$/', $lk)) {
+            $w = '9.5rem';
+        } elseif ($isDate) {
+            $w = '7.75rem';
+        } elseif (str_contains($lk, 'hour') || str_contains($lk, 'logged')) {
+            $w = '7.75rem';
+        } elseif (preg_match('/(^|_)(code|number|no)$/', $lk) || $lk === 'short_code') {
+            $w = '5.5rem';
+        }
+        $col['declared_width'] = $col['width'] ?? $w;
+        return $col;
     })->values();
     $searchKeys = $searchKey ? [$searchKey] : $cols->pluck('key')->all();
     // Board-axis vocabulary, normalized to {value, label} pairs
@@ -137,7 +206,7 @@
             @if(isset($belowToolbar) && $belowToolbar->isNotEmpty())
                 {{ $belowToolbar }}
             @endif
-            <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <div class="ms-auto flex flex-wrap items-center justify-end gap-2">
                 @isset($toolbarTools)
                     {{ $toolbarTools }}
                 @endisset
@@ -159,20 +228,18 @@
 
             @if ($searchable)
                 <div class="relative w-full max-w-xs">
-                    <x-lucide-search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 pointer-events-none" />
+                    <x-lucide-search class="size-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 pointer-events-none" />
                     <input 
                         type="text" 
                         x-model="q" 
                         placeholder="{{ $searchPlaceholder }}" 
-                        class="w-full pl-8.5 pr-7 py-1.5 rounded-xl border border-border/80 bg-background text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs" 
+                        class="w-full ps-8.5 pe-7 py-1.5 rounded-xl border border-border/80 bg-background text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs" 
                     />
-                    <button 
-                        type="button" 
+                    <button type="button" 
                         x-show="q" 
                         @click="q = ''" 
-                        class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer"
-                        title="Clear search"
-                    >
+                        class="min-h-6 min-w-6 absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer"
+                        title="Clear search" aria-label="Clear search">
                         <x-lucide-x class="size-3" />
                     </button>
                 </div>
@@ -269,7 +336,7 @@
                         <x-lucide-sliders-horizontal class="size-4 text-primary" />
                         <h3 class="text-xs font-bold uppercase tracking-wider text-foreground">Filters</h3>
                     </div>
-                    <button type="button" @click="open = false; $dispatch('close-sheet-table-filter-drawer')" class="size-7 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer" title="Close">
+                    <button type="button" @click="open = false; $dispatch('close-sheet-table-filter-drawer')" class="size-7 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer" title="Close" aria-label="Close">
                         <x-lucide-x class="size-4" />
                     </button>
                 </div>
@@ -299,24 +366,24 @@
     <!-- High-Density Data Grid -->
     <div x-show="viewMode === 'table' || !views || views.length <= 1" x-cloak>
     <div class="relative w-full overflow-x-auto rounded-xl border border-border bg-card shadow-2xs">
-        <table data-slot="table" class="w-full min-w-[36rem] caption-bottom text-[13px]">
+        <table data-slot="table" style="table-layout:fixed" class="w-full min-w-[36rem] caption-bottom text-[13px]">
             <thead data-slot="table-header" class="bg-muted/50 border-b border-border">
                 <tr class="hover:bg-muted/50 border-b transition-colors">
                     @if ($selectable)
                         <th scope="col" class="h-9 w-10 px-3 text-start align-middle">
                             <span class="sr-only">{{ __('Select') }}</span>
                             <button type="button" role="checkbox" aria-label="{{ __('Select all rows') }}" @click="toggleAll()" :aria-checked="allPageSelected" :data-state="allPageSelected ? 'checked' : 'unchecked'"
-                                class="border-input data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex size-4 items-center justify-center rounded-[4px] border shadow-xs outline-none focus-visible:ring-[3px]">
+                                class="border-input data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex size-6 items-center justify-center rounded-[4px] border shadow-xs outline-none focus-visible:ring-[3px]">
                                 <x-lucide-check class="size-3.5" x-show="allPageSelected" x-cloak aria-hidden="true" />
                             </button>
                         </th>
                     @endif
                     @foreach ($cols as $col)
-                        <th scope="col" x-show="colVisible('{{ $col['key'] }}')" @if ($col['sortable']) :aria-sort="sortKey === '{{ $col['key'] }}' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'" @endif
-                            class="text-muted-foreground h-9 px-3 text-start align-middle font-semibold whitespace-nowrap uppercase text-[11px] tracking-wider {{ $col['class'] }}">
+                        <th scope="col" x-show="colVisible('{{ $col['key'] }}')" @if ($col['sortable']) :aria-sort="sortKey === '{{ $col['key'] }}' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'" @endif @if($col['empty']) title="{{ $col['label'] }}" @endif @if($col['declared_width']) style="width: {{ $col['declared_width'] }}" @endif
+                            class="text-muted-foreground h-9 px-3 text-start align-middle font-semibold whitespace-nowrap uppercase text-[11px] tracking-wider {{ $col['class'] }} @if($col['empty']) overflow-hidden @endif">
                             @if ($col['sortable'])
-                                <button type="button" @click="toggleSort('{{ $col['key'] }}')" class="hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 -ms-1 inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors outline-none cursor-pointer">
-                                    <span>{{ $col['label'] }}</span>
+                                <button type="button" @click="toggleSort('{{ $col['key'] }}')" class="hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] -ms-1 inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors outline-none cursor-pointer @if($col['empty']) max-w-full @endif">
+                                    <span @if($col['empty']) class="overflow-hidden text-ellipsis" @endif>{{ $col['label'] }}</span>
                                     <span class="text-muted-foreground/70 inline-flex" aria-hidden="true">
                                         <span x-show="sortKey === '{{ $col['key'] }}' && sortDir === 'asc'" x-cloak><x-lucide-chevron-up class="size-3" /></span>
                                         <span x-show="sortKey === '{{ $col['key'] }}' && sortDir === 'desc'" x-cloak><x-lucide-chevron-down class="size-3" /></span>
@@ -329,7 +396,7 @@
                         </th>
                     @endforeach
                     @isset($actions)
-                        <th scope="col" @class([
+                        <th scope="col" style="width:4rem" @class([
                             'text-muted-foreground h-9 px-3 text-end align-middle font-semibold whitespace-nowrap uppercase text-[11px] tracking-wider w-14',
                             'sticky end-0 border-s bg-card' => $stickyActions,
                         ])>
@@ -340,7 +407,7 @@
                          end (D-023 — the source's "N of M" sits
                          in the fused grey header, not only in
                          the footer). --}}
-                    <th scope="col" class="h-9 px-3 text-end align-middle whitespace-nowrap text-[11px] font-medium text-muted-foreground">
+                    <th scope="col" style="width:4.5rem" class="h-9 px-3 text-end align-middle whitespace-nowrap text-[11px] font-medium text-muted-foreground">
                         <span x-text="paged.length + ' of ' + filtered.length"></span>
                     </th>
                 </tr>
@@ -351,7 +418,7 @@
                         @if ($selectable)
                             <td class="w-10 {{ ($density ?? 'comfortable') === 'compact' ? 'px-2 py-1.5' : 'px-3 py-2.5' }} align-middle">
                                 <button type="button" role="checkbox" aria-label="{{ __('Select row') }}" @click="toggleRow(item.i)" :aria-checked="selected.includes(item.i)" :data-state="selected.includes(item.i) ? 'checked' : 'unchecked'"
-                                    class="border-input data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex size-4 items-center justify-center rounded-[4px] border shadow-xs outline-none focus-visible:ring-[3px]">
+                                    class="border-input data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex size-6 items-center justify-center rounded-[4px] border shadow-xs outline-none focus-visible:ring-[3px]">
                                     <x-lucide-check class="size-3.5" x-show="selected.includes(item.i)" x-cloak aria-hidden="true" />
                                 </button>
                             </td>
@@ -387,7 +454,7 @@
                                     </div>
                                 </td>
                             @elseif (!empty($col['html']))
-                                <td class="{{ ($density ?? 'comfortable') === 'compact' ? 'px-2 py-1.5' : 'px-3 py-2.5' }} align-middle max-w-[340px] whitespace-normal {{ $col['class'] }}" x-show="colVisible('{{ $col['key'] }}')"><div x-show="item.r['{{ $col['key'] }}__progress']" x-cloak class="mb-1" x-html="item.r['{{ $col['key'] }}__progress']"></div><span x-html="item.r['{{ $col['key'] }}']"></span></td>
+                                <td class="{{ ($density ?? 'comfortable') === 'compact' ? 'px-2 py-1.5' : 'px-3 py-2.5' }} align-middle max-w-[36rem] whitespace-normal {{ $col['class'] }}" x-show="colVisible('{{ $col['key'] }}')"><div x-show="item.r['{{ $col['key'] }}__progress']" x-cloak class="mb-1" x-html="item.r['{{ $col['key'] }}__progress']"></div><span x-html="item.r['{{ $col['key'] }}']"></span></td>
                             @else
                                 <td class="{{ ($density ?? 'comfortable') === 'compact' ? 'px-2 py-1.5' : 'px-3 py-2.5' }} align-middle text-foreground {{ $col['class'] }}" x-show="colVisible('{{ $col['key'] }}')"><span class="ls-cell-clamp" :title="item.r['{{ $col['key'] }}']" x-text="item.r['{{ $col['key'] }}']"></span></td>
                             @endif
@@ -424,9 +491,9 @@
             <span class="font-semibold text-foreground" x-text="filtered.length"></span>
             <span>{{ __('entries') }}</span>
             @if ($selectable)
-                <span x-show="selected.length > 0" x-cloak class="ml-1.5" x-text="@js(__(':selected selected.')).replace(':selected', selected.length)"></span>
+                <span x-show="selected.length > 0" x-cloak class="ms-1.5" x-text="@js(__(':selected selected.')).replace(':selected', selected.length)"></span>
             @endif
-            <span class="text-muted-foreground/60 ml-1.5" x-show="filtered.length !== rows.length" x-cloak x-text="'(' + filtered.length + ' matching current filter)'"></span>
+            <span class="text-muted-foreground/60 ms-1.5" x-show="filtered.length !== rows.length" x-cloak x-text="'(' + filtered.length + ' matching current filter)'"></span>
         </p>
         <div class="flex items-center gap-2">
             <label class="flex items-center gap-1.5 text-muted-foreground">

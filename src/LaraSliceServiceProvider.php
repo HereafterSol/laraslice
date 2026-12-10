@@ -15,6 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\ComponentAttributeBag;
 use LaraSlice\Blueprint\BlueprintStudioController;
 use LaraSlice\Commands\AuditPruneCommand;
+use LaraSlice\Commands\SliceAuditPruneCommand;
 use LaraSlice\Commands\BlueprintApplyCommand;
 use LaraSlice\Commands\BlueprintPlanCommand;
 use LaraSlice\Commands\BlueprintValidateCommand;
@@ -36,7 +37,12 @@ use LaraSlice\Commands\SliceOperateCommand;
 use LaraSlice\Commands\SlicePortabilityCommand;
 use LaraSlice\Commands\SliceDiffCommand;
 use LaraSlice\Commands\BenchmarkGateCommand;
+use LaraSlice\Commands\CapabilityParityCommand;
+use LaraSlice\Commands\MarketplaceGateCommand;
+use LaraSlice\Commands\SliceCodeMapCommand;
 use LaraSlice\Commands\SliceDriftCommand;
+use LaraSlice\Commands\SliceVerifyCommand;
+use LaraSlice\Commands\StudioRestoreDrillCommand;
 use LaraSlice\Commands\SliceExportFlutterCommand;
 use LaraSlice\Commands\SliceFieldCommand;
 use LaraSlice\Commands\SliceInstallCommand;
@@ -54,7 +60,12 @@ use LaraSlice\Commands\SliceRegenFormCommand;
 use LaraSlice\Commands\SliceAbsorbCommand;
 use LaraSlice\Commands\SliceRepairCommand;
 use LaraSlice\Commands\SliceSeedCommand;
+use LaraSlice\Commands\SliceApproveCommand;
+use LaraSlice\Commands\SliceApprovalsCommand;
+use LaraSlice\Commands\SliceAuditExportCommand;
 use LaraSlice\Commands\SliceHistoryCommand;
+use LaraSlice\Commands\SliceProvenanceCommand;
+use LaraSlice\Commands\SliceSbomCommand;
 use LaraSlice\Commands\SliceSyncCommand;
 use LaraSlice\Commands\SliceToggleCommand;
 use LaraSlice\Commands\SliceUiPruneCommand;
@@ -75,6 +86,7 @@ use LaraSlice\Core\Security\Access;
 use LaraSlice\Core\Workflow\Events\WorkflowTransitioned;
 use LaraSlice\Core\Workflow\Listeners\NotifyWorkflowTransition;
 use LaraSlice\Http\Controllers\BulkActionController;
+use LaraSlice\Http\Middleware\SecurityHeaders;
 use LaraSlice\Http\Controllers\PublicRecordController;
 use LaraSlice\Http\Controllers\RecordActionController;
 use LaraSlice\Http\Controllers\RecordPrintController;
@@ -88,10 +100,49 @@ use TailwindMerge\TailwindMerge;
 class LaraSliceServiceProvider extends ServiceProvider
 {
     /** Package version reported to MCP clients and the AI copilot. Bump with each release. */
-    public const VERSION = '1.7.0';
+    public const VERSION = '2.3.0';
 
     public function register(): void
     {
+        // API Tokens slice (declaration 0.1.0): swap Sanctum's
+        // personal access token model for the package model whose
+        // findToken() excludes revoked tokens — a revoked token
+        // must not authenticate, for any issuer. Always on (not
+        // gated): revocation is a state on the shared store.
+        if (class_exists(\Laravel\Sanctum\Sanctum::class)) {
+            \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(
+                \LaraSlice\Slices\ApiTokens\Models\ApiPersonalAccessToken::class
+            );
+        }
+
+        // Notifications slice (declaration 0.1.0, NT-R7): bind the
+        // job-dispatcher port to the shipped synchronous default.
+        // A Queues/Jobs slice later rebinds this interface — no
+        // Notifications call site changes. bindIf: a host/QJ
+        // binding registered earlier wins.
+        $this->app->bindIf(
+            \LaraSlice\Slices\Notifications\Contracts\JobDispatcherInterface::class,
+            \LaraSlice\Slices\Notifications\Services\SyncJobDispatcher::class
+        );
+
+        // File/Media slice (declaration 0.2.0, FM-R6/R7): bind the
+        // scan + variant ports to the shipped defaults — the
+        // NO-OP scanner (clearly marked; require_scan fails
+        // closed against it) and the REAL GD variant generator
+        // (decode-bomb-guarded, re-encoding). When GD is absent
+        // the null generator is bound instead and uploads simply
+        // get no auto-variants. bindIf: a host binding wins.
+        $this->app->bindIf(
+            \LaraSlice\Slices\FileMedia\Contracts\VirusScanner::class,
+            \LaraSlice\Slices\FileMedia\Services\NoOpVirusScanner::class
+        );
+        $this->app->bindIf(
+            \LaraSlice\Slices\FileMedia\Contracts\ImageVariantGenerator::class,
+            extension_loaded('gd')
+                ? \LaraSlice\Slices\FileMedia\Services\GdImageVariantGenerator::class
+                : \LaraSlice\Slices\FileMedia\Services\NullImageVariantGenerator::class
+        );
+
         // 1. Merge configuration
         $this->mergeConfigFrom(__DIR__.'/../config/laraslice.php', 'laraslice');
 
@@ -117,6 +168,18 @@ class LaraSliceServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Queues/Jobs slice (declaration 0.1.0, QJ-R3): while the
+        // Queues gate is on, rebind the NT-R7 dispatch port to the
+        // real queue-backed dispatcher. Gate off → NT keeps its
+        // shipped SyncJobDispatcher default. No NT/WH call site
+        // changes either way.
+        if (\LaraSlice\Slices\QueuesJobs\Services\QueuesGate::enabled()) {
+            $this->app->bind(
+                \LaraSlice\Slices\Notifications\Contracts\JobDispatcherInterface::class,
+                \LaraSlice\Slices\QueuesJobs\Services\QueueJobDispatcher::class
+            );
+        }
+
         // Blaze safety net (performance programme, 9 Nov 2026):
         // the starter stubs annotate slot-free leaf components
         // (icon, spinner, separator) with @blaze(memo: true).
@@ -203,6 +266,11 @@ class LaraSliceServiceProvider extends ServiceProvider
                 BlueprintApplyCommand::class,
                 SliceSyncCommand::class,
                 SliceHistoryCommand::class,
+                SliceProvenanceCommand::class,
+                SliceSbomCommand::class,
+                SliceAuditExportCommand::class,
+                SliceApprovalsCommand::class,
+                SliceApproveCommand::class,
                 SliceDiffCommand::class,
                 SliceLinksCommand::class,
                 SliceQualifyRoutesCommand::class,
@@ -224,18 +292,27 @@ class LaraSliceServiceProvider extends ServiceProvider
                 SliceIndexCommand::class,
                 SliceDriftCommand::class,
                 BenchmarkGateCommand::class,
+                CapabilityParityCommand::class,
+                MarketplaceGateCommand::class,
+                SliceCodeMapCommand::class,
                 SliceConformanceCommand::class,
                 SliceCorpusCommand::class,
                 SliceValidateCommand::class,
+                SliceVerifyCommand::class,
+                StudioRestoreDrillCommand::class,
                 SliceClearCommand::class,
                 SlicePublishCommand::class,
                 AuditPruneCommand::class,
+                SliceAuditPruneCommand::class,
                 SliceScheduledEffectsCommand::class,
                 LaraSliceMcpCommand::class,
                 SkillPublishCommand::class,
                 WorkflowTransitionCommand::class,
                 WorkflowSlaCheckCommand::class,
                 WorkflowExportCommand::class,
+                \LaraSlice\Commands\PartyActivateCommand::class,
+                \LaraSlice\Commands\NotificationsDigestFlushCommand::class,
+                \LaraSlice\Commands\MediaPruneOrphansCommand::class,
             ]);
 
             if (config('laraslice.audit.auto_prune')) {
@@ -259,8 +336,26 @@ class LaraSliceServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/Wizard/views', 'laraslice');
         // The starter UI components, so package pages share the copies published to host apps
         $this->loadViewsFrom(dirname(__DIR__).'/resources/stubs/starter/views/components/ui', 'laraslice-ui');
+        // Fallback resolution for x-ui.* (UI rebuild S2): package
+        // views may use blessed primitives an older install has
+        // not published yet. The host app's own published copies
+        // resolve first (standard view lookup); this path only
+        // fills the gaps, so a framework update can never 500 an
+        // existing install over a missing component file.
+        \Illuminate\Support\Facades\Blade::anonymousComponentPath(
+            dirname(__DIR__).'/resources/stubs/starter/views/components', 'ui'
+        );
 
         $this->registerRateLimiters();
+
+        // Security response headers (audit B14): every host app gets
+        // the baseline headers on its web responses by default. The
+        // middleware also re-checks the flag per request, so disabling
+        // it in config always takes effect.
+        if (config('laraslice.security.enabled', true)) {
+            $this->app->make(\Illuminate\Routing\Router::class)
+                ->pushMiddlewareToGroup('web', SecurityHeaders::class);
+        }
 
         // Workflow approval notifications (database channel, inert
         // until the host app migrates the notifications table).
@@ -272,10 +367,24 @@ class LaraSliceServiceProvider extends ServiceProvider
         // Schema checks are cached per process; forget them whenever the schema changes
         Event::listen(MigrationsEnded::class, fn () => SchemaCache::flush());
 
+        // Party slice (SliceContract declaration 0.1.0), Mode B: when
+        // the Party domain is enabled, a newly created principal gets
+        // its Person party + 1:1 link in the same flow. Inert in
+        // Mode A — no listener is registered at all.
+        if (\LaraSlice\Slices\Party\Services\PartyGate::enabled()) {
+            \LaraSlice\Slices\Users\Models\User::created(function ($user) {
+                \LaraSlice\Slices\Party\Services\PartyService::createPersonPartyForPrincipal($user, 'system:registration');
+            });
+        }
+
         // Declared record actions (L3): one endpoint for every
         // slice's Heart-declared ui.actions — adoption is by
         // declaration alone, independent of the wizard/studio.
         Route::prefix('laraslice')->middleware(['web', 'auth'])->group(function () {
+            // Admin Mode / Business Mode switch (owner directive
+            // 10 Dec 2026): session mode, audit-logged entry.
+            Route::post('/admin-mode', \LaraSlice\Http\Controllers\AdminModeController::class)
+                ->name('laraslice.admin_mode');
             Route::post('/record-actions/{prefix}/{id}/{action}', RecordActionController::class)
                 ->name('laraslice.record_action');
             // Built-in Print record action (D-083): one printable
@@ -316,6 +425,8 @@ class LaraSliceServiceProvider extends ServiceProvider
                 ->name('laraslice.records.notes.destroy');
             Route::post('/records/{slice}/{id}/attachments', [\LaraSlice\Http\Controllers\RecordExtrasController::class, 'attachmentStore'])
                 ->name('laraslice.records.attachments.store');
+            Route::get('/records/{slice}/{id}/attachments/{attachment}/download', [\LaraSlice\Http\Controllers\RecordExtrasController::class, 'attachmentDownload'])
+                ->name('laraslice.records.attachments.download');
             Route::delete('/records/{slice}/{id}/attachments/{attachment}', [\LaraSlice\Http\Controllers\RecordExtrasController::class, 'attachmentDestroy'])
                 ->name('laraslice.records.attachments.destroy');
             Route::post('/records/{slice}/{id}/tags', [\LaraSlice\Http\Controllers\RecordExtrasController::class, 'tagStore'])
@@ -347,8 +458,20 @@ class LaraSliceServiceProvider extends ServiceProvider
 
         // 3. Register Wizard Routes. Every route needs studio.access; writes need the
         // matching studio.* permission so read access never unlocks code generation.
-        if (config('laraslice.wizard.enabled', false)) {
+        // Phase 0 (Decision 14): routes register ONLY when the wizard
+        // is enabled AND the environment is allowlisted AND the
+        // configured database is not a declared production host —
+        // absence over flags.
+        if (config('laraslice.wizard.enabled', false)
+            && \LaraSlice\Wizard\StudioPermissions::environmentAllowed()
+            && ! \LaraSlice\Wizard\StudioPermissions::productionDsnMatches()) {
             $wizardMiddleware = config('laraslice.wizard.middleware', ['web', 'auth']);
+            // Phase 0 (R3 gap): the privileged-MFA guard rides on
+            // every Studio route — a privileged principal whose
+            // session never verified its second factor is parked
+            // back into the MFA flow instead of reaching Studio.
+            $wizardMiddleware[] = \LaraSlice\Slices\Auth\Middleware\EnsurePrivilegedMfaVerified::class;
+            $wizardMiddleware[] = \LaraSlice\Wizard\Middleware\ServerTiming::class;
             $studio = AuthorizeStudio::class;
             $guard = GuardStudioWrites::class;
 
@@ -360,6 +483,7 @@ class LaraSliceServiceProvider extends ServiceProvider
                     Route::get('/studio/blueprint/presets', [BlueprintStudioController::class, 'blueprintPresets'])->name('laraslice.studio.blueprint_presets');
                     Route::get('/studio/blueprint/js-yaml', [BlueprintStudioController::class, 'blueprintJsYaml'])->name('laraslice.studio.blueprint_js_yaml');
                     Route::get('/studio/blueprint/design-factory', [BlueprintStudioController::class, 'blueprintDesignFactory'])->name('laraslice.studio.blueprint_design_factory');
+                    Route::get('/studio/wizard-factory', [WizardController::class, 'wizardFactory'])->name('laraslice.studio.wizard_factory');
                     Route::get('/studio/blueprint/porting-modal', [BlueprintStudioController::class, 'blueprintPortingModal'])->name('laraslice.studio.blueprint_porting_modal');
                     Route::get('/studio/blueprint/library', [BlueprintStudioController::class, 'blueprintLibraryIndex'])->name('laraslice.studio.blueprint_library');
                     Route::get('/studio/blueprint/library/{slug}', [BlueprintStudioController::class, 'blueprintLibraryShow'])->name('laraslice.studio.blueprint_library_show');
@@ -373,6 +497,8 @@ class LaraSliceServiceProvider extends ServiceProvider
                     // the executable form (Explorer) over it.
                     Route::get('/studio/metadata/{slice}/schema', [MetadataController::class, 'schema'])->name('laraslice.studio.metadata_schema');
                     Route::get('/studio/explorer/{slice}', [ExplorerController::class, 'show'])->name('laraslice.studio.explorer');
+                    Route::get('/studio/operate/release-status', [BlueprintStudioController::class, 'operateReleaseStatus'])->name('laraslice.studio.operate_release_status');
+                    Route::get('/studio/operate/drift', [BlueprintStudioController::class, 'operateDriftCompare'])->name('laraslice.studio.operate_drift');
                     Route::middleware($guard)->group(function () {
                         // Proposal #4: the Explorer's write
                         // confirmation seat — propose (issue a
@@ -380,6 +506,9 @@ class LaraSliceServiceProvider extends ServiceProvider
                         // execute (verify, then dispatch).
                         Route::post('/studio/confirm/propose', [ConfirmationController::class, 'propose'])->name('laraslice.studio.confirm_propose');
                         Route::post('/studio/confirm/execute', [ConfirmationController::class, 'execute'])->name('laraslice.studio.confirm_execute');
+                        // Decision 13: out-of-band approval of agent
+                        // write proposals — human-only ability.
+                        Route::post('/studio/approvals/{id}/decide', [\LaraSlice\Core\Metadata\WriteApprovalController::class, 'decide'])->middleware(\LaraSlice\Wizard\Middleware\AuthorizeStudio::class.':studio.approve')->name('laraslice.studio.approval_decide');
                         Route::post('/studio/blueprint/draft', [BlueprintStudioController::class, 'blueprintDraftSave'])->name('laraslice.studio.blueprint_draft_save');
                         Route::post('/studio/blueprint/library', [BlueprintStudioController::class, 'blueprintLibraryStore'])->name('laraslice.studio.blueprint_library_store');
                         Route::delete('/studio/blueprint/library/{slug}', [BlueprintStudioController::class, 'blueprintLibraryDestroy'])->name('laraslice.studio.blueprint_library_destroy');
@@ -390,8 +519,12 @@ class LaraSliceServiceProvider extends ServiceProvider
                         Route::post('/studio/plan/preview', [BlueprintStudioController::class, 'planPreview'])->name('laraslice.studio.plan_preview');
                         Route::post('/studio/plan/impact', [BlueprintStudioController::class, 'planImpact'])->name('laraslice.studio.plan_impact');
                         Route::post('/studio/plan/save', [BlueprintStudioController::class, 'planSave'])->name('laraslice.studio.plan_save');
-                        Route::post('/studio/operate/backup', [BlueprintStudioController::class, 'operateBackup'])->name('laraslice.studio.operate_backup');
-                        Route::post('/studio/operate/manual', [BlueprintStudioController::class, 'operateManual'])->name('laraslice.studio.operate_manual');
+                        Route::post('/studio/plan/migrate', [BlueprintStudioController::class, 'planMigrate'])->name('laraslice.studio.plan_migrate');
+                        Route::post('/studio/operate/backup', [BlueprintStudioController::class, 'operateBackup'])->middleware(\LaraSlice\Wizard\Middleware\AuthorizeStudio::class.':studio.migrate')->name('laraslice.studio.operate_backup');
+                        Route::post('/studio/operate/manual', [BlueprintStudioController::class, 'operateManual'])->middleware(\LaraSlice\Wizard\Middleware\AuthorizeStudio::class.':studio.migrate')->name('laraslice.studio.operate_manual');
+                        Route::post('/studio/operate/backup-drill', [BlueprintStudioController::class, 'operateBackupDrill'])->middleware(\LaraSlice\Wizard\Middleware\AuthorizeStudio::class.':studio.migrate')->name('laraslice.studio.operate_backup_drill');
+                        Route::post('/studio/operate/backup-stream', [BlueprintStudioController::class, 'operateBackupStream'])->middleware(\LaraSlice\Wizard\Middleware\AuthorizeStudio::class.':studio.migrate')->name('laraslice.studio.operate_backup_stream');
+                        Route::post('/studio/plan/save-stream', [BlueprintStudioController::class, 'planSaveStream'])->middleware(\LaraSlice\Wizard\Middleware\AuthorizeStudio::class.':studio.create')->name('laraslice.studio.plan_save_stream');
                     });
                 });
             });
@@ -403,7 +536,12 @@ class LaraSliceServiceProvider extends ServiceProvider
                     Route::get('/blueprint', [BlueprintStudioController::class, 'show'])->name('laraslice.wizard.blueprint');
                     Route::get('/schema-studio', [WizardController::class, 'schemaStudio'])->name('laraslice.wizard.schema_studio');
                     Route::get('/slices', [WizardController::class, 'listSlices'])->name('laraslice.wizard.slices');
+                    Route::get('/slices/{slice}', [WizardController::class, 'showSlice'])->name('laraslice.wizard.slices.show');
+                    Route::get('/slice-impact', [WizardController::class, 'sliceImpact'])->name('laraslice.wizard.slice_impact');
                     Route::get('/declaration-history', [WizardController::class, 'declarationHistory'])->name('laraslice.wizard.declaration_history');
+                    Route::get('/declaration-history/diff', [WizardController::class, 'declarationHistoryDiff'])->name('laraslice.wizard.declaration_history_diff');
+                    Route::get('/declaration-history/revert-plan', [WizardController::class, 'declarationHistoryRevertPlan'])->name('laraslice.wizard.declaration_history_revert_plan');
+                    Route::post('/declaration-history/revert', [WizardController::class, 'declarationHistoryRevert'])->name('laraslice.wizard.declaration_history_revert');
                     Route::get('/audit-logs', [WizardController::class, 'getAuditLogs'])->name('laraslice.wizard.audit_logs');
                     Route::post('/copilot/chat', [WizardController::class, 'copilotChat'])->name('laraslice.wizard.copilot_chat');
                 });
@@ -422,6 +560,7 @@ class LaraSliceServiceProvider extends ServiceProvider
 
                 Route::middleware(["{$studio}:studio.access", "{$studio}:studio.create", $guard])->group(function () {
                     Route::post('/generate', [WizardController::class, 'generate'])->name('laraslice.wizard.generate');
+                    Route::get('/generate-progress', [WizardController::class, 'generateProgress'])->name('laraslice.wizard.generate_progress');
                     Route::post('/add-field', [WizardController::class, 'addField'])->name('laraslice.wizard.add_field');
                     Route::post('/add-fields-batch', [WizardController::class, 'addFieldsBatch'])->name('laraslice.wizard.add_fields_batch');
                     Route::post('/add-child-table', [WizardController::class, 'addChildTable'])->name('laraslice.wizard.add_child_table');
@@ -519,9 +658,13 @@ class LaraSliceServiceProvider extends ServiceProvider
             });
         });
 
-        // 7. Register Native Slice RBAC Gate Bridge
+        // 7. Register Native Slice RBAC Gate Bridge.
+        //    G3: the Gate consults the same Access policy pipeline
+        //    as everything else — the platform grant is evaluated
+        //    (with override precedence, step-up and auditing), not
+        //    special-cased here.
         Gate::before(function ($user, string $ability) {
-            if (Access::isSuperAdmin($user)) {
+            if (Access::allows($user, $ability)) {
                 return true;
             }
             if (method_exists($user, 'hasPermission')) {

@@ -209,8 +209,8 @@ trait AppliesFieldBehaviour
                     && \LaraSlice\Support\FieldCondition::evaluateGroups($stampGroups, $values)
                     && ! \LaraSlice\Support\FieldCondition::evaluateGroups($stampGroups, $existingValues)) {
                     $resolved = match ($stampWhen['value'] ?? null) {
-                        '@today' => date('Y-m-d'),
-                        '@now' => date('Y-m-d H:i:s'),
+                        '@today' => now()->toDateString(),
+                        '@now' => now()->toDateTimeString(),
                         default => $stampWhen['value'] ?? null,
                     };
                     if ($resolved !== null) {

@@ -57,6 +57,29 @@ final class SliceName
      * so generated table/route names read crm_notes.
      * Already-snake input passes through unchanged.
      */
+    /**
+     * THE single backend naming rule (Phase 0, Decision 3).
+     *
+     *   name → module → table
+     *
+     * The module (folder, namespace segment, manifest `name`) is
+     * the canonical form of the name exactly as the developer
+     * typed it; ONLY the table pluralises. Every surface —
+     * generator, planner, Studio endpoints, previews — derives
+     * from these two methods; no other plural rule may exist for
+     * module names. Slices generated before this rule keep their
+     * plural folders (grandfathered; resolvers try both forms).
+     */
+    public static function moduleName(string $name): string
+    {
+        return self::canonical($name);
+    }
+
+    public static function tableName(string $name): string
+    {
+        return Str::plural(self::snake(self::canonical($name)));
+    }
+
     public static function snake(string $name, string $delimiter = '_'): string
     {
         if (preg_match('/^([A-Z]{2,})(?=[A-Z][a-z]|$)/', $name, $m)) {

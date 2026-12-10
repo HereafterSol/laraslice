@@ -127,9 +127,24 @@ final class BlueprintApplier
         }
     }
 
-    public function apply(array $blueprint, array $plan, string $slicesPath, string $namespace, bool $allowOverwrite = false): string
+    public function apply(array $blueprint, array $plan, string $slicesPath, string $namespace, bool $allowOverwrite = false, ?string $typedConfirmation = null): string
     {
         $this->assertSupported($blueprint);
+
+        // Phase 1 item 1 (Decisions 8/13): a DESTRUCTIVE plan
+        // cannot apply on the strength of the reviewed plan
+        // alone — the applier must type the slice name exactly.
+        // The classification is read from the plan itself, so it
+        // is bound by the plan_hash check below.
+        $classification = (string) ($plan['classification']['class'] ?? ChangeClassifier::ADDITIVE);
+        if ($classification === ChangeClassifier::DESTRUCTIVE
+            && $typedConfirmation !== (string) ($blueprint['name'] ?? '')) {
+            throw new RuntimeException(
+                'This plan is classified DESTRUCTIVE ('.implode(' ', $plan['classification']['reasons'] ?? []).'). '
+                .'Applying it requires a typed confirmation: the slice name "'.($blueprint['name'] ?? '').'" typed exactly. No files were changed.'
+            );
+        }
+
         if ((($plan['conflict'] ?? true) && ! $allowOverwrite) || ! hash_equals((string) ($plan['plan_hash'] ?? ''), $this->hashPlan($plan))) {
             throw new RuntimeException('The reviewed plan is stale or its destination is no longer available. Generate and review a fresh plan.');
         }
@@ -147,6 +162,13 @@ final class BlueprintApplier
                     throw new RuntimeException("Database table [{$operation['table']}] already exists; apply stopped before writing files.");
                 }
             }
+        }
+
+        // Phase 1 item 1: snapshot the destination before an
+        // overwrite apply touches it, so the pre-apply state is
+        // recoverable (storage/app/laraslice/snapshots/).
+        if ($allowOverwrite && is_dir($target)) {
+            $this->snapshot($target, (string) ($blueprint['name'] ?? basename($target)));
         }
 
         $models = $blueprint['models'];
@@ -274,6 +296,19 @@ final class BlueprintApplier
             $this->normalizeManifest($sliceDirectory, $blueprint, $models);
             $this->lintPhpFiles($sliceDirectory);
 
+            // Overwrite publish: the pre-apply snapshot above
+            // holds the old state; remove the old target so the
+            // staged slice can take its place. (Before this fix
+            // an overwrite apply could never publish — $renamed
+            // stayed false whenever the target existed.)
+            if ((file_exists($target) || is_link($target)) && $allowOverwrite) {
+                if (is_link($target) || is_file($target)) {
+                    unlink($target);
+                } else {
+                    Directory::remove($target);
+                }
+            }
+
             $renamed = false;
             if (! file_exists($target) && ! is_link($target)) {
                 $parent = dirname($target);
@@ -302,6 +337,37 @@ final class BlueprintApplier
             throw $exception;
         } finally {
             Directory::remove($staging);
+        }
+    }
+
+    /** Copy a slice directory into the snapshots area. */
+    private function snapshot(string $target, string $name): void
+    {
+        try {
+            $base = storage_path('app/laraslice/snapshots');
+        } catch (\Throwable) {
+            // No application container (unit context): there is
+            // nowhere meaningful to snapshot to.
+            return;
+        }
+        $safe = preg_replace('/[^A-Za-z0-9_-]+/', '-', $name) ?: 'slice';
+        $dest = $base.'/'.$safe.'-'.date('Ymd-His');
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($target, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($iterator as $item) {
+            $rel = substr($item->getPathname(), strlen($target));
+            if ($item->isDir()) {
+                if (! is_dir($dest.$rel)) {
+                    mkdir($dest.$rel, 0755, true);
+                }
+            } else {
+                if (! is_dir(dirname($dest.$rel))) {
+                    mkdir(dirname($dest.$rel), 0755, true);
+                }
+                copy($item->getPathname(), $dest.$rel);
+            }
         }
     }
 

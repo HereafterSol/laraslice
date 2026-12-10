@@ -201,9 +201,24 @@ class SliceDataPortService
             }
         }
 
+        // Hash-floor totals across the run (B8 open finding / B11 counts).
+        $quarantinedTotal = 0;
+        $refusedTotals = [];
+        foreach ($results as $result) {
+            if (! is_array($result)) {
+                continue;
+            }
+            $quarantinedTotal += (int) ($result['quarantined_verifiers'] ?? 0);
+            foreach ((array) ($result['refused_verifiers'] ?? []) as $src => $count) {
+                $refusedTotals[$src] = ($refusedTotals[$src] ?? 0) + (int) $count;
+            }
+        }
+
         return [
             'results' => $results,
             'total_rows' => $totalRowsImported,
+            'quarantined_verifiers' => $quarantinedTotal,
+            'refused_verifiers' => $refusedTotals,
             'skipped_tables' => $skippedTables,
             // Tables that could not be imported because the TARGET table
             // does not exist yet (migrations not run) — surfaced loudly,
@@ -876,6 +891,33 @@ class SliceDataPortService
             $existingKeys = DB::table($targetTable)->pluck($keyColumn)->all();
             $existingLookup = array_flip(array_map('strtolower', array_map('strval', $existingKeys)));
 
+            // Hash-floor enforcement for imported credential verifiers
+            // (STANDARD §7.5 introduction paths; P-BROWNFIELD B7–B11).
+            // Only the users merge carries password verifiers. The
+            // accept-list and sunset are the source's declaration (D2),
+            // read from config with fail-closed code defaults: nothing
+            // is accept-listed unless declared, and no sunset applies
+            // unless declared.
+            $enforceHashFloor = $table === 'users' && in_array('password', $insertColumns, true);
+            $hashFloorSource = (string) config('laraslice.porting.hash_floor.source', 'default');
+            $hashFloorAccept = array_map('strtolower', (array) config(
+                "laraslice.porting.hash_floor.sources.{$hashFloorSource}.accept",
+                (array) config('laraslice.porting.hash_floor.accept', [])
+            ));
+            $hashFloorSunset = config(
+                "laraslice.porting.hash_floor.sources.{$hashFloorSource}.sunset",
+                config('laraslice.porting.hash_floor.sunset')
+            );
+            if (is_string($hashFloorSunset) && $hashFloorSunset !== '') {
+                $hashFloorSunset = date('Y-m-d H:i:s', strtotime($hashFloorSunset));
+            }
+            // Fail closed: without the quarantine table (migration not
+            // run) an accept-listed verifier cannot be quarantined, so
+            // it is refused instead of stored as-is.
+            $quarantineAvailable = $enforceHashFloor && Schema::hasTable('laraslice_quarantined_verifiers');
+            $quarantinedCount = 0;
+            $refusedBySource = [];
+
             $chunkSize = 250;
             $offset = 0;
             $imported = 0;
@@ -888,6 +930,7 @@ class SliceDataPortService
                 }
 
                 $toInsert = [];
+                $toQuarantine = [];
                 foreach ($rows as $row) {
                     foreach ($row as $k => $v) {
                         if ($v === '0000-00-00 00:00:00' || $v === '0000-00-00') {
@@ -901,13 +944,50 @@ class SliceDataPortService
                         continue;
                     }
                     unset($row['id']);
-                    $toInsert[] = array_intersect_key($row, array_flip($insertColumns));
+                    $row = array_intersect_key($row, array_flip($insertColumns));
+
+                    if ($enforceHashFloor && isset($row['password']) && is_string($row['password']) && $row['password'] !== '') {
+                        $judgement = \LaraSlice\Core\Security\HashFloor::judge($row['password']);
+                        if ($judgement['meets_floor']) {
+                            // B7: imports as an ordinary credential.
+                            $toInsert[] = $row;
+                        } elseif ($quarantineAvailable && in_array($judgement['algorithm'], $hashFloorAccept, true)) {
+                            // B8: quarantined, verify-only. The legacy
+                            // verifier never lands in users.password.
+                            $verifier = $row['password'];
+                            $row['password'] = \LaraSlice\Core\Security\HashFloor::UNUSABLE_PASSWORD;
+                            $toQuarantine[] = ['row' => $row, 'verifier' => $verifier, 'algorithm' => $judgement['algorithm']];
+                        } else {
+                            // B11: refused at import — the principal
+                            // imports without that credential; only the
+                            // COUNT per source is ever reported.
+                            $row['password'] = \LaraSlice\Core\Security\HashFloor::UNUSABLE_PASSWORD;
+                            $refusedBySource[$hashFloorSource] = ($refusedBySource[$hashFloorSource] ?? 0) + 1;
+                            $toInsert[] = $row;
+                        }
+                    } else {
+                        $toInsert[] = $row;
+                    }
                     $existingLookup[$key] = true;
                 }
 
                 if (! empty($toInsert)) {
                     DB::table($targetTable)->insert($toInsert);
                     $imported += count($toInsert);
+                }
+
+                foreach ($toQuarantine as $pending) {
+                    $newUserId = DB::table($targetTable)->insertGetId($pending['row']);
+                    $imported++;
+                    DB::table('laraslice_quarantined_verifiers')->insert([
+                        'user_id' => $newUserId,
+                        'verifier' => $pending['verifier'],
+                        'algorithm' => $pending['algorithm'],
+                        'source' => $hashFloorSource,
+                        'sunset_at' => $hashFloorSunset ?: null,
+                        'created_at' => date('Y-m-d H:i:s'),
+                    ]);
+                    $quarantinedCount++;
                 }
 
                 $offset += $chunkSize;
@@ -920,6 +1000,11 @@ class SliceDataPortService
                 'status' => 'merged',
                 'rows' => $imported,
                 'skipped_existing' => $skippedExisting,
+                // B8: quarantined verifiers are an open finding until
+                // none remain. B11: refused verifiers are reported as a
+                // COUNT per source — never secret material.
+                'quarantined_verifiers' => $quarantinedCount,
+                'refused_verifiers' => $refusedBySource,
                 'note' => "Merged by {$keyColumn}: {$imported} new rows inserted, {$skippedExisting} existing rows preserved.",
             ];
         } catch (Throwable $e) {

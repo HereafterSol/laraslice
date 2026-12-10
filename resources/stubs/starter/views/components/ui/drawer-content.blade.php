@@ -16,8 +16,8 @@
     $sideClasses = [
         'bottom' => 'inset-x-0 bottom-0 mt-24 max-h-[80vh] rounded-t-lg border-b-0',
         'top' => 'inset-x-0 top-0 mb-24 max-h-[80vh] rounded-b-lg border-t-0',
-        'right' => 'inset-y-0 right-0 w-3/4 border-l '.$sideMaxWidth,
-        'left' => 'inset-y-0 left-0 w-3/4 border-r '.$sideMaxWidth,
+        'right' => 'inset-y-0 end-0 w-3/4 border-s '.$sideMaxWidth,
+        'left' => 'inset-y-0 start-0 w-3/4 border-e '.$sideMaxWidth,
     ];
     $enterStart = [
         'bottom' => 'translate-y-full',
@@ -47,6 +47,7 @@
         <div
             x-show="open"
             x-trap.noscroll.inert="open"
+            x-blat-dialog-focus="open"
             @keydown.escape.window="open = false"
             :id="$id('blat-drawer')"
             x-blat-labelledby="{ label: '[data-slot=drawer-title]', description: '[data-slot=drawer-description]' }"
@@ -58,8 +59,8 @@
             x-bind:class="{
                 'inset-x-0 bottom-0 mt-24 max-h-[80vh] rounded-t-lg border-b-0': direction === 'bottom',
                 'inset-x-0 top-0 mb-24 max-h-[80vh] rounded-b-lg border-t-0': direction === 'top',
-                'inset-y-0 right-0 w-3/4 border-l {{ $sideMaxWidth }}': direction === 'right',
-                'inset-y-0 left-0 w-3/4 border-r {{ $sideMaxWidth }}': direction === 'left'
+                'inset-y-0 end-0 w-3/4 border-s {{ $sideMaxWidth }}': direction === 'right',
+                'inset-y-0 start-0 w-3/4 border-e {{ $sideMaxWidth }}': direction === 'left'
             }"
             x-transition:enter="transition ease-in-out duration-300"
             x-transition:enter-start="opacity-0"

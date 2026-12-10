@@ -5,6 +5,8 @@ namespace LaraSlice\Slices\Auth\Services;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use LaraSlice\Core\Audit\AuditLogger;
+use LaraSlice\Slices\Audit\AuditEvents;
 use LaraSlice\Slices\Users\Models\User;
 use LaraSlice\Slices\Users\Models\UserAttempt;
 use LaraSlice\Slices\Users\Models\UserSecurityLog;
@@ -36,31 +38,131 @@ class LoginAttemptService
         if (! $user) {
             Hash::check($password, self::$dummyHash ??= Hash::make('laraslice-timing-equaliser'));
             $this->record($request, null, $identifier, 'unknown_account');
+            $this->auditLogin(AuditEvents::LOGIN_FAILED, null, $identifier, 'unknown_account');
 
             throw ValidationException::withMessages([$field => self::GENERIC_ERROR]);
         }
 
         if ($user->locked_until && $user->locked_until->isFuture()) {
             $this->record($request, $user, $user->email, 'login_locked_attempt');
+            $this->auditLogin(AuditEvents::LOGIN_FAILED, $user, $user->email, 'login_locked_attempt');
 
             throw ValidationException::withMessages([$field => 'Too many failed sign-in attempts. Please try again later.']);
         }
 
-        if (! Hash::check($password, $user->password)) {
-            $this->registerFailure($user, $request);
+        // Hash::check throws when the stored verifier's format does not
+        // match the configured driver (e.g. an imported argon2id hash
+        // under a bcrypt config). That is a failed verification, not a
+        // server error — and it must stay indistinguishable.
+        try {
+            $passwordMatches = Hash::check($password, $user->password);
+        } catch (\Throwable) {
+            $passwordMatches = false;
+        }
 
-            throw ValidationException::withMessages([$field => self::GENERIC_ERROR]);
+        if (! $passwordMatches) {
+            // P-BROWNFIELD B9/B10: a principal whose credential is held
+            // in quarantine has no usable users.password. The quarantine
+            // path is the only way in, and it upgrades the credential
+            // at the current floor before login proceeds.
+            if (! $this->verifyQuarantined($user, $password, $request)) {
+                $this->registerFailure($user, $request);
+
+                throw ValidationException::withMessages([$field => self::GENERIC_ERROR]);
+            }
         }
 
         if ($user->status !== 'active') {
             $this->record($request, $user, $user->email, 'login_inactive_account');
+            $this->auditLogin(AuditEvents::LOGIN_FAILED, $user, $user->email, 'login_inactive_account');
 
-            throw ValidationException::withMessages([$field => 'Your account is currently inactive or suspended.']);
+            // A pending (registered, not yet email-verified) account
+            // gets the generic credential error (audit V7/B10):
+            // revealing that the account exists but is unverified
+            // would enumerate registered addresses. Other inactive
+            // states (e.g. suspended by an administrator) keep the
+            // explicit message.
+            throw ValidationException::withMessages([
+                $field => $user->status === 'pending'
+                    ? self::GENERIC_ERROR
+                    : 'Your account is currently inactive or suspended.',
+            ]);
         }
 
         $user->forceFill(['failed_attempts' => 0, 'locked_until' => null])->save();
 
+        $this->auditLogin(AuditEvents::LOGIN, $user, $user->email, null);
+
         return $user;
+    }
+
+    /**
+     * Central audit-trail entry for a credential verification
+     * (B7 security-event matrix: auth.login / auth.login_failed).
+     */
+    protected function auditLogin(string $action, ?User $user, string $identifier, ?string $reason): void
+    {
+        AuditLogger::record([
+            'slice' => 'auth',
+            'action' => $action,
+            'actor_id' => $user?->id,
+            'entity_type' => 'user',
+            'entity_id' => $user?->id,
+            'metadata' => array_filter([
+                'identifier' => $identifier,
+                'reason' => $reason,
+            ]),
+        ]);
+    }
+
+    /**
+     * P-BROWNFIELD B9/B10 quarantine path.
+     *
+     * Returns true only when the presented password verifies against a
+     * quarantined verifier AND the credential was re-derived at the
+     * current floor into users.password (the quarantine row is then
+     * deleted) — all before any session or token is issued by the
+     * caller. Past the source's sunset instant a quarantined verifier
+     * must not verify at all; failure here is indistinguishable from a
+     * wrong password. If re-derivation fails, verification fails and
+     * the quarantine row is left untouched.
+     */
+    protected function verifyQuarantined(User $user, string $password, Request $request): bool
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('laraslice_quarantined_verifiers')) {
+            return false;
+        }
+
+        $rows = \LaraSlice\Core\Security\QuarantinedVerifier::where('user_id', $user->id)->get();
+
+        foreach ($rows as $row) {
+            if ($row->sunsetPassed()) {
+                continue; // B10: dead — path back is account recovery only.
+            }
+
+            if (! \LaraSlice\Core\Security\HashFloor::verifyLegacy($password, $row->verifier, $row->algorithm)) {
+                continue;
+            }
+
+            // B9: re-derive at the current floor BEFORE proceeding.
+            $rehash = \LaraSlice\Core\Security\HashFloor::rehashAtFloor($password);
+            if ($rehash === null) {
+                return false;
+            }
+
+            // Written via the query builder: the User model's 'hashed'
+            // cast rejects pre-hashed values whose parameters differ
+            // from the app's configured hasher (Hash::verifyConfiguration),
+            // which would defeat an upgrade to a stricter floor.
+            \Illuminate\Support\Facades\DB::table('users')->where('id', $user->id)->update(['password' => $rehash]);
+            $user->refresh();
+            $row->delete();
+            $this->record($request, $user, $user->email, 'quarantined_verifier_upgraded', "Credential upgraded from quarantined {$row->algorithm} verifier (source: {$row->source}) at login.");
+
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -84,6 +186,7 @@ class LoginAttemptService
 
     protected function registerFailure(User $user, Request $request): void
     {
+        $this->auditLogin(AuditEvents::LOGIN_FAILED, $user, $user->email, 'invalid_password');
         $maxAttempts = max(1, (int) SecurityPolicyService::get('security.max_failed_attempts', 5));
         $lockoutMinutes = max(1, (int) SecurityPolicyService::get('security.lockout_minutes', 15));
 

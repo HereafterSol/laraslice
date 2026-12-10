@@ -32,6 +32,7 @@
                 x-show="open"
                 @keydown.escape.window="open = false"
                 x-trap.noscroll.inert="open"
+                x-blat-dialog-focus="open"
                 :id="$id('blat-command-dialog')"
                 x-blat-labelledby="{ label: 'h2', description: 'p' }"
                 role="dialog"
@@ -43,7 +44,7 @@
                 x-transition:leave="transition ease-in duration-150"
                 x-transition:leave-start="opacity-100 scale-100"
                 x-transition:leave-end="opacity-0 scale-95"
-                class="bg-popover text-popover-foreground fixed top-[50%] left-[50%] z-50 w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] overflow-hidden rounded-lg border p-0 shadow-lg sm:max-w-lg"
+                class="bg-popover text-popover-foreground fixed top-[50%] start-[50%] z-50 w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] overflow-hidden rounded-lg border p-0 shadow-lg sm:max-w-lg"
             >
                 <div class="sr-only">
                     <h2>{{ $title }}</h2>

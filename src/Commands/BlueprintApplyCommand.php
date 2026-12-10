@@ -19,6 +19,7 @@ final class BlueprintApplyCommand extends Command
     protected $signature = 'slice:blueprint:apply
                             {path : Path to a validated .json, .yaml, or .yml blueprint}
                             {--plan-hash= : SHA-256 plan hash shown by slice:blueprint:plan}
+                            {--confirm-destructive= : For a DESTRUCTIVE-classified plan, type the slice name exactly}
                             {--yes : Confirm writing the reviewed slice files}
                             {--migrate : Run database migrations after applying (default with --yes when interactive)}
                             {--seed : Seed demo records after migrate (implies --migrate)}';
@@ -60,7 +61,8 @@ final class BlueprintApplyCommand extends Command
                 }
             }
 
-            $target = $applier->apply($blueprint, $plan, $slicesPath, config('laraslice.slices_namespace', 'App\\Slices'));
+            $typed = $this->option('confirm-destructive');
+            $target = $applier->apply($blueprint, $plan, $slicesPath, config('laraslice.slices_namespace', 'App\\Slices'), false, is_string($typed) && $typed !== '' ? $typed : null);
             $this->components->info("Generated slice at [{$target}].");
             $this->comment('Files were written atomically.');
 

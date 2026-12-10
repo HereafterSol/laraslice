@@ -11,8 +11,8 @@
 
 @php
     $sideClasses = [
-        'right' => 'inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm',
-        'left' => 'inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm',
+        'right' => 'inset-y-0 end-0 h-full w-3/4 border-s sm:max-w-sm',
+        'left' => 'inset-y-0 start-0 h-full w-3/4 border-e sm:max-w-sm',
         'top' => 'inset-x-0 top-0 h-auto border-b',
         'bottom' => 'inset-x-0 bottom-0 h-auto border-t',
     ];
@@ -49,6 +49,7 @@
         <div
             x-show="open"
             x-trap.noscroll.inert="open"
+            x-blat-dialog-focus="open"
             @keydown.escape.window="open = false"
             :id="$id('blat-sheet')"
             x-blat-labelledby="{ label: '[data-slot=sheet-title]', description: '[data-slot=sheet-description]' }"
@@ -71,9 +72,10 @@
                 <button
                     type="button"
                     @click="open = false"
-                    class="ring-offset-background focus:ring-ring absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
+                    aria-label="{{ __('Close') }}"
+                    class="min-h-6 min-w-6 inline-flex items-center justify-center ring-offset-background focus:ring-ring absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
                 >
-                    <x-lucide-x class="size-4" aria-hidden="true" />
+                    <x-ui.icon name="icon:close" class="size-4" />
                     <span class="sr-only">{{ __('Close') }}</span>
                 </button>
             @endif

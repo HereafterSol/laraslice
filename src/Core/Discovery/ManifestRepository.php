@@ -246,6 +246,18 @@ final class ManifestRepository
     public static function writeBoth(string $jsonFile, array $manifest): void
     {
         self::writeYaml($jsonFile, $manifest);
+
+        // Phase 1 item 2: every sanctioned declaration write
+        // (SliceModifier operations, toggles, sync) funnels
+        // through here — refresh the provenance manifest so
+        // tool-driven changes are not later misreported as
+        // hand edits. No-op when the slice has no provenance
+        // yet (e.g. mid-generation staging).
+        try {
+            \LaraSlice\Generator\Provenance::refresh(dirname($jsonFile));
+        } catch (\Throwable) {
+            // Provenance upkeep must never break a write.
+        }
     }
 
     /**

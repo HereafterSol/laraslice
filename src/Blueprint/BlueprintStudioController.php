@@ -16,9 +16,13 @@ use LaraSlice\Core\Security\Access;
 use LaraSlice\Generator\SliceName;
 use LaraSlice\Porting\SlicePortService;
 use LaraSlice\Support\BlueprintLibrary;
+use LaraSlice\Support\EnvironmentDrift;
+use LaraSlice\Support\OperateProjector;
+use LaraSlice\Support\ReleaseStatusProvider;
 use LaraSlice\Support\SystemMind;
 use LaraSlice\Support\SystemOperate;
 use LaraSlice\Wizard\Middleware\AuthorizeStudio;
+use LaraSlice\Wizard\StudioActionLog;
 use LaraSlice\Wizard\WizardController;
 use RuntimeException;
 use Symfony\Component\Yaml\Yaml;
@@ -103,7 +107,23 @@ final class BlueprintStudioController extends Controller
             }
         }
 
-        // 2. Fallback to templates if no slice loaded
+        // 2. A named slice that does not resolve is a hard
+        // not-found (Phase 0, Decision 4): NEVER substitute another
+        // slice or a template under the requested name — under the
+        // old fallback the editor showed the service-desk template
+        // labelled as the requested slice, and Apply wrote the
+        // template's slice (F1a wrong-edit hazard). Templates are
+        // only for requests that name no slice at all.
+        if ($requestedSlice && empty($source)) {
+            $suggestions = $this->sliceNameSuggestions($requestedSlice, $slicesPath);
+
+            return response()->view('laraslice::partials.slice-not-found', [
+                'requestedSlice' => $requestedSlice,
+                'suggestions' => $suggestions,
+            ], 404);
+        }
+
+        // 3. Fallback to templates if no slice loaded
         if (empty($source)) {
             $source = $this->getTemplateContent($requestedTemplate);
         }
@@ -244,6 +264,7 @@ final class BlueprintStudioController extends Controller
             if ($planScope === 'domain' && count($slicesList) > 1) {
                 // Execute domain-wide plan for all slices in the suite
                 $slicePlans = [];
+                $sliceClassifications = [];
                 $allCompiledModels = [];
                 $allDatabaseOps = [];
                 $allFiles = [];
@@ -302,6 +323,8 @@ final class BlueprintStudioController extends Controller
                         $allCompiledModels[] = $m;
                     }
 
+                    $sliceClassifications[] = $sPlan['classification'] ?? null;
+
                     $slicePlans[] = [
                         'name' => $sliceName,
                         'handle' => $validBp['handle'] ?? Str::snake($sliceName),
@@ -340,12 +363,41 @@ final class BlueprintStudioController extends Controller
                     $allDatabaseOps
                 );
 
+                // Fix pass (Workstream C finding): a domain plan must
+                // carry a classification too — the editor submits in
+                // domain scope whenever the suite holds >1 slice, and
+                // without an aggregate the Decision 8 classification
+                // (and the destructive gate display) never renders.
+                // Aggregate: the most severe class wins; reasons and
+                // table impacts merge across slices.
+                $rank = ['additive' => 0, 'altering' => 1, 'destructive' => 2];
+                $aggClass = 'additive';
+                $aggReasons = [];
+                $aggTables = [];
+                foreach ($sliceClassifications as $c) {
+                    if (! is_array($c)) {
+                        continue;
+                    }
+                    if (($rank[$c['class'] ?? 'additive'] ?? 0) > $rank[$aggClass]) {
+                        $aggClass = $c['class'];
+                    }
+                    $aggReasons = array_merge($aggReasons, $c['reasons'] ?? []);
+                    $aggTables = array_merge($aggTables, $c['tables'] ?? []);
+                }
+                $domainClassification = [
+                    'class' => $aggClass,
+                    'reasons' => $aggReasons,
+                    'tables' => $aggTables,
+                ];
+
                 $domainPlanHash = hash('sha256', json_encode([
                     'domain' => $domainName,
                     'slices' => array_column($slicePlans, 'plan_hash'),
+                    'classification' => $domainClassification,
                 ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
                 $plan = [
+                    'classification' => $domainClassification,
                     'is_domain_plan' => true,
                     'domain_name' => $domainName,
                     'slices_count' => count($slicesList),
@@ -451,6 +503,7 @@ final class BlueprintStudioController extends Controller
             'format' => ['required', 'in:yaml,yml,json'],
             'plan_hash' => ['required', 'regex:/^[a-f0-9]{64}$/'],
             'confirm_apply' => ['accepted'],
+            'confirm_destructive' => ['nullable', 'string', 'max:120'],
             'auto_migrate' => ['nullable'],
             'overwrite_existing' => ['nullable'],
             'slices_json' => ['nullable', 'string'],
@@ -483,7 +536,7 @@ final class BlueprintStudioController extends Controller
                     $sliceParsed = $this->sanitizeBlueprint($sliceParsed);
                     $validBp = $validator->validate($sliceParsed);
                     $sPlan = $planner->plan($validBp, $slicesPath);
-                    $target = $applier->apply($validBp, $sPlan, $slicesPath, $namespace, $overwriteExisting);
+                    $target = $applier->apply($validBp, $sPlan, $slicesPath, $namespace, $overwriteExisting, $request->input('confirm_destructive'));
                     $generatedTargets[] = $target;
                     $generatedPlans[] = $sPlan;
                 }
@@ -493,7 +546,7 @@ final class BlueprintStudioController extends Controller
                 $migrated = false;
                 $migrationMessage = null;
                 $domainName = $slicesList[0]['domain'] ?? 'Domain';
-                $mayMigrate = Access::allows($request->user(), ['studio.migrate', 'studio.*']);
+                $mayMigrate = \LaraSlice\Wizard\StudioPermissions::allows($request->user(), 'studio.migrate');
                 if ($request->boolean('auto_migrate', false) && ! $mayMigrate) {
                     $migrationMessage = 'Migrations were not run: running migrations requires the studio.migrate permission.';
                 } elseif ($request->boolean('auto_migrate', false)) {
@@ -550,7 +603,14 @@ final class BlueprintStudioController extends Controller
             }
 
             $target = (new BlueprintApplier(static fn (string $table): bool => Schema::hasTable($table)))
-                ->apply($blueprint, $plan, $slicesPath, config('laraslice.slices_namespace', 'App\\Slices'), $overwriteExisting);
+                ->apply($blueprint, $plan, $slicesPath, config('laraslice.slices_namespace', 'App\\Slices'), $overwriteExisting, $request->input('confirm_destructive'));
+
+            // Phase 0 item 9: append-only action log.
+            \LaraSlice\Wizard\StudioActionLog::record(
+                'blueprint_apply', (string) ($blueprint['name'] ?? basename($target)), null,
+                \LaraSlice\Wizard\StudioActionLog::manifestHash($target),
+                $request->user() ? (int) $request->user()->getAuthIdentifier() : null
+            );
 
             // Refresh installed slices list so the newly created slice appears immediately in the UI dropdown
             $installedSlices = $this->getInstalledSlices($slicesPath);
@@ -558,7 +618,7 @@ final class BlueprintStudioController extends Controller
             // Auto-migration is opt-in and needs the separate studio.migrate permission
             $migrated = false;
             $migrationMessage = null;
-            $mayMigrate = Access::allows($request->user(), ['studio.migrate', 'studio.*']);
+            $mayMigrate = \LaraSlice\Wizard\StudioPermissions::allows($request->user(), 'studio.migrate');
             if ($request->boolean('auto_migrate', false) && ! $mayMigrate) {
                 $migrationMessage = 'Migrations were not run: running migrations requires the studio.migrate permission.';
             } elseif ($request->boolean('auto_migrate', false)) {
@@ -836,6 +896,28 @@ final class BlueprintStudioController extends Controller
      *
      * @return array<int, array{name: string, has_yaml: bool, path: string}>
      */
+    /**
+     * "Did you mean" candidates for a slice name that did not
+     * resolve: installed slice names within a small edit distance
+     * (or containing / contained by the request), best first, max 3.
+     *
+     * @return string[]
+     */
+    private function sliceNameSuggestions(string $requested, string $slicesPath): array
+    {
+        $names = array_column($this->getInstalledSlices($slicesPath), 'name');
+        $scored = [];
+        foreach ($names as $name) {
+            $distance = levenshtein(strtolower($requested), strtolower($name));
+            if ($distance <= 3 || str_contains(strtolower($name), strtolower($requested)) || str_contains(strtolower($requested), strtolower($name))) {
+                $scored[$name] = $distance;
+            }
+        }
+        asort($scored);
+
+        return array_slice(array_keys($scored), 0, 3);
+    }
+
     private function getInstalledSlices(string $slicesPath): array
     {
         // Recursive: real installs nest slices under suite/domain/
@@ -852,17 +934,62 @@ final class BlueprintStudioController extends Controller
                 }
                 $dir = $file->getPath();
                 $relative = trim(str_replace($base, '', dirname($dir)), DIRECTORY_SEPARATOR);
+                [$previewUrl, $previewCreateUrl] = $this->previewUrlsFor($dir);
                 $installedSlices[] = [
                     'name' => basename($dir),
                     'domain' => $relative !== '' ? $relative : null,
                     'has_yaml' => true,
                     'path' => $file->getPathname(),
+                    'preview_url' => $previewUrl,
+                    'preview_create_url' => $previewCreateUrl,
                 ];
             }
             usort($installedSlices, fn ($a, $b) => [$a['domain'] ?? '', $a['name']] <=> [$b['domain'] ?? '', $b['name']]);
         }
 
         return $installedSlices;
+    }
+
+    /**
+     * Live-preview URLs for one installed slice (Studio completion,
+     * 2026-12-09): the Design Preview renders the slice's ACTUAL
+     * generated UI, so the URL is taken from the slice's own
+     * Routes/web.php prefix and only returned when a matching GET
+     * route is really registered — never guessed. Child slices
+     * (prefix carries a {parentId} parameter) have no standalone
+     * index, so they get no preview.
+     *
+     * @return array{0: ?string, 1: ?string} [indexUrl, createUrl]
+     */
+    private function previewUrlsFor(string $sliceDir): array
+    {
+        $routesFile = $sliceDir.DIRECTORY_SEPARATOR.'Routes'.DIRECTORY_SEPARATOR.'web.php';
+        if (! is_file($routesFile)) {
+            return [null, null];
+        }
+        $contents = (string) file_get_contents($routesFile);
+        if (! preg_match("/Route::prefix\\('([^']+)'\\)/", $contents, $m)) {
+            return [null, null];
+        }
+        $prefix = trim($m[1], '/');
+        if ($prefix === '' || str_contains($prefix, '{')) {
+            return [null, null];
+        }
+
+        static $getUris = null;
+        if ($getUris === null) {
+            $getUris = [];
+            foreach (app('router')->getRoutes() as $route) {
+                if (in_array('GET', $route->methods(), true)) {
+                    $getUris[$route->uri()] = true;
+                }
+            }
+        }
+
+        $index = isset($getUris[$prefix]) ? url('/'.$prefix) : null;
+        $create = isset($getUris[$prefix.'/create']) ? url('/'.$prefix.'/create') : null;
+
+        return [$index, $create];
     }
 
     /**
@@ -1720,6 +1847,21 @@ final class BlueprintStudioController extends Controller
      */
     public function sanitizeBlueprint(array $blueprint): array
     {
+        // Dialect bridge (Phase 0, F6; extended for the demo
+        // Invoices finding): SliceGenerator persists a
+        // manifest-dialect slice.yaml whose top level carries
+        // generator-owned keys (`active`, `namespace`). The
+        // BlueprintValidator now accepts and shape-validates those
+        // (plus `access`, empty field `options`, directory
+        // `report`/`create_label`, section `handle`), so CLI
+        // validation and Design agree. The Studio still drops
+        // active/namespace from the blueprint it plans/applies:
+        // they are recomputed by the generator for the apply
+        // target, and a stale namespace must not ride along.
+        // `access` is NOT dropped — own_scope is declaration
+        // content an apply must preserve.
+        unset($blueprint['active'], $blueprint['namespace']);
+
         if (! isset($blueprint['models']) || ! is_array($blueprint['models'])) {
             return $blueprint;
         }
@@ -1990,9 +2132,64 @@ final class BlueprintStudioController extends Controller
     /** Operate mode actions: run a backup, generate the manual (R4). */
     public function operateBackup(Request $request): mixed
     {
-        $created = SystemOperate::runBackup();
+        if (app()->environment('production')) {
+            return response()->json(['success' => false, 'error' => 'Studio write actions are disabled in production.'], 403);
+        }
+        try {
+            $created = SystemOperate::runBackup();
+            StudioActionLog::record('operate.backup', 'system', null, null, $request->user()?->getAuthIdentifier());
+            return response()->json(['success' => true, 'created' => $created, 'backups' => SystemOperate::backups()]);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['success' => false, 'error' => 'Backup failed: '.$e->getMessage(), 'backups' => SystemOperate::backups()], 500);
+        }
+    }
 
-        return response()->json(['created' => $created, 'backups' => SystemOperate::backups()]);
+    public function operateBackupStream(Request $request): mixed
+    {
+        if (app()->environment('production')) {
+            return response()->json(['success' => false, 'error' => 'Studio write actions are disabled in production.'], 403);
+        }
+
+        return response()->stream(function () use ($request) {
+            echo "data: ".json_encode(['line' => 'Starting backup…'])."\n\n";
+            if (ob_get_level() > 0) {
+                ob_flush();
+            }
+            flush();
+            try {
+                $created = SystemOperate::runBackup();
+                StudioActionLog::record('operate.backup_stream', 'system', null, null, $request->user()?->getAuthIdentifier());
+                echo "data: ".json_encode(['line' => 'Backup completed: '.$created])."\n\n";
+            } catch (\Throwable $e) {
+                report($e);
+                echo "data: ".json_encode(['line' => 'Backup failed: '.$e->getMessage(), 'error' => true])."\n\n";
+            }
+            echo "data: ".json_encode(['done' => true])."\n\n";
+            if (ob_get_level() > 0) {
+                ob_flush();
+            }
+            flush();
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    public function operateBackupDrill(Request $request): mixed
+    {
+        if (app()->environment('production')) {
+            return response()->json(['success' => false, 'error' => 'Studio write actions are disabled in production.'], 403);
+        }
+        try {
+            $drill = SystemOperate::backupRestoreDrill();
+            StudioActionLog::record('operate.backup_drill', 'system', null, null, $request->user()?->getAuthIdentifier());
+            return response()->json(['success' => $drill['failed'] === [], 'drill' => $drill, 'backups' => SystemOperate::backups()]);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['success' => false, 'error' => 'Backup/restore drill failed: '.$e->getMessage()], 500);
+        }
     }
 
     public function operateManual(Request $request): mixed
@@ -2572,7 +2769,17 @@ PROMPT;
             'candidate' => null,
         ];
 
-        if ($request->has('journeys')) {
+        if ($request->has('structured') && is_array($request->input('structured'))) {
+            $candidate = SystemMind::applyStructured($mind, (array) $request->input('structured'));
+            $cand = $summarize($candidate);
+            $curNames = array_map(fn ($r) => $r['name'], $current['rows']);
+            $candNames = array_map(fn ($r) => $r['name'], $cand['rows']);
+            $payload['candidate'] = [
+                'journeys' => $cand['rows'],
+                'added' => array_values(array_diff($candNames, $curNames)),
+                'removed' => array_values(array_diff($curNames, $candNames)),
+            ];
+        } elseif ($request->has('journeys')) {
             $candidate = $mind;
             $candidate['journeys'] = SystemMind::applyForm($mind, ['journeys' => (string) $request->input('journeys', '')])['journeys'] ?? [];
             $cand = $summarize($candidate);
@@ -2588,11 +2795,21 @@ PROMPT;
         return response()->json($payload);
     }
 
+    /** Resolve incoming Plan payload from either structured records or legacy pipe strings. */
+    private function resolveUpdatedMind(Request $request, array $baseline): array
+    {
+        if ($request->has('structured') && is_array($request->input('structured'))) {
+            return SystemMind::applyStructured($baseline, (array) $request->input('structured'));
+        }
+
+        return SystemMind::applyForm($baseline, $request->only(['purpose', 'actors', 'roles', 'journeys', 'metrics', 'operations']));
+    }
+
     /** Plan mode: diff-before-save for the Mind (system.yaml). */
     public function planPreview(Request $request): mixed
     {
         $mind = SystemMind::load() ?? ['system' => ['name' => config('app.name')]];
-        $updated = SystemMind::applyForm($mind, $request->only(['purpose', 'actors', 'roles', 'journeys', 'metrics', 'operations']));
+        $updated = $this->resolveUpdatedMind($request, $mind);
         $before = SystemMind::path() !== null ? (string) file_get_contents(SystemMind::path()) : '';
 
         return response()->json(['diff' => SystemMind::diff($before, SystemMind::render($updated))]);
@@ -2600,15 +2817,167 @@ PROMPT;
 
     public function planSave(Request $request): mixed
     {
+        if (app()->environment('production')) {
+            return response()->json(['success' => false, 'error' => 'Studio write actions are disabled in production.'], 403);
+        }
         $mind = SystemMind::load() ?? ['system' => ['name' => config('app.name')]];
-        $updated = SystemMind::applyForm($mind, $request->only(['purpose', 'actors', 'roles', 'journeys', 'metrics', 'operations']));
+        $updated = $this->resolveUpdatedMind($request, $mind);
         $path = SystemMind::path() ?? SystemMind::defaultPath();
         if (! is_dir(dirname($path))) {
-            mkdir(dirname($path), 0775, true);
+            if (! @mkdir(dirname($path), 0775, true) && ! is_dir(dirname($path))) {
+                return response()->json(['success' => false, 'error' => 'Could not create the Mind directory.'], 500);
+            }
         }
-        file_put_contents($path, SystemMind::render($updated));
+        if (@file_put_contents($path, SystemMind::render($updated)) === false) {
+            return response()->json(['success' => false, 'error' => 'Could not write the Mind file.'], 500);
+        }
+        StudioActionLog::record('plan.save_mind', 'system.yaml', null, null, $request->user()?->getAuthIdentifier());
 
-        return response()->json(['saved' => true, 'path' => $path]);
+        return response()->json([
+            'saved' => true,
+            'path' => $path,
+            'structured' => SystemMind::toStructured($updated),
+            'form' => SystemMind::toForm($updated),
+        ]);
+    }
+
+    /** Migrate legacy pipe-delimited Mind records to ID-backed structured Plan records (Item 3). */
+    public function planMigrate(Request $request): mixed
+    {
+        if ($request->has('form') && is_array($request->input('form'))) {
+            $base = SystemMind::load() ?? ['system' => ['name' => config('app.name')]];
+            $applied = SystemMind::applyForm($base, (array) $request->input('form'));
+            $migrated = SystemMind::migrateLegacy($applied);
+            if ($request->boolean('persist', false)) {
+                $path = SystemMind::path() ?? SystemMind::defaultPath();
+                if (! is_dir(dirname($path))) {
+                    mkdir(dirname($path), 0775, true);
+                }
+                file_put_contents($path, SystemMind::render($migrated));
+            }
+
+            return response()->json([
+                'migrated' => true,
+                'structured' => SystemMind::toStructured($migrated),
+                'form' => SystemMind::toForm($migrated),
+                'yaml' => SystemMind::render($migrated),
+            ]);
+        }
+
+        $result = SystemMind::migrateFile();
+
+        return response()->json([
+            'migrated' => $result['migrated'],
+            'path' => $result['path'],
+            'counts' => [
+                'actors' => $result['actors'],
+                'roles' => $result['roles'],
+                'journeys' => $result['journeys'],
+                'metrics' => $result['metrics'],
+            ],
+            'structured' => SystemMind::toStructured($result['mind']),
+            'form' => SystemMind::toForm($result['mind']),
+            'yaml' => SystemMind::render($result['mind']),
+        ]);
+    }
+
+    /** Read-only PR approvals, CI checks & pipeline feed (D15: ZERO promote actions). */
+    public function operateReleaseStatus(): JsonResponse
+    {
+        return response()->json(ReleaseStatusProvider::collect());
+    }
+
+    /** Read-only Environment-to-Environment declaration drift comparison (Item 4). */
+    public function operateDriftCompare(Request $request): JsonResponse
+    {
+        $sourceLabel = trim((string) $request->query('source_label', 'current'));
+        $targetLabel = trim((string) $request->query('target_label', 'target'));
+        $targetPath = trim((string) $request->query('target_path', ''));
+        if ($targetPath === '') {
+            $targetPath = (string) config('laraslice.studio.compare_env_path', '');
+        }
+
+        $current = EnvironmentDrift::captureCurrent();
+        if ($targetPath === '' || str_contains($targetPath, '..')) {
+            return response()->json([
+                'read_only' => true,
+                'configured' => false,
+                'source_label' => $sourceLabel,
+                'target_label' => $targetLabel,
+                'current_slices' => count($current),
+                'report' => null,
+            ]);
+        }
+
+        $real = realpath($targetPath);
+        $allowedRoots = array_filter([
+            realpath(base_path()),
+            realpath(storage_path()),
+            app()->runningUnitTests() ? realpath(sys_get_temp_dir()) : null,
+            config('laraslice.studio.compare_env_dir') ? realpath((string) config('laraslice.studio.compare_env_dir')) : null,
+        ]);
+        $permitted = false;
+        if ($real !== false) {
+            foreach ($allowedRoots as $root) {
+                if (str_starts_with($real, $root.DIRECTORY_SEPARATOR) || $real === $root) {
+                    $permitted = true;
+                    break;
+                }
+            }
+        }
+
+        if (! $permitted) {
+            return response()->json([
+                'read_only' => true,
+                'configured' => false,
+                'error' => 'Target comparison path is outside permitted snapshot locations.',
+                'current_slices' => count($current),
+            ], 403);
+        }
+
+        $target = EnvironmentDrift::loadFromPath($real);
+
+        return response()->json([
+            'read_only' => true,
+            'configured' => true,
+            'source_label' => $sourceLabel,
+            'target_label' => $targetLabel,
+            'report' => EnvironmentDrift::compare($current, $target, $sourceLabel, $targetLabel),
+        ]);
+    }
+
+    public function planSaveStream(Request $request): mixed
+    {
+        if (app()->environment('production')) {
+            return response()->json(['success' => false, 'error' => 'Studio write actions are disabled in production.'], 403);
+        }
+
+        return response()->stream(function () use ($request) {
+            echo "data: ".json_encode(['line' => 'Preparing Mind update…'])."\n\n";
+            flush();
+            try {
+                $mind = SystemMind::load() ?? ['system' => ['name' => config('app.name')]];
+                $updated = SystemMind::applyForm($mind, $request->only(['purpose', 'actors', 'roles', 'journeys', 'metrics', 'operations']));
+                $path = SystemMind::path() ?? SystemMind::defaultPath();
+                if (! is_dir(dirname($path)) && ! @mkdir(dirname($path), 0775, true) && ! is_dir(dirname($path))) {
+                    throw new \RuntimeException('Could not create the Mind directory.');
+                }
+                if (@file_put_contents($path, SystemMind::render($updated)) === false) {
+                    throw new \RuntimeException('Could not write the Mind file.');
+                }
+                StudioActionLog::record('plan.save_mind_stream', 'system.yaml', null, null, $request->user()?->getAuthIdentifier());
+                echo "data: ".json_encode(['line' => 'Mind saved.'])."\n\n";
+            } catch (\Throwable $e) {
+                report($e);
+                echo "data: ".json_encode(['line' => 'Mind save failed: '.$e->getMessage(), 'error' => true])."\n\n";
+            }
+            echo "data: ".json_encode(['done' => true])."\n\n";
+            flush();
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+        ]);
     }
 
     public function panel(string $mode, Request $request): mixed
@@ -2628,11 +2997,18 @@ PROMPT;
                 'mind' => $mind,
                 'mindPath' => SystemMind::path(),
                 'form' => $mind !== null ? SystemMind::toForm($mind) : ['purpose' => '', 'actors' => '', 'roles' => '', 'journeys' => '', 'metrics' => '', 'operations' => ''],
+                'structured' => SystemMind::toStructured($mind ?? []),
+                'isLegacyFormat' => $mind !== null && empty($mind['plan_schema']),
             ]);
         }
 
         if ($mode === 'operate') {
             $mind = SystemMind::load();
+            $comparePath = (string) config('laraslice.studio.compare_env_path', '');
+            $currentSnap = EnvironmentDrift::captureCurrent();
+            $envDrift = ($comparePath !== '' && file_exists($comparePath))
+                ? ['configured' => true, 'report' => EnvironmentDrift::compare($currentSnap, EnvironmentDrift::loadFromPath($comparePath), 'current', 'target')]
+                : ['configured' => false, 'current_slices' => count($currentSnap), 'report' => null];
 
             return view('laraslice::partials.operate-panel', [
                 'health' => SystemOperate::health(),
@@ -2640,9 +3016,26 @@ PROMPT;
                 'backupPolicy' => $mind['operations']['backups'] ?? null,
                 'sync' => $mind['operations']['sync'] ?? null,
                 'audit' => SystemOperate::recentAudit(),
+                'audit_summary' => SystemOperate::auditSummary(),
                 'access' => SystemOperate::accessReview(),
                 'quality' => SystemOperate::quality(),
                 'git' => SystemOperate::git(),
+                'releaseStatus' => ReleaseStatusProvider::collect(),
+                'envDrift' => $envDrift,
+                'operateProjections' => OperateProjector::projectAll(),
+                'pendingApprovals' => app(\LaraSlice\Core\Ai\WriteApprovalStore::class)->pending(),
+            ]);
+        }
+
+        if ($mode === 'history') {
+            // Phase 1 item 3 (Decision 9): History is a real
+            // screen — every declaration change, its diff, and
+            // a revert path with a down-migration plan.
+            $history = new \LaraSlice\Support\DeclarationHistory;
+
+            return view('laraslice::partials.history-panel', [
+                'entries' => $history->entries(),
+                'canRevert' => \LaraSlice\Wizard\StudioPermissions::allows($request->user(), 'studio.apply'),
             ]);
         }
 
@@ -2662,6 +3055,9 @@ PROMPT;
         if ($mode === 'create' || $mode === 'manage') {
             return view('laraslice::partials.wizard-panel', [
                 'initialTab' => $mode === 'manage' ? 'studio' : 'wizard',
+                'panelMode' => $mode,
+                'innerOnly' => $request->boolean('inner'),
+                'deferFactory' => true,
             ]);
         }
 

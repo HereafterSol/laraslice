@@ -30,7 +30,7 @@
         <button
             type="button"
             @click="selected = []"
-            class="text-muted-foreground hover:text-foreground text-xs underline cursor-pointer ml-1"
+            class="text-muted-foreground hover:text-foreground text-xs underline cursor-pointer ms-1"
         >
             Clear
         </button>
@@ -58,7 +58,7 @@
         <span>Columns</span>
         <span x-show="hiddenCols.length" x-cloak class="size-4 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center" x-text="hiddenCols.length"></span>
     </button>
-    <div x-show="colMenuOpen" x-cloak class="absolute right-0 mt-1.5 w-52 rounded-xl border border-border bg-card shadow-lg p-1.5 z-30 max-h-72 overflow-y-auto">
+    <div x-show="colMenuOpen" x-cloak class="absolute end-0 mt-1.5 w-52 rounded-xl border border-border bg-card shadow-lg p-1.5 z-30 max-h-72 overflow-y-auto">
         <template x-for="c in cols" :key="c.key">
             <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted/60 cursor-pointer text-xs">
                 <input type="checkbox" class="rounded border-border" :checked="colVisible(c.key)" @change="toggleCol(c.key)" />

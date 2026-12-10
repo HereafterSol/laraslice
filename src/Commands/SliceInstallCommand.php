@@ -261,6 +261,38 @@ class SliceInstallCommand extends Command
                 }
             }
 
+            // Inject Sanctum's HasApiTokens trait into app/Models/User.php
+            // if missing — the ApiTokens slice issues tokens through
+            // $user->createToken(); without the trait, issuing fails with
+            // BadMethodCallException on real installs (framework tests use
+            // the package User model, which already carries it, so only
+            // the install path exposed this). Sanctum is a hard
+            // framework dependency, so the trait is always safe to add.
+            if (File::exists($userModelFile)) {
+                $userModelContent = File::get($userModelFile);
+                if (! str_contains($userModelContent, 'HasApiTokens')) {
+                    $classTraitPattern = '/(class\s+User\b[^{]*\{.*?^\s*use\s+)([^;]+);/ms';
+                    if (preg_match($classTraitPattern, $userModelContent)) {
+                        $userModelContent = preg_replace($classTraitPattern, '$1$2, HasApiTokens;', $userModelContent, 1);
+                    } else {
+                        $userModelContent = preg_replace(
+                            '/(class\s+User\b[^{]*\{)/',
+                            "$1\n    use HasApiTokens;\n",
+                            $userModelContent,
+                            1
+                        );
+                    }
+
+                    $userModelContent = preg_replace(
+                        '/(namespace\s+App\\\\Models;)/',
+                        "$1\n\nuse Laravel\\Sanctum\\HasApiTokens;",
+                        $userModelContent,
+                        1
+                    );
+                    File::put($userModelFile, $userModelContent);
+                }
+            }
+
             return true;
         });
 

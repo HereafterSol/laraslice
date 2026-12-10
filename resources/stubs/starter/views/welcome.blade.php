@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="h-full scroll-smooth" dir="ltr" lang="en">
+<html class="h-full scroll-smooth" dir="{{ in_array(app()->getLocale(), ['ar','ur','fa','he','ps','sd'], true) ? 'rtl' : 'ltr' }}" lang="{{ str_replace('_','-',app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,58 +7,13 @@
     <meta name="description" content="Generate enterprise-grade Vertical Slices via Visual Studio UI, Artisan CLI, or Autonomous AI Prompts. Pure BlatUI tokens, typed DTOs, domain RBAC, and zero-lock-in.">
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
     <!-- Optional host layout head partial if present -->
     @includeIf('layouts.partials.head')
 
-    <!-- Standalone Tailwind CSS CDN & BlatUI Theme Config -->
-    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        border: 'hsl(var(--border))',
-                        input: 'hsl(var(--input))',
-                        ring: 'hsl(var(--ring))',
-                        background: 'hsl(var(--background))',
-                        foreground: 'hsl(var(--foreground))',
-                        primary: {
-                            DEFAULT: 'hsl(var(--primary))',
-                            foreground: 'hsl(var(--primary-foreground))',
-                        },
-                        secondary: {
-                            DEFAULT: 'hsl(var(--secondary))',
-                            foreground: 'hsl(var(--secondary-foreground))',
-                        },
-                        destructive: {
-                            DEFAULT: 'hsl(var(--destructive))',
-                            foreground: 'hsl(var(--destructive-foreground))',
-                        },
-                        muted: {
-                            DEFAULT: 'hsl(var(--muted))',
-                            foreground: 'hsl(var(--muted-foreground))',
-                        },
-                        accent: {
-                            DEFAULT: 'hsl(var(--accent))',
-                            foreground: 'hsl(var(--accent-foreground))',
-                        },
-                        card: {
-                            DEFAULT: 'hsl(var(--card))',
-                            foreground: 'hsl(var(--card-foreground))',
-                        },
-                    }
-                }
-            }
-        };
-    </script>
-
-    <!-- Alpine.js CDN for interactive tabs & FAQs -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.4/dist/cdn.min.js" integrity="sha384-5/joNqFnRyVWzXp99bHot6RHG+EksGp+USSgZwPar7T9SD9PKKER37n/8bXBAZGd" crossorigin="anonymous"></script>
+    @if(file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
 
     <!-- Design Tokens (BlatUI standard: Light & Dark) -->
     <style>
@@ -146,7 +101,7 @@
       }">
 
     <!-- Ambient Glowing Background Gradient Mesh -->
-    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[650px] pointer-events-none opacity-40 blur-3xl -z-10 overflow-hidden">
+    <div class="absolute top-0 start-1/2 -translate-x-1/2 w-full max-w-7xl h-[650px] pointer-events-none opacity-40 blur-3xl -z-10 overflow-hidden">
         <div class="w-[850px] h-[450px] bg-gradient-to-tr from-primary/35 via-violet-500/20 to-transparent rounded-full mx-auto transform -translate-y-1/2"></div>
     </div>
 
@@ -239,7 +194,7 @@
         </div>
 
         <!-- Metric Badges -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto text-left">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto text-start">
             <div class="p-4 rounded-2xl bg-card border border-border">
                 <div class="text-2xl font-black text-primary mb-0.5">3 Ways</div>
                 <div class="text-xs text-muted-foreground font-medium">UI, CLI, or AI Prompts</div>
@@ -366,7 +321,7 @@
                     <span class="size-3 rounded-full bg-destructive/80"></span>
                     <span class="size-3 rounded-full bg-amber-500/80"></span>
                     <span class="size-3 rounded-full bg-emerald-500/80"></span>
-                    <span class="text-xs font-mono text-muted-foreground ml-2">laraslice-terminal</span>
+                    <span class="text-xs font-mono text-muted-foreground ms-2">laraslice-terminal</span>
                 </div>
                 <!-- Interactive Tabs -->
                 <div class="flex items-center gap-1.5 bg-muted/60 p-1 rounded-xl border border-border text-xs">
@@ -478,13 +433,13 @@
                 </div>
                 <div class="text-xs font-mono space-y-1 text-foreground leading-relaxed">
                     <div class="text-primary font-bold">app/Slices/Orders/</div>
-                    <div class="pl-4">├── slice.json <span class="text-muted-foreground">(Declarative Manifest)</span></div>
-                    <div class="pl-4">├── Contracts/ <span class="text-muted-foreground">(Typed DTOs - Form, Listing, Filter)</span></div>
-                    <div class="pl-4">├── Models/ <span class="text-muted-foreground">(Order.php & OrderItem.php)</span></div>
-                    <div class="pl-4">├── Services/ <span class="text-muted-foreground">(OrderSliceService.php lifecycle hooks)</span></div>
-                    <div class="pl-4">├── Http/ <span class="text-muted-foreground">(OrderWebController & OrderApiController)</span></div>
-                    <div class="pl-4">├── Resources/views/ <span class="text-muted-foreground">(Pure BlatUI Blade templates)</span></div>
-                    <div class="pl-4">└── Routes/ <span class="text-muted-foreground">(web.php & api.php self-registered)</span></div>
+                    <div class="ps-4">├── slice.json <span class="text-muted-foreground">(Declarative Manifest)</span></div>
+                    <div class="ps-4">├── Contracts/ <span class="text-muted-foreground">(Typed DTOs - Form, Listing, Filter)</span></div>
+                    <div class="ps-4">├── Models/ <span class="text-muted-foreground">(Order.php & OrderItem.php)</span></div>
+                    <div class="ps-4">├── Services/ <span class="text-muted-foreground">(OrderSliceService.php lifecycle hooks)</span></div>
+                    <div class="ps-4">├── Http/ <span class="text-muted-foreground">(OrderWebController & OrderApiController)</span></div>
+                    <div class="ps-4">├── Resources/views/ <span class="text-muted-foreground">(Pure BlatUI Blade templates)</span></div>
+                    <div class="ps-4">└── Routes/ <span class="text-muted-foreground">(web.php & api.php self-registered)</span></div>
                 </div>
                 <p class="text-xs text-emerald-600 dark:text-emerald-400 pt-2 border-t border-primary/20">
                     💎 Everything about the feature lives in one directory. Slices can be tested in total isolation, published as packages, or safely deleted in 1 click.
@@ -668,7 +623,7 @@
         <div class="space-y-4">
             <!-- FAQ 1 -->
             <div class="rounded-2xl border border-border bg-card overflow-hidden">
-                <button type="button" @click="faqOpen = (faqOpen === 1 ? null : 1)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
+                <button type="button" @click="faqOpen = (faqOpen === 1 ? null : 1)" class="w-full px-6 py-4 text-start flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
                     <span>1. When I customize a core slice (e.g. adding CNIC to Users), where does it live?</span>
                     <span class="font-mono text-base" x-text="faqOpen === 1 ? '−' : '+'">+</span>
                 </button>
@@ -679,7 +634,7 @@
 
             <!-- FAQ 2 -->
             <div class="rounded-2xl border border-border bg-card overflow-hidden">
-                <button type="button" @click="faqOpen = (faqOpen === 2 ? null : 2)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
+                <button type="button" @click="faqOpen = (faqOpen === 2 ? null : 2)" class="w-full px-6 py-4 text-start flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
                     <span>2. How does LaraSlice compare to October CMS plugin model?</span>
                     <span class="font-mono text-base" x-text="faqOpen === 2 ? '−' : '+'">+</span>
                 </button>
@@ -690,7 +645,7 @@
 
             <!-- FAQ 3 -->
             <div class="rounded-2xl border border-border bg-card overflow-hidden">
-                <button type="button" @click="faqOpen = (faqOpen === 3 ? null : 3)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
+                <button type="button" @click="faqOpen = (faqOpen === 3 ? null : 3)" class="w-full px-6 py-4 text-start flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
                     <span>3. Can slices be generated by AI agents (like Antigravity or Cursor)?</span>
                     <span class="font-mono text-base" x-text="faqOpen === 3 ? '−' : '+'">+</span>
                 </button>
@@ -701,7 +656,7 @@
 
             <!-- FAQ 4 -->
             <div class="rounded-2xl border border-border bg-card overflow-hidden">
-                <button type="button" @click="faqOpen = (faqOpen === 4 ? null : 4)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
+                <button type="button" @click="faqOpen = (faqOpen === 4 ? null : 4)" class="w-full px-6 py-4 text-start flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
                     <span>4. What happens if I want to remove LaraSlice from my project later?</span>
                     <span class="font-mono text-base" x-text="faqOpen === 4 ? '−' : '+'">+</span>
                 </button>
@@ -712,7 +667,7 @@
 
             <!-- FAQ 5 -->
             <div class="rounded-2xl border border-border bg-card overflow-hidden">
-                <button type="button" @click="faqOpen = (faqOpen === 5 ? null : 5)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
+                <button type="button" @click="faqOpen = (faqOpen === 5 ? null : 5)" class="w-full px-6 py-4 text-start flex items-center justify-between gap-4 font-bold text-sm text-foreground hover:text-primary transition cursor-pointer">
                     <span>5. How do I customize core slices in my project or contribute upstream?</span>
                     <span class="font-mono text-base" x-text="faqOpen === 5 ? '−' : '+'">+</span>
                 </button>

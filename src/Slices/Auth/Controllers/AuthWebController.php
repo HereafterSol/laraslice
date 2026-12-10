@@ -242,6 +242,7 @@ class AuthWebController extends Controller
         if ($verified) {
             Auth::login($user, $remember);
             $request->session()->regenerate();
+            $this->markMfaVerified();
             [$device, $token] = UserDevice::recordDevice($user, $request, true);
 
             UserSecurityLog::create([
@@ -407,6 +408,7 @@ class AuthWebController extends Controller
 
         Auth::login($user, (bool) session('mfa_remember', false));
         $request->session()->regenerate();
+        $this->markMfaVerified();
         [$device, $token] = UserDevice::recordDevice($user, $request, true);
 
         UserSecurityLog::create([
@@ -497,6 +499,7 @@ class AuthWebController extends Controller
 
             Auth::login($user, (bool) session('mfa_remember', false));
             $request->session()->regenerate();
+            $this->markMfaVerified();
 
             UserSecurityLog::log($user->id, 'passkey_enrolled', 'success', "Biometric passkey '{$passkey->label}' enrolled on initial sign-in. Device bound.");
 
@@ -569,6 +572,7 @@ class AuthWebController extends Controller
 
             Auth::login($user, (bool) session('mfa_remember', false));
             $request->session()->regenerate();
+            $this->markMfaVerified();
             [$device, $token] = UserDevice::recordDevice($user, $request, true);
 
             UserSecurityLog::create([
@@ -624,6 +628,19 @@ class AuthWebController extends Controller
     protected function forgetPendingMfa(): void
     {
         session()->forget(self::MFA_SESSION_KEYS);
+    }
+
+    /**
+     * Stamp the session as second-factor-verified (PA-R3). The
+     * EnsurePrivilegedMfaVerified guard keys on this marker: an
+     * authenticated privileged session without it — e.g. one silently
+     * recreated by the remember-me recaller, which never passes the
+     * MFA branch in login() — is parked back into the pending MFA
+     * flow instead of reaching the admin surface.
+     */
+    protected function markMfaVerified(): void
+    {
+        session(['mfa_verified_at' => now()->timestamp]);
     }
 
     protected function hasEnrolledFactor(User $user): bool

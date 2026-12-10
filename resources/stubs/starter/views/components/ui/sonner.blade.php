@@ -13,12 +13,12 @@
 
 @php
     $positions = [
-        'top-left' => 'top-0 left-0 sm:items-start',
-        'top-center' => 'top-0 left-1/2 -translate-x-1/2 sm:items-center',
-        'top-right' => 'top-0 right-0 sm:items-end',
-        'bottom-left' => 'bottom-0 left-0 sm:items-start',
-        'bottom-center' => 'bottom-0 left-1/2 -translate-x-1/2 sm:items-center',
-        'bottom-right' => 'bottom-0 right-0 sm:items-end',
+        'top-left' => 'top-0 start-0 sm:items-start',
+        'top-center' => 'top-0 start-1/2 -translate-x-1/2 sm:items-center',
+        'top-right' => 'top-0 end-0 sm:items-end',
+        'bottom-left' => 'bottom-0 start-0 sm:items-start',
+        'bottom-center' => 'bottom-0 start-1/2 -translate-x-1/2 sm:items-center',
+        'bottom-right' => 'bottom-0 end-0 sm:items-end',
     ];
     $isTop = str_starts_with($position, 'top');
     $posClass = $positions[$position] ?? $positions['bottom-right'];

@@ -149,6 +149,68 @@ gate verdict in REPLICA-STATUS — the legible number,
 never a verdict upgrade: a port can score 94 and still
 stand at its lowest gate.
 
+## Maturity gates — declaration-first ports on any stack (Tilawat v1→v2 test, Dec 2026)
+
+A port built from a written declaration alone (no shared
+implementation layer) was measured against its source and
+failed design parity while passing every functional gate.
+These gates are now mandatory for any declaration-first
+port, Laravel or not; a port that skips one reports that
+layer **unmeasured**, never passed.
+
+- **Census from source, never from memory.** Every census
+  item carries a source reference (file, surface, capture).
+  An unverified item is marked, never silently included or
+  excluded. A census written from conversation produces a
+  confident, wrong declaration.
+- **Four layers per slice — Mind · Body · Heart · Soul.**
+  Mind = spec, rules, vectors. Body = token tables
+  (verbatim values, light/dark pairs) + shared component
+  recipes (variants, contracted sizes, shells) + per-section
+  composition. Heart = intent (the source's own heart files
+  where they exist). Soul = invariants no port may change.
+  Conformance is scored per layer, separately.
+- **The Body travels as code, not prose.** Token tables and
+  the shared recipe layer are ported verbatim or consumed
+  from the stack's implementation package; a port whose
+  sections hand-write their own buttons/cards drifts in
+  every section at once. Where a stack has no implementation
+  package yet, building it is step zero of the port.
+- **Design is data.** Tokens + recipes + composition are
+  declared as data, never as one implementation's
+  screenshots. Same-stack ports may claim pixel parity;
+  cross-stack ports claim design conformance (same values,
+  recipes, composition, states — measured by computed-style
+  equivalents per platform). Gate V's inputs are the project's
+  `design.slice.yaml` (core §30) — one design gate, fed by the
+  contract, not two overlapping ones.
+- **Reference replica is opt-in.** When the source is a
+  single-file/register app, extract conformance fixtures
+  directly from the source first. Building a Reference Seat
+  replica before LaraSlice is justified only when UX or the
+  domain model is being redesigned — otherwise it is a double
+  rewrite. Legacy records never enter Tier 0; anonymize or use
+  synthetic seeds (core §30 PII boundary).
+- **Three scores, always separate:** Functional · Data ·
+  Design. "100%" is forbidden unless all three are measured
+  and passing on the declared scope; the lowest is the
+  headline.
+- **The declaration is machine-checked.** A linter
+  cross-checks declaration constants against the canonical
+  dataset manifest (counts, boundaries, totals) — a wrong
+  constant caught by hand once is a linter rule forever.
+  A performance budget (initial bytes, data weight, cold
+  launch) is a declaration vector that can fail the build.
+- **The declaration ships inside the port,** versioned —
+  "built per declaration X vY" must be auditable from the
+  artefact alone.
+- **Migration is a blob-by-blob checklist.** Every state
+  blob is named, carried, and read back; the gate is
+  derived-state equality with the source (position, counts,
+  streaks, banks), and any blob the target model cannot
+  hold is reported as un-migratable — never silently
+  dropped.
+
 ## Non-negotiables
 
 - **Zero hardcoding in the framework.** Anything the

@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.sliceframework.dev/profiles/c11-ai-consumer-v0.1.json",
+  "title": "SliceContract C11 / P-AI-CONSUMER Profile (v0.1 DRAFT)",
+  "description": "DRAFT v0.1 specification for AI/agent consumers over SliceContract surfaces (CLI, MCP, HTTP Metadata/Explorer, Copilot) including agent-surface.json, canonical error registry, plan/apply state machine, deterministic plan-hash canonicalisation, and CLI-seat provider configuration.",
+  "x-profile": {
+    "id": "C11",
+    "alias": "P-AI-CONSUMER",
+    "version": "0.1.0-draft",
+    "status": "draft",
+    "graduated": false
+  },
+  "type": "object",
+  "required": [
+    "surface",
+    "spec_version",
+    "status",
+    "runtime",
+    "operations",
+    "error_codes"
+  ],
+  "properties": {
+    "surface": {
+      "type": "string",
+      "enum": ["cli", "mcp", "http", "copilot"],
+      "description": "Control surface identifier emitting this agent-surface.json manifest."
+    },
+    "spec_version": {
+      "type": "string",
+      "const": "0.1.0-draft"
+    },
+    "status": {
+      "type": "string",
+      "const": "draft"
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "transport": { "type": "string" }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "description": "Declared logical capabilities mapped to concrete surface operations.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["supported"],
+        "properties": {
+          "supported": { "type": "boolean" },
+          "operation": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "description": "Normative context payload caps measured strictly in UTF-8 bytes.",
+      "properties": {
+        "unit": { "type": "string", "const": "utf8_bytes" },
+        "rung_8k_max_bytes": { "type": "integer", "minimum": 1 },
+        "index_max_bytes": { "type": "integer", "minimum": 1 },
+        "describe_max_bytes": { "type": "integer", "minimum": 1 },
+        "code_map_max_bytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/operation" }
+    },
+    "error_codes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/errorCode" }
+    },
+    "plan_apply_state_machine": {
+      "$ref": "#/$defs/planApplyStateMachine"
+    },
+    "plan_canonicalisation": {
+      "$ref": "#/$defs/planCanonicalisation"
+    },
+    "cli_seat_providers": {
+      "$ref": "#/$defs/cliSeatProviders"
+    }
+  },
+  "$defs": {
+    "operation": {
+      "type": "object",
+      "required": ["id", "capability", "kind", "confirmation", "idempotent"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "capability": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["read", "plan", "apply", "destructive"] },
+        "confirmation": { "type": "string", "enum": ["none", "proposal", "two_step_plan_hash"] },
+        "idempotent": { "type": "boolean" },
+        "permission": { "type": ["string", "null"] },
+        "entrypoint": { "type": "string" },
+        "input_schema": { "type": "object" },
+        "errors": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "errorCode": {
+      "type": "object",
+      "required": ["code", "http_status", "retryable", "category", "description"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^E_[A-Z0-9_]+$" },
+        "http_status": { "type": "integer", "minimum": 400, "maximum": 599 },
+        "retryable": { "type": "boolean" },
+        "category": { "type": "string", "enum": ["validation", "auth", "conflict", "state", "budget", "provider", "not_found"] },
+        "description": { "type": "string" }
+      }
+    },
+    "planApplyStateMachine": {
+      "type": "object",
+      "required": ["initial_state", "states", "transitions"],
+      "properties": {
+        "initial_state": { "type": "string", "const": "draft" },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["draft", "planned", "pending_confirmation", "confirmed", "applying", "applied", "failed", "expired", "rejected"]
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["from", "to", "trigger"],
+            "properties": {
+              "from": { "type": "string" },
+              "to": { "type": "string" },
+              "trigger": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "planCanonicalisation": {
+      "type": "object",
+      "properties": {
+        "hash_algorithm": { "type": "string", "const": "sha256" },
+        "digest_prefix": { "type": "string", "const": "sha256:" },
+        "encoding": { "type": "string", "const": "UTF-8" },
+        "rules": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "cliSeatProviders": {
+      "type": "object",
+      "properties": {
+        "seats": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["claude", "codex", "agy"] }
+        },
+        "http_fallback": { "type": "boolean" },
+        "unified_config_key": { "type": "string", "const": "laraslice.ai" }
+      }
+    }
+  }
+}

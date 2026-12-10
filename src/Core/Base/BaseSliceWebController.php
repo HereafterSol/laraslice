@@ -19,7 +19,9 @@ use LaraSlice\Core\Contracts\IListingDataService;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Metadata\MetadataIssues;
 use LaraSlice\Core\Base\Traits\AppliesFieldBehaviour;
+use LaraSlice\Core\Base\Traits\ResolvesViewScope;
 use LaraSlice\Core\Security\Traits\AuthorizesSliceActions;
+use LaraSlice\Support\CsvFormulaSanitizer;
 use LaraSlice\Support\DataTableRows;
 use LaraSlice\Support\DirectoryUi;
 use Symfony\Component\Yaml\Yaml;
@@ -30,6 +32,7 @@ abstract class BaseSliceWebController extends Controller
     use AuthorizesSliceActions {
         sliceAbilities as sliceAbilitiesByPermission;
     }
+    use ResolvesViewScope;
 
     abstract protected function getService(): IFormDataService&IListingDataService;
 
@@ -1525,7 +1528,10 @@ abstract class BaseSliceWebController extends Controller
 
         return response()->streamDownload(function () use ($headers) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, $headers);
+            // Headers are developer-declared, but route them
+            // through the same formula-injection neutralisation
+            // as every other spreadsheet write (audit B9).
+            fputcsv($out, CsvFormulaSanitizer::sanitizeRow($headers));
             fclose($out);
         }, 'import-template.csv', ['Content-Type' => 'text/csv']);
     }
@@ -1744,12 +1750,7 @@ abstract class BaseSliceWebController extends Controller
             // column clause stays a plain criterion, anything
             // richer rides the service's grouped-OR __own_any
             // criterion.
-            $scopeClauses = $this->viewScopeClauses();
-            if (count($scopeClauses) === 1 && isset($scopeClauses[0]['field'])) {
-                $criteria[$scopeClauses[0]['field']] = $scopeClauses[0]['value'];
-            } elseif ($scopeClauses !== []) {
-                $criteria['__own_any'] = $scopeClauses;
-            }
+            $criteria = $this->mergeViewScopeIntoCriteria($criteria);
             if ($criteria !== []) {
                 $filter->setCriteria($criteria);
             }
@@ -1842,6 +1843,14 @@ abstract class BaseSliceWebController extends Controller
         }
 
         $filename = Str::slug($sliceName).'-'.date('Y-m-d').'.xlsx';
+
+        // B7 security-event matrix: a successful export is on the trail.
+        \LaraSlice\Core\Audit\AuditLogger::record([
+            'slice' => $sliceName !== '' ? $sliceName : 'export',
+            'action' => \LaraSlice\Slices\Audit\AuditEvents::EXPORT_RUN,
+            'entity_type' => $sliceName,
+            'metadata' => ['rows' => count($rows), 'filename' => $filename],
+        ]);
 
         return response(\LaraSlice\Support\XlsxWriter::build(
             array_map(fn ($c) => (string) ($c['label'] ?? $c['key'] ?? ''), $columns),
@@ -3650,207 +3659,6 @@ abstract class BaseSliceWebController extends Controller
      *
      * @return array<string, mixed>
      */
-    /**
-     * The column that owns a record for own-scope access: the
-     * manifest's declared owner_field, else user_id when the
-     * slice has one. Null means the slice cannot be own-scoped.
-     */
-    protected function ownScopeOwnerField(): ?string
-    {
-        $manifest = $this->ownManifest();
-        if (! empty($manifest['owner_field'])) {
-            return (string) $manifest['owner_field'];
-        }
-
-        return isset($manifest['fields']['user_id']) ? 'user_id' : null;
-    }
-
-    /**
-     * The clauses that narrow this slice's records to the
-     * viewer's scope layer slice: owned → the own-scope
-     * clauses; added → records the viewer authored; both →
-     * the union; all/none → no narrowing.
-     *
-     * @return array<int, array{field?: string, relation?: string, key?: string, value: mixed}>
-     */
-    protected function viewScopeClauses(): array
-    {
-        return match ($this->sliceViewScope()) {
-            'owned' => $this->ownScopeClauses(),
-            'added' => $this->addedScopeClauses(),
-            'both' => $this->mergeScopeClauses($this->ownScopeClauses(), $this->addedScopeClauses()),
-            default => [],
-        };
-    }
-
-    /**
-     * Added-scope clauses: `added_by = viewer` when the
-     * slice's table carries authorship; on a table without
-     * it, the own-scope clauses are the closest faithful
-     * analogue; with neither, a never-match clause (an
-     * added-scope grant on an authorless, ownerless table
-     * sees nothing — the source's semantics).
-     *
-     * @return array<int, array{field?: string, relation?: string, key?: string, value: mixed}>
-     */
-    protected function addedScopeClauses(): array
-    {
-        $manifest = $this->ownManifest();
-        if (isset($manifest['fields']['added_by'])) {
-            return [['field' => 'added_by', 'value' => auth()->id()]];
-        }
-        $own = $this->ownScopeClauses();
-        if ($own !== []) {
-            return $own;
-        }
-
-        return [['field' => 'id', 'value' => -1]];
-    }
-
-    /**
-     * @param  array<int, array{field?: string, relation?: string, key?: string, value: mixed}>  $a
-     * @param  array<int, array{field?: string, relation?: string, key?: string, value: mixed}>  $b
-     * @return array<int, array{field?: string, relation?: string, key?: string, value: mixed}>
-     */
-    protected function mergeScopeClauses(array $a, array $b): array
-    {
-        $seen = [];
-        $merged = [];
-        foreach (array_merge($a, $b) as $clause) {
-            $key = json_encode($clause);
-            if ($key === false || isset($seen[$key])) {
-                continue;
-            }
-            $seen[$key] = true;
-            $merged[] = $clause;
-        }
-
-        return $merged;
-    }
-
-    /**
-     * The viewer's own-scope clauses for this slice (Body v2
-     * access): the manifest's declared `access.own_scope`
-     * list when present — each entry is {field: <column>} or
-     * {relation: <name>, key: <related column, default id>},
-     * resolved against the signed-in user — else the single
-     * owner-column clause ownScopeOwnerField() derives.
-     * A record is the viewer's when ANY clause matches: a
-     * project is its client's by client_id AND its members'
-     * by the members relation; an invoice is its client's
-     * via the project relation's client_id.
-     *
-     * @return array<int, array{field?: string, relation?: string, key?: string, value: mixed}>
-     */
-    protected function ownScopeClauses(): array
-    {
-        $manifest = $this->ownManifest();
-        $declared = $manifest['access']['own_scope'] ?? null;
-        if (is_array($declared) && $declared !== []) {
-            $clauses = [];
-            foreach ($declared as $clause) {
-                if (! is_array($clause)) {
-                    continue;
-                }
-                if (! empty($clause['field'])) {
-                    $clauses[] = ['field' => (string) $clause['field'], 'value' => auth()->id()];
-                } elseif (! empty($clause['relation'])) {
-                    $clauses[] = ['relation' => (string) $clause['relation'], 'key' => (string) ($clause['key'] ?? 'id'), 'value' => auth()->id()];
-                } elseif (! empty($clause['pivot'])) {
-                    // Membership pivots (project_members,
-                    // task_users…): the record is the viewer's
-                    // when a pivot row links it to them. Works
-                    // without an Eloquent relation on the model.
-                    $clauses[] = [
-                        'pivot' => (string) $clause['pivot'],
-                        'foreign_key' => (string) ($clause['foreign_key'] ?? ''),
-                        'user_key' => (string) ($clause['user_key'] ?? 'user_id'),
-                        'value' => auth()->id(),
-                    ];
-                }
-            }
-            if ($clauses !== []) {
-                return $clauses;
-            }
-        }
-        $ownerField = $this->ownScopeOwnerField();
-
-        return $ownerField !== null ? [['field' => $ownerField, 'value' => auth()->id()]] : [];
-    }
-
-    /**
-     * Whether a loaded record IS the viewer — the slice's
-     * owner/self field (manifest owner_field, else the
-     * user_id column) points at the signed-in user. Backs
-     * self-record access on detail routes (own hub/profile).
-     */
-    protected function recordIsViewerSelf(object $record): bool
-    {
-        $ownerField = $this->ownScopeOwnerField();
-        if ($ownerField === null || ! isset($record->{$ownerField})) {
-            return false;
-        }
-
-        return (int) $record->{$ownerField} === (int) auth()->id();
-    }
-
-    /**
-     * Whether a loaded record belongs to the viewer under
-     * the view-scope clauses (detail-route enforcement).
-     */
-    protected function recordMatchesOwnScope(object $record): bool
-    {
-        foreach ($this->viewScopeClauses() as $clause) {
-            if (isset($clause['field'])) {
-                if ((int) ($record->{$clause['field']} ?? 0) === (int) $clause['value']) {
-                    return true;
-                }
-            } elseif (isset($clause['relation']) && method_exists($record, $clause['relation'])) {
-                try {
-                    $relation = $record->{$clause['relation']}();
-                    $qualified = str_contains($clause['relation'], '.')
-                        ? $clause['key']
-                        : $relation->getRelated()->getTable().'.'.$clause['key'];
-                    if ($relation->where($qualified, $clause['value'])->exists()) {
-                        return true;
-                    }
-                } catch (\Throwable $e) {
-                    // An unevaluable clause is unsatisfied, never an error.
-                }
-            } elseif (isset($clause['pivot']) && ($clause['foreign_key'] ?? '') !== '') {
-                try {
-                    if (\Illuminate\Support\Facades\DB::table((string) $clause['pivot'])
-                        ->where((string) $clause['foreign_key'], $record->getKey())
-                        ->where((string) ($clause['user_key'] ?? 'user_id'), $clause['value'])
-                        ->exists()) {
-                        return true;
-                    }
-                } catch (\Throwable $e) {
-                    // An unevaluable clause is unsatisfied, never an error.
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Own-scope create: a view-own user creating a record
-     * creates it for THEMSELVES — the owner column is forced
-     * to the creator regardless of what the form submitted
-     * (an employee applying for leave applies for herself,
-     * even if the shared form carries a person picker).
-     */
-    protected function applyOwnScopeOnCreate(object $form): void
-    {
-        if (! in_array($this->sliceViewScope(), ['owned', 'both'], true)) {
-            return;
-        }
-        $ownerField = $this->ownScopeOwnerField();
-        if ($ownerField !== null && property_exists($form, $ownerField)) {
-            $form->{$ownerField} = auth()->id();
-        }
-    }
 
     /**
      * Companion-account creation (declared account_creation:):

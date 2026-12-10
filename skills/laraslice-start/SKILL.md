@@ -7,7 +7,8 @@ description: Start a NEW LaraSlice project — greenfield, from zero, from an id
 
 **Load first:** the `laraslice` core skill (the trilogy,
 the fields story, the concepts map). This skill is the
-greenfield door only: dossier → Mind → first slice → grow.
+greenfield door only: discovery → dossier → declarations →
+reference demo → first slice → grow (§29).
 
 ## Words we use (plain — read this first)
 
@@ -196,3 +197,50 @@ and the running system disagree, the declaration wins and the
 slot is updated. On a port, the porter drafts slots 1, 3 and 5
 automatically (`slice:plan:draft`, `slice:flow`); the owner
 completes the rest in Plan mode.
+
+## 29. Before the first slice — discovery, declarations, reference demo
+
+Two waivable doors sit before scaffolding. Waiving is recorded
+(reason + alternative evidence), never silent.
+
+**Discovery / R&D (before the dossier).** For a commercial or
+regulated product, research the market, regulation, competitors
+and pricing first — evidence-graded: every claim carries source,
+date, jurisdiction and confidence; unknowns land in
+`open_decisions[]`, never invented. Verdict is a human gate:
+GO / NO-GO / pilot / defer-pending-evidence. Research is a
+decision aid, never legal advice or a compliance determination.
+Skip for contracted internal tools, client-supplied specs, or
+incremental slices — record why.
+
+**Declarations.** Mind + slice YAMLs + `design.slice.yaml`
+(the design contract: Soul tokens + Body components/layout as
+semantic size classes — compact/medium/expanded/wide — with
+a11y, RTL and print rules; core skill §30). Declarations are
+written before either seat is built.
+
+**Reference Seat demo (optional door, default-on when UX or
+rules are ambiguous).** A single-file HTML/Tailwind/Alpine demo
+(`singlefile-alpine` runtime) with real flows on SYNTHETIC data
+only, rules in a DOM-free pure JS engine module — never buried
+in templates. Zero external requests; visible "SYNTHETIC DEMO —
+NO REAL PII" watermark + build metadata. Skip for API/auth/
+minor-slice work where a demo would mislead; record the reason.
+Its approval is a scoped **UX + rule-flow review** with a
+simulation disclosure: it never validates auth, tenant
+isolation, concurrency, integrations or deployment security.
+
+**Sign-off lock.** Edits agreed during demo review flow BACK
+into declarations + fixtures before freeze. Freeze = a locked
+declaration/fixture snapshot (hash recorded). After freeze, no
+demo-only patches: a change reopens declarations, updates both
+seats, and re-runs conformance (§30). Then scaffold LaraSlice
+from the same declarations.
+
+**Census rule.** Before building, census the source of truth end
+to end (client file, official template, competitor): every
+screen, button, form and rule becomes a checklist item that is
+implemented or deferred with a named reason + owner decision.
+A delivery omitting census items without naming them is a
+defect; a scoped subset must be named a subset, missing list
+attached.

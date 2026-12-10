@@ -187,7 +187,7 @@ if (!window.LaraSliceDrawer) {
                     @click="openDrawer()"
                     title="New {{ $cleanTitle }}"
                     aria-label="New {{ $cleanTitle }}"
-                    class="inline-flex shrink-0 items-center justify-center size-5 rounded-md text-primary hover:bg-primary/10 transition-colors cursor-pointer group">
+                    class="inline-flex shrink-0 items-center justify-center size-6 rounded-md text-primary hover:bg-primary/10 transition-colors cursor-pointer group">
                 <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
                 </svg>
@@ -225,7 +225,7 @@ if (!window.LaraSliceDrawer) {
                  @click="closeDrawer()"
                  class="fixed inset-0 bg-neutral-950/60 backdrop-blur-xs transition-opacity"></div>
 
-            <div class="fixed inset-y-0 right-0 max-w-full flex pl-10">
+            <div class="fixed inset-y-0 end-0 max-w-full flex ps-10">
                 <div x-show="drawerOpen"
                      x-transition:enter="transform transition ease-in-out duration-300"
                      x-transition:enter-start="translate-x-full"
@@ -233,7 +233,7 @@ if (!window.LaraSliceDrawer) {
                      x-transition:leave="transform transition ease-in-out duration-300"
                      x-transition:leave-start="translate-x-0"
                      x-transition:leave-end="translate-x-full"
-                     class="w-screen max-w-md bg-card border-l border-border shadow-2xl flex flex-col justify-between"
+                     class="w-screen max-w-md bg-card border-s border-border shadow-2xl flex flex-col justify-between"
                      style="display: none;">
                     
                     <!-- Drawer Header -->
@@ -247,7 +247,7 @@ if (!window.LaraSliceDrawer) {
                         </div>
                         <button type="button"
                                 @click="closeDrawer()"
-                                class="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition cursor-pointer">
+                                class="min-h-6 min-w-6 p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition cursor-pointer" aria-label="Close">
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                             </svg>

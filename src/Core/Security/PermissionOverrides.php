@@ -12,8 +12,10 @@ use Illuminate\Support\Facades\Schema;
  * layer, declared in the trilogy doc ("individual people may
  * hold overrides on top of their club") and enforced here:
  * effective access = role grants ∪ override grants − override
- * revokes. Overrides never bind super personas (Access
- * short-circuits them before consulting this layer).
+ * revokes. Since the G3 regularisation (9 Dec 2026) overrides
+ * bind super personas too: Access evaluates this layer BEFORE
+ * the platform grant, so a revoke wins over it (deny precedence,
+ * Roles R3/R6).
  *
  * Slugs may be exact (leaf.create) or prefix wildcards
  * (leaf.*). Reads are memoized per request; writes clear the
