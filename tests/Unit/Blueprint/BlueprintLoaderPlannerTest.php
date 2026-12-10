@@ -72,15 +72,15 @@ class BlueprintLoaderPlannerTest extends TestCase
     public function test_it_reports_existing_output_as_a_conflict_without_touching_it(): void
     {
         $slicesPath = $this->temporaryDirectory.'/Slices';
-        mkdir($slicesPath.'/ServiceDesks', 0755, true);
-        file_put_contents($slicesPath.'/ServiceDesks/keep.txt', 'preserve');
+        mkdir($slicesPath.'/ServiceDesk', 0755, true);
+        file_put_contents($slicesPath.'/ServiceDesk/keep.txt', 'preserve');
 
         $source = dirname(__DIR__, 3).'/blueprints/examples/service-desk.slice.yaml';
         $blueprint = (new BlueprintValidator)->validate((new BlueprintLoader)->load($source));
         $plan = (new BlueprintPlanner)->plan($blueprint, $slicesPath);
 
         $this->assertTrue($plan['conflict']);
-        $this->assertSame('preserve', file_get_contents($slicesPath.'/ServiceDesks/keep.txt'));
+        $this->assertSame('preserve', file_get_contents($slicesPath.'/ServiceDesk/keep.txt'));
     }
 
     public function test_it_loads_json_blueprints_as_well_as_yaml(): void
