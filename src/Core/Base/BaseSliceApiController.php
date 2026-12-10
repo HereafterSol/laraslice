@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LaraSlice\Core\Base\Traits\AppliesFieldBehaviour;
+use LaraSlice\Core\Base\Traits\ResolvesViewScope;
 use LaraSlice\Core\Contracts\IFormDataService;
 use LaraSlice\Core\Contracts\IListingDataService;
 use LaraSlice\Core\Metadata\MetadataIssues;
@@ -18,6 +19,7 @@ abstract class BaseSliceApiController extends Controller
 {
     use AppliesFieldBehaviour;
     use AuthorizesSliceActions;
+    use ResolvesViewScope;
 
     abstract protected function getService(): IFormDataService&IListingDataService;
 
@@ -32,6 +34,22 @@ abstract class BaseSliceApiController extends Controller
         $filterClass = $this->getFilterClass();
         $filter = new $filterClass($request->all());
 
+        // Scope layer parity with the web surface (audit
+        // B8): a scoped view grant narrows the list to the
+        // viewer's slice of the records, merged into the
+        // filter criteria exactly as BaseSliceWebController's
+        // directory criteria path does — a single column
+        // clause stays a plain criterion, anything richer
+        // rides the service's grouped-OR __own_any criterion.
+        // Before this, the raw request filter reached the
+        // service and a view-own user saw every record.
+        if (method_exists($filter, 'getCriteria') && method_exists($filter, 'setCriteria')) {
+            $criteria = $this->mergeViewScopeIntoCriteria($filter->getCriteria());
+            if ($criteria !== []) {
+                $filter->setCriteria($criteria);
+            }
+        }
+
         $list = $this->getService()->getList($filter);
 
         return response()->json($list->toArray());
@@ -41,9 +59,23 @@ abstract class BaseSliceApiController extends Controller
     {
         $this->authorizeSlice('view');
 
-        $item = $this->getService()->getItemById($id);
+        $service = $this->getService();
+        $item = $service->getItemById($id);
 
         if (! $item) {
+            return response()->json(['error' => 'Record not found'], 404);
+        }
+
+        // Scope layer parity with the web surface (audit
+        // B8): a record outside the viewer's scope is not
+        // viewable — answered 404, indistinguishable from a
+        // non-existent record, exactly as the web detail
+        // routes abort(404). The scope is judged against the
+        // Eloquent model when the service can supply one
+        // (relation/pivot clauses need it), else the loaded
+        // business object.
+        $record = method_exists($service, 'findModel') ? $service->findModel($id) ?? $item : $item;
+        if ($this->recordOutsideViewScope($record)) {
             return response()->json(['error' => 'Record not found'], 404);
         }
 

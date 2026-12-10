@@ -124,6 +124,26 @@ class AiEngine
                 'models' => ['deepseek-r1:8b', 'llama3.3:latest', 'qwen2.5-coder:latest'],
                 'description' => 'Self-hosted local AI inference with zero external network calls.',
             ],
+            // CLI seats (adopt item 2): the developer's already-paid local CLI
+            // agent subscriptions act as providers — no API key to store. The
+            // seat binary runs non-interactively in a read-only sandbox; see
+            // config laraslice.ai.cli_seats.
+            [
+                'id' => 'codex',
+                'name' => 'Codex CLI (subscription seat)',
+                'is_free' => true,
+                'model' => 'subscription-default',
+                'models' => ['subscription-default'],
+                'description' => 'Local Muse signed in with your ChatGPT subscription. No API key; runs read-only.',
+            ],
+            [
+                'id' => 'agy',
+                'name' => 'Antigravity CLI (subscription seat)',
+                'is_free' => true,
+                'model' => 'subscription-default',
+                'models' => ['subscription-default'],
+                'description' => 'Local Antigravity CLI (agy) signed in with your Google subscription. No API key; plan mode.',
+            ],
         ];
     }
 
@@ -141,7 +161,9 @@ class AiEngine
         return [
             'provider' => $provider,
             'name' => $definition['name'] ?? ucfirst($provider),
-            'connected' => $provider === 'ollama' || $this->providerKey($provider) !== null,
+            'connected' => $provider === 'ollama'
+                || $this->isCliSeat($provider) && $this->cliSeatCommand($provider) !== null
+                || $this->providerKey($provider) !== null,
         ];
     }
 
@@ -370,6 +392,57 @@ class AiEngine
     /**
      * Complete Chat API call with live context injection and multi-provider support.
      */
+    /**
+     * Whether the given provider can actually answer right now
+     * (CLI seat binary resolves, API key present, or local Ollama).
+     * Built-in handlers use this to decide whether a question they
+     * can only answer PARTIALLY should defer to the provider
+     * instead of intercepting it (copilot flow test, 10 Dec 2026:
+     * built-ins answered the count/fact part of multi-part
+     * questions and silently dropped the rest).
+     */
+    public function providerConnected(string $provider): bool
+    {
+        return $provider === 'ollama'
+            || ($this->isCliSeat($provider) && $this->cliSeatCommand($provider) !== null)
+            || $this->providerKey($provider) !== null;
+    }
+
+    /**
+     * Advice/design intent: the asker wants a recommendation or a
+     * design, not a fact. Built-in fact handlers must not
+     * intercept these when a provider is connected.
+     */
+    protected function hasAdviceIntent(string $msg): bool
+    {
+        return (bool) preg_match('/\b(suggest|recommend|advice|advise|design|should|why|best way|how would you|what would you)\b/', $msg);
+    }
+
+    /**
+     * Page/screen explanation intent ("what am I looking at",
+     * "what can I do/manage here") — a count handler cannot
+     * answer this part.
+     */
+    protected function hasPageExplanationIntent(string $msg): bool
+    {
+        // Bare "on this page/screen" is NOT explanation intent:
+        // "How many notes are there on this page?" is a pure
+        // count and must stay an instant built-in answer
+        // (live-flow catch, agy rerun — it deferred to a
+        // ~86s provider call). Explanation requires an actual
+        // explain/describe/what-can-I-do ask.
+        return (bool) preg_match('/\b(what am i looking at|what can i (do|manage)|explain (this|the page|the screen)|describe this (page|screen)|what is this (page|screen))\b/', $msg);
+    }
+
+    /**
+     * Operations-specific intent (backups, jobs, audit integrity)
+     * — the generic health/counts handler cannot answer these.
+     */
+    protected function hasOpsSpecificIntent(string $msg): bool
+    {
+        return (bool) preg_match('/\b(backup|backups|job|jobs|queue|queues|audit (integrity|trail|verify|verification|chain)|where do i check)\b/', $msg);
+    }
+
     public function chat(string $message, array $pageContext = [], ?string $provider = null, array $history = []): array
     {
         $message = trim($message);
@@ -389,6 +462,7 @@ class AiEngine
             return [
                 'success' => true,
                 'provider' => $activeProvider,
+                'source' => 'built-in',
                 'reply' => $portResponse,
                 'context' => [
                     'page' => $pageContext['path'] ?? '/',
@@ -397,19 +471,24 @@ class AiEngine
             ];
         }
 
-        // Check for specific queries that require exact live database query execution
-        $directResponse = $this->handleDirectDatabaseQueries($message, $systemContext, $pageContext);
+        // Check for specific queries that require exact live database query execution.
+        // When a real provider is connected, built-in handlers only
+        // intercept questions they can answer COMPLETELY; anything
+        // partial defers to the provider below.
+        $directResponse = $this->handleDirectDatabaseQueries($message, $systemContext, $pageContext, $this->providerConnected($activeProvider));
         if ($directResponse !== null) {
             if (is_array($directResponse)) {
                 return array_merge([
                     'success' => true,
                     'provider' => $activeProvider,
+                    'source' => 'built-in',
                 ], $directResponse);
             }
 
             return [
                 'success' => true,
                 'provider' => $activeProvider,
+                'source' => 'built-in',
                 'reply' => $directResponse,
                 'context' => [
                     'page' => $pageContext['path'] ?? '/',
@@ -424,7 +503,10 @@ class AiEngine
             return [
                 'success' => true,
                 'provider' => $activeProvider,
-                'model' => ($activeProvider === 'opencode' ? $this->getSetting('ai.opencode_model', self::DEFAULT_MODELS['opencode']) : null),
+                'source' => 'provider',
+                'model' => $activeProvider === 'opencode'
+                    ? $this->getSetting('ai.opencode_model', self::DEFAULT_MODELS['opencode'])
+                    : ($this->isCliSeat($activeProvider) ? 'subscription-default' : null),
                 'reply' => $remoteReply,
             ];
         }
@@ -435,6 +517,7 @@ class AiEngine
         return [
             'success' => true,
             'provider' => 'opencode-free',
+            'source' => 'built-in',
             'reply' => $cognitiveReply,
         ];
     }
@@ -916,7 +999,7 @@ class AiEngine
      * Registry facts are not table rows: no table permission gate
      * applies, and no refusal path may fire for them.
      */
-    protected function sliceFactSheetAnswer(string $msg, SliceManager $manager): ?string
+    protected function sliceFactSheetAnswer(string $msg, SliceManager $manager, bool $providerConnected = false, string $raw = ''): ?string
     {
         $aboutSlice = str_contains($msg, 'slice')
             || preg_match('/\b(tell me about|describe|details (?:on|about)|information (?:on|about))\b/', $msg);
@@ -929,6 +1012,43 @@ class AiEngine
 
         $manifest = $this->resolveNamedSlice($msg, $manager);
         if (! $manifest) {
+            // A specifically named slice that does not exist gets a
+            // plain not-found answer here — never a deflection to
+            // the inventory, and never invented fields. Only a
+            // proper-name candidate counts ("the QuantumLedger
+            // slice"); verb phrases ("create a slice") defer.
+            if (preg_match('/\b(?:the|a|an)\s+([a-z][a-z0-9_-]{2,60})\s+slice\b/', $msg, $nm)
+                && ! in_array($nm[1], ['new', 'existing', 'current', 'selected', 'next', 'first', 'same', 'other', 'whole', 'entire'], true)) {
+                // Display the name as the user typed it (the
+                // working copy is lowercased for matching).
+                $wanted = Str::studly($nm[1]);
+                if ($raw !== '' && preg_match('/\b(?:the|a|an)\s+([A-Za-z][A-Za-z0-9_-]{2,60})\s+slice\b/i', $raw, $rm)) {
+                    $wanted = $rm[1];
+                }
+                $closest = null;
+                $closestDist = PHP_INT_MAX;
+                foreach (array_keys($manager->getSlices()) as $name) {
+                    $dist = levenshtein(strtolower($wanted), strtolower((string) $name));
+                    if ($dist < $closestDist) {
+                        $closestDist = $dist;
+                        $closest = (string) $name;
+                    }
+                }
+                $hint = ($closest !== null && $closestDist <= 3)
+                    ? " Did you mean **{$closest}**?"
+                    : ' Ask "What slices do we have?" for the installed list.';
+
+                return "There is no slice named **{$wanted}** in this app, so it has no fields to show.{$hint}".
+                       "\n\n_Source: slice registry (live)._";
+            }
+
+            return null;
+        }
+
+        // Advice about an existing slice ("which fields should I
+        // make required?") is the provider's job when one is
+        // connected; the fact sheet only states facts.
+        if ($providerConnected && $this->hasAdviceIntent($msg)) {
             return null;
         }
 
@@ -956,21 +1076,44 @@ class AiEngine
             $reply .= '- **Tables:** '.implode(' · ', $tableBits)."\n";
         }
 
-        // Declared fields from the Heart: models[].fields wins,
-        // a top-level fields map is the fallback.
+        // Declared fields from the Heart, with required-ness:
+        // models[].fields (map or list-of-{handle,...}) and the
+        // top-level fields map are merged; required comes from
+        // `required: true`, `nullable: false`, or a `required`
+        // validation rule. The fact sheet must answer "which are
+        // required?" completely or it is a partial intercept.
         $fields = [];
         $raw = (array) ($manifest->raw ?? []);
+        $absorbField = function (string $fname, mixed $fdef) use (&$fields) {
+            if ($fname === '' || isset($fields[$fname])) {
+                return;
+            }
+            $fdef = is_array($fdef) ? $fdef : [];
+            $rules = $fdef['rules'] ?? $fdef['validation'] ?? null;
+            $rulesText = is_array($rules) ? implode('|', array_map(fn ($r) => is_string($r) ? $r : '', $rules)) : (string) ($rules ?? '');
+            $required = ($fdef['required'] ?? null) === true
+                || ($fdef['nullable'] ?? null) === false
+                || (bool) preg_match('/\brequired\b/', $rulesText);
+            $fields[$fname] = [
+                'type' => (string) ($fdef['type'] ?? 'string'),
+                'required' => $required,
+            ];
+        };
         foreach ((array) ($raw['models'] ?? []) as $model) {
             foreach ((array) ($model['fields'] ?? []) as $fname => $fdef) {
-                if (is_string($fname) && ! isset($fields[$fname])) {
-                    $fields[$fname] = is_array($fdef) ? (string) ($fdef['type'] ?? 'string') : 'string';
+                if (is_array($fdef) && isset($fdef['handle'])) {
+                    $absorbField((string) $fdef['handle'], $fdef);
+                } elseif (is_array($fdef) && isset($fdef['name']) && ! is_string($fname)) {
+                    $absorbField((string) $fdef['name'], $fdef);
+                } elseif (is_string($fname)) {
+                    $absorbField($fname, $fdef);
                 }
             }
         }
-        if ($fields === [] && isset($raw['fields']) && is_array($raw['fields'])) {
+        if (isset($raw['fields']) && is_array($raw['fields'])) {
             foreach ($raw['fields'] as $fname => $fdef) {
                 if (is_string($fname)) {
-                    $fields[$fname] = is_array($fdef) ? (string) ($fdef['type'] ?? 'string') : 'string';
+                    $absorbField($fname, $fdef);
                 }
             }
         }
@@ -978,17 +1121,21 @@ class AiEngine
         if ($fields !== []) {
             $shown = array_slice($fields, 0, 40, true);
             $bits = [];
-            foreach ($shown as $fname => $ftype) {
-                $bits[] = "`{$fname}` ({$ftype})";
+            foreach ($shown as $fname => $f) {
+                $bits[] = "`{$fname}` ({$f['type']}, ".($f['required'] ? 'required' : 'optional').')';
             }
             $reply .= "\n#### Declared fields (".count($fields)."):\n".implode(' · ', $bits);
             if (count($fields) > count($shown)) {
                 $reply .= ' · …and '.(count($fields) - count($shown)).' more';
             }
-            $reply .= "\n";
+            $requiredNames = array_keys(array_filter($fields, fn ($f) => $f['required']));
+            $reply .= "\n- **Required fields:** ".($requiredNames !== []
+                ? implode(', ', array_map(fn ($n) => "`{$n}`", $requiredNames))
+                : 'none — every declared field is optional')."\n";
         } elseif (! empty($tables) && Schema::hasTable($tables[0])) {
-            $cols = Schema::getColumnListing($tables[0]);
-            $reply .= "\n#### Fields on `{$tables[0]}` (".count($cols).", live schema):\n".implode(' · ', array_map(fn ($c) => "`{$c}`", $cols))."\n";
+            $cols = Schema::getColumns($tables[0]);
+            $bits = array_map(fn ($c) => "`{$c['name']}` (".($c['nullable'] ? 'optional' : 'required').')', $cols);
+            $reply .= "\n#### Fields on `{$tables[0]}` (".count($cols).", live schema):\n".implode(' · ', $bits)."\n";
         }
 
         $relations = [];
@@ -1053,9 +1200,24 @@ class AiEngine
      * answered from the shared inventory summary, never from a
      * locally counted subset.
      */
-    protected function sliceInventoryAnswer(string $msg, array $context): ?string
+    protected function sliceInventoryAnswer(string $msg, array $context, bool $providerConnected = false): ?string
     {
         if (! preg_match('/\b(list|show|what|which|how many|count)\b[^.?!]*\b(slices?|modules?|apps?|features?)\b|\b(slices?|modules?)\b[^.?!]*\b(list|installed|active|available|exist|belong)\b/', $msg)) {
+            return null;
+        }
+
+        // A named slice ("the QuantumLedger slice") is not an
+        // inventory question — the fact sheet owns it (including
+        // its not-found answer).
+        if (preg_match('/\b(?:the|a|an)\s+[a-z][a-z0-9_-]{2,60}\s+slice\b/', $msg)) {
+            return null;
+        }
+
+        // Design/advice questions that merely mention slices
+        // ("What slices and fields would you suggest, and why?")
+        // belong to the provider when one is connected; the
+        // inventory cannot answer them completely.
+        if ($providerConnected && ($this->hasAdviceIntent($msg) || preg_match('/\b(fields?|columns?)\b/', $msg))) {
             return null;
         }
 
@@ -1085,8 +1247,16 @@ class AiEngine
      * the slice registry, the audit trail) and the answer names
      * that basis — no monitoring check is invented.
      */
-    protected function multiPartStatusAnswer(string $msg, array $context): ?string
+    protected function multiPartStatusAnswer(string $msg, array $context, bool $providerConnected = false): ?string
     {
+        // Backup/job/audit-integrity questions are operations
+        // specifics this handler cannot answer; with a provider
+        // connected they defer instead of collapsing into a
+        // generic health report.
+        if ($providerConnected && $this->hasOpsSpecificIntent($msg)) {
+            return null;
+        }
+
         $healthAsked = (bool) preg_match('/\b(health|healthy|status|working|online|alive)\b/', $msg);
         $countAsked = (bool) preg_match('/\b(how many|count|total|number of)\b/', $msg);
 
@@ -1208,12 +1378,21 @@ class AiEngine
      * messages that name two slices with equal claim
      * (multi-part territory).
      */
-    protected function sliceDataAnswer(string $msg, SliceManager $manager): ?string
+    protected function sliceDataAnswer(string $msg, SliceManager $manager, bool $providerConnected = false): ?string
     {
         if (preg_match('/\b(list|show|what|which|how many|count)\b[^.?!]*\b(slices?|modules?|apps?|features?)\b/', $msg)) {
             return null;
         }
         if (preg_match('/\b(health|healthy|tell me about|describe)\b/', $msg)) {
+            return null;
+        }
+
+        // "How many notes, and what can I do on this screen?" —
+        // the count is only half the question. With a provider
+        // connected, the whole question defers so both parts get
+        // answered; without one, the exact count still beats a
+        // generic fallback.
+        if ($providerConnected && $this->hasPageExplanationIntent($msg)) {
             return null;
         }
 
@@ -1353,11 +1532,22 @@ class AiEngine
                 return null;
             }
 
-            return "**{$filtered}** of **{$total}** {$display} are **{$filterLabel}**.".
+            return "**{$filtered}** of **{$total}** {$display} ".($filtered === 1 ? 'is' : 'are')." **{$filterLabel}**.".
                    "\n\n_Source: database (live counts on the `{$table}` table, `{$filterField}` = `{$filterKey}`)._";
         }
 
-        return "There are **{$total}** {$display}.".
+        if ($total === 1) {
+            $singular = Str::singular($display);
+            $sentence = $singular !== $display
+                ? "There is **1** {$singular}."
+                : "There is **1** record in {$display}.";
+        } elseif ($total === 0) {
+            $sentence = "There are no {$display} yet.";
+        } else {
+            $sentence = "There are **{$total}** {$display}.";
+        }
+
+        return $sentence.
                "\n\n_Source: database (live count on the `{$table}` table)._";
     }
 
@@ -1481,7 +1671,7 @@ class AiEngine
         return $out;
     }
 
-    protected function handleDirectDatabaseQueries(string $message, array $context, array $pageContext): mixed
+    protected function handleDirectDatabaseQueries(string $message, array $context, array $pageContext, bool $providerConnected = false): mixed
     {
         $raw = trim($message);
         $msg = strtolower($raw);
@@ -1549,19 +1739,19 @@ class AiEngine
         // question answered with registry facts was the Stage B
         // AI audit's core failure — while inventory and
         // multi-entity shapes defer inside the handler.
-        if ($dataReply = $this->sliceDataAnswer($msg, $manager)) {
+        if ($dataReply = $this->sliceDataAnswer($msg, $manager, $providerConnected)) {
             return $dataReply;
         }
 
-        if ($factSheet = $this->sliceFactSheetAnswer($msg, $manager)) {
+        if ($factSheet = $this->sliceFactSheetAnswer($msg, $manager, $providerConnected, $raw)) {
             return $factSheet;
         }
 
-        if ($inventoryReply = $this->sliceInventoryAnswer($msg, $context)) {
+        if ($inventoryReply = $this->sliceInventoryAnswer($msg, $context, $providerConnected)) {
             return $inventoryReply;
         }
 
-        if ($statusReply = $this->multiPartStatusAnswer($msg, $context)) {
+        if ($statusReply = $this->multiPartStatusAnswer($msg, $context, $providerConnected)) {
             return $statusReply;
         }
 
@@ -2240,6 +2430,16 @@ class AiEngine
         }
 
         // 7. Slash Command / Intent: /count or "how many [table]"
+        // Multi-part guard: "What am I looking at on this page,
+        // and how many notes are there?" — sliceDataAnswer
+        // already deferred the count half; this telemetry
+        // handler must not re-intercept it and answer only
+        // half. With a provider connected the whole question
+        // goes to the provider; a pure count stays built-in.
+        if ($providerConnected && $this->hasPageExplanationIntent($msg)
+            && preg_match('/\b(how many|count|total|records?)\b/', $msg)) {
+            return null;
+        }
         $targetTable = $this->resolveTableFromQuery($msg, $currentPath);
         if ($targetTable && (preg_match('/^\/count\b/i', $msg) || preg_match('/(how many|count|total|list|show|all|records)/i', $msg) || $msg === $targetTable)) {
             if (! $this->canAccessTable($targetTable, 'count')) {
@@ -2512,6 +2712,11 @@ class AiEngine
 
                     return $this->callOllama($endpoint, $model, $systemPrompt, $message, $history);
 
+                case 'codex':
+                case 'agy':
+                case 'claude':
+                    return $this->callCliSeat($provider, $systemPrompt, $message, $history);
+
                 default:
                     return null;
             }
@@ -2550,6 +2755,144 @@ class AiEngine
     protected function callOllama(string $endpoint, string $model, string $systemPrompt, string $message, array $history = []): ?string
     {
         return $this->providerClient()->ollama($endpoint, $model, $systemPrompt, $message, $history);
+    }
+
+    /** Provider ids served by a local CLI agent seat instead of an API key. */
+    public function isCliSeat(string $provider): bool
+    {
+        return in_array($provider, ['codex', 'agy', 'claude'], true);
+    }
+
+    /**
+     * Resolved CLI seat binary path, or null when the seat is not installed.
+     * The command name comes from config only — never from user input.
+     */
+    public function cliSeatCommand(string $seat): ?string
+    {
+        $command = (string) config("laraslice.ai.cli_seats.{$seat}.command", $seat);
+        if ($command === '' || preg_match('/[\s;|&$`\\\\]/', $command)) {
+            return null;
+        }
+        if (str_contains($command, '/')) {
+            return is_executable($command) ? $command : null;
+        }
+        $found = (new \Symfony\Component\Process\ExecutableFinder)->find($command);
+        if ($found !== null) {
+            return $found;
+        }
+        // Web workers often run with a minimal PATH; check the usual
+        // per-user install locations before declaring the seat absent.
+        $home = getenv('HOME') ?: '';
+        foreach (["{$home}/.local/bin/{$command}", "/usr/local/bin/{$command}"] as $candidate) {
+            if ($home !== '' && is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Ask a local CLI agent seat (codex / agy / claude) one copilot question.
+     *
+     * The seat runs non-interactively in its read-only/plan sandbox from a
+     * neutral temp directory: it can reason over the prompt we hand it, but
+     * it cannot write files or run migrations on the copilot's behalf. Any
+     * write the user wants still goes through the bubble's own confirmed
+     * actions. Returns the reply text, or null (with lastProviderError set).
+     */
+    protected function callCliSeat(string $seat, string $systemPrompt, string $message, array $history = []): ?string
+    {
+        $binary = $this->cliSeatCommand($seat);
+        if ($binary === null) {
+            $this->providerClient()->lastError = "CLI seat '{$seat}' is not installed on this machine.";
+
+            return null;
+        }
+
+        $args = array_values(array_map('strval', (array) config("laraslice.ai.cli_seats.{$seat}.args", [])));
+        if ($args === []) {
+            // Published configs from before CLI seats existed carry no args;
+            // fall back to the same safe invocation the package config ships.
+            $args = match ($seat) {
+                'codex' => ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '--color', 'never'],
+                'agy' => ['--mode', 'plan', '--sandbox'],
+                default => ['-p', '--output-format', 'text'],
+            };
+        }
+        $timeout = max(10, (int) config('laraslice.ai.cli_seats.timeout', 180));
+
+        $transcript = '';
+        foreach ($this->sanitizeHistory($history) as $h) {
+            $transcript .= strtoupper($h['role']).': '.$h['content']."\n\n";
+        }
+        $prompt = $systemPrompt
+            ."\n\nYou are answering inside the LaraSlice AI Copilot bubble. Answer the user's question directly and concisely from the context above. Do not use tools, do not read or write files, and do not claim to have performed any action. If the context does not contain the answer, say so plainly instead of inventing facts.\n\n"
+            .($transcript !== '' ? "Conversation so far:\n{$transcript}" : '')
+            .'USER: '.$message;
+
+        $replyFile = null;
+        $stdin = $prompt;
+        if ($seat === 'codex') {
+            $replyFile = tempnam(sys_get_temp_dir(), 'laraslice-codex-');
+            $args = [...$args, '-o', $replyFile, '-'];
+        } elseif ($seat === 'agy') {
+            $args = [...$args, '--print-timeout', $timeout.'s', '--print', $prompt];
+            $stdin = '';
+        }
+
+        // Web SAPIs often run with a stripped $_SERVER (no HOME), and seat
+        // CLIs then resolve their config/auth home from the passwd entry —
+        // a different, unauthenticated home where the call hangs until the
+        // timeout. Pin HOME explicitly (config wins, then the process env).
+        $env = ['PATH' => getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin'];
+        $home = config('laraslice.ai.cli_seats.home') ?: getenv('HOME') ?: ($_SERVER['HOME'] ?? null);
+        if ($home) {
+            $env['HOME'] = $home;
+        }
+        foreach (['CODEX_HOME', 'https_proxy', 'http_proxy', 'HTTPS_PROXY', 'HTTP_PROXY', 'no_proxy', 'NO_PROXY'] as $name) {
+            $value = getenv($name);
+            if ($value !== false && $value !== '') {
+                $env[$name] = $value;
+            }
+        }
+
+        try {
+            $process = new \Symfony\Component\Process\Process(
+                [$binary, ...$args],
+                sys_get_temp_dir(),
+                $env,
+                $stdin,
+                $timeout
+            );
+            $process->run();
+        } catch (\Throwable $e) {
+            $this->providerClient()->lastError = "CLI seat '{$seat}' failed to run: ".$e->getMessage();
+            if ($replyFile) {
+                @unlink($replyFile);
+            }
+
+            return null;
+        }
+
+        $reply = null;
+        if ($replyFile) {
+            $reply = trim((string) @file_get_contents($replyFile)) ?: null;
+            @unlink($replyFile);
+        }
+        $reply ??= trim($process->getOutput()) ?: null;
+
+        if (! $process->isSuccessful() || $reply === null) {
+            $detail = trim($process->getErrorOutput()) ?: trim($process->getOutput());
+            $this->providerClient()->lastError = "CLI seat '{$seat}' returned no reply"
+                .($detail !== '' ? ': '.mb_substr($detail, 0, 300) : '.');
+
+            return null;
+        }
+
+        $this->providerClient()->lastError = null;
+
+        return $reply;
     }
 
     /** @return array<int, array{role: string, content: string}> */
@@ -2742,6 +3085,14 @@ class AiEngine
         $usersCount = $context['database_metrics']['users_total'] ?? 0;
         $tablesCount = $context['database_metrics']['tables_count'] ?? 0;
         $page = $pageContext['path'] ?? '/';
+        // The full URL carries Studio mode/slice parameters the
+        // bare path drops ("mode=manage&slice=Notes" is the screen
+        // the user is actually on); selected_slice names it too.
+        $screen = ! empty($pageContext['url']) ? (string) $pageContext['url'] : $page;
+        $selectedName = $pageContext['selected_slice']['name'] ?? null;
+        if (is_string($selectedName) && $selectedName !== '') {
+            $screen .= " (selected slice: {$selectedName})";
+        }
         $domInfo = ! empty($pageContext['dom_content']) ? "\n- Current Visible Page Screen Inner Content:\n".substr($pageContext['dom_content'], 0, 2000)."\n" : '';
 
         $inventory = $ladder['inventory'];
@@ -2753,7 +3104,7 @@ class AiEngine
 
         $prompt = "You are the LaraSlice AI Copilot, an elite pair programmer and operational assistant for the LaraSlice Enterprise framework (Vertical Slice Architecture for Laravel 13+).\n\n".
                "LIVE SYSTEM TELEMETRY:\n".
-               "- Current Screen: {$page}\n".$domInfo.
+               "- Current Screen: {$screen}\n".$domInfo.
                "- Slice Inventory: {$inventory['total']} slices ({$domainSummary}) — live from the runtime metadata projection, the same discovery ladder the Studio and MCP read.\n".
                ($this->telemetryAllowed() ? "- Live Database Metrics: {$usersCount} users registered across {$tablesCount} database tables\n" : '').
                "- Studio Capabilities: Slices can be scaffolded, toggled, seeded, wiped at slice/domain level, and destroyed.\n\n";
@@ -2891,27 +3242,42 @@ class AiEngine
 
         // Help / capabilities.
         if (preg_match('/\b(help|what can you do|capabilit|options|features)\b/', $msg)) {
-            return "**What I can do** (built-in mode, no provider connected):\n\n".
+            $status = $this->copilotStatus();
+            $modeLine = ($status['connected'] ?? false)
+                ? "built-in facts instantly; open questions go to **{$status['name']}**"
+                : 'built-in mode, no provider connected';
+
+            return "**What I can do** ({$modeLine}):\n\n".
                    "- **Count records** — \"How many invoices are there?\"\n".
                    "- **Describe a slice** — \"Tell me about Projects\"\n".
                    "- **List slices by domain** — \"What slices do we have?\"\n".
                    "- **Guide Studio work** — drafting from briefs, ports, and the quality gates\n\n".
-                   'Connect a provider under **Settings → AI** for open-ended reasoning over your system.';
+                   (($status['connected'] ?? false)
+                       ? 'Ask an open question and the provider answers with this system as context.'
+                       : 'Connect a provider under **Settings → AI** for open-ended reasoning over your system.');
         }
 
         // Fallback: short, honest, page-aware. Never an inventory dump.
+        // The wording must not claim no provider is connected when
+        // one is configured but simply did not answer this time.
         $page = (string) ($context['current_page'] ?? '/');
         $pageLine = $page !== '' && $page !== '/'
             ? "\n\nYou are on `{$page}` — ask about the slice behind this page by name if you want its facts."
             : '';
+        $status = $this->copilotStatus();
+        $why = ($status['connected'] ?? false)
+            ? "the connected provider (**{$status['name']}**) did not answer this time, so this reply comes from live system facts instead of free reasoning"
+            : 'no AI provider is connected, so I answer from live system facts rather than reasoning freely';
 
         return "You asked: *\"{$message}\"*\n\n".
-               "I'm the **built-in assistant** — no AI provider is connected, so I answer from live system facts rather than reasoning freely. Try:\n\n".
+               "I'm the **built-in assistant** — {$why}. Try:\n\n".
                "- \"How many … are there?\" for live counts\n".
                "- \"Tell me about &lt;slice name&gt;\" for a slice's facts\n".
                "- \"What slices do we have?\" for the inventory by domain".
                $pageLine.
-               "\n\nFor open-ended answers, connect a provider under **Settings → AI**.";
+               (($status['connected'] ?? false)
+                   ? "\n\nAsk again to retry the provider, or check **Settings → AI** if it keeps failing."
+                   : "\n\nFor open-ended answers, connect a provider under **Settings → AI**.");
     }
 
     /**
@@ -2942,12 +3308,17 @@ Latency: {$latency}ms.",
                 ];
             }
 
+            // No reply means no live provider answered (missing key, quota or
+            // outage). Report that plainly — a diagnostic that always says
+            // "success" hides exactly the failure it exists to surface.
             return [
-                'success' => true,
+                'success' => false,
                 'provider' => 'opencode',
                 'model' => $model,
                 'latency' => "{$latency}ms",
-                'message' => '✅ OpenCode AI Free engine is operational! Live database telemetry and schema mapping are fully responsive.',
+                'message' => '❌ OpenCode did not answer. '
+                    .($this->lastProviderError() ?: 'No API key is configured (OPENCODE_API_KEY or AI settings).')
+                    .' The copilot will answer from built-in rules until a provider is connected.',
             ];
         }
 
@@ -2978,6 +3349,21 @@ Latency: {$latency}ms.",
     {
         return [
             [
+                'name' => 'search_slices',
+                'description' => 'Search the compact declaration catalog by name, handle, domain, or description.',
+                'parameters' => ['type' => 'object', 'properties' => ['query' => ['type' => 'string']]],
+            ],
+            [
+                'name' => 'get_slice_history',
+                'description' => 'Read immutable declaration history entries for one slice.',
+                'parameters' => ['type' => 'object', 'required' => ['slice'], 'properties' => ['slice' => ['type' => 'string']]],
+            ],
+            [
+                'name' => 'get_slice_diff',
+                'description' => 'Read declaration diffs for one immutable history entry id.',
+                'parameters' => ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]],
+            ],
+            [
                 'name' => 'list_slices',
                 'description' => 'Discovery ladder, rung 1: the compact slice index from the runtime metadata projection — identity and declared counts per slice, fleet totals from discovery. The same payload the Studio metadata endpoint serves.',
                 'parameters' => [
@@ -2990,46 +3376,46 @@ Latency: {$latency}ms.",
             ],
             [
                 'name' => 'toggle_slice',
-                'description' => 'Enable or disable a vertical slice or entire domain group. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus confirmation_token once the user has approved the proposal.',
+                'description' => 'Enable or disable a vertical slice or entire domain group. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus proposal_id once a different principal has approved the proposal out of band (Studio -> Operate -> Approvals, or `php artisan slice:approve <id>`). You cannot approve it yourself.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
                         'slice' => ['type' => 'string', 'description' => 'Name of the slice to toggle'],
                         'domain' => ['type' => 'string', 'description' => 'Domain group to toggle'],
                         'action' => ['type' => 'string', 'enum' => ['enable', 'disable', 'toggle'], 'description' => 'Action to perform'],
-                        'confirmation_token' => ['type' => 'string', 'description' => 'The signed token from the requires_confirmation proposal. Omit on the first call.'],
+                        'proposal_id' => ['type' => 'string', 'description' => 'The proposal id from the requires_confirmation response. Omit on the first call. Execution requires an out-of-band approval by a different principal.'],
                     ],
                 ],
             ],
             [
                 'name' => 'seed_slice',
-                'description' => 'Generate realistic relational seed data for a slice or domain. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus confirmation_token once the user has approved the proposal.',
+                'description' => 'Generate realistic relational seed data for a slice or domain. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus proposal_id once a different principal has approved the proposal out of band (Studio -> Operate -> Approvals, or `php artisan slice:approve <id>`). You cannot approve it yourself.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
                         'slice' => ['type' => 'string', 'description' => 'Name of the slice'],
                         'domain' => ['type' => 'string', 'description' => 'Domain name to batch seed'],
                         'count' => ['type' => 'integer', 'description' => 'Number of records (default 10)'],
-                        'confirmation_token' => ['type' => 'string', 'description' => 'The signed token from the requires_confirmation proposal. Omit on the first call.'],
+                        'proposal_id' => ['type' => 'string', 'description' => 'The proposal id from the requires_confirmation response. Omit on the first call. Execution requires an out-of-band approval by a different principal.'],
                     ],
                 ],
             ],
             [
                 'name' => 'wipe_slice_data',
-                'description' => 'Truncate all records of a slice or domain while keeping code files intact. Destructive. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus confirmation_token once the user has approved the proposal.',
+                'description' => 'Truncate all records of a slice or domain while keeping code files intact. Destructive. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus proposal_id once a different principal has approved the proposal out of band (Studio -> Operate -> Approvals, or `php artisan slice:approve <id>`). You cannot approve it yourself.',
                 'annotations' => ['destructiveHint' => true],
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
                         'slice' => ['type' => 'string', 'description' => 'Name of the slice'],
                         'domain' => ['type' => 'string', 'description' => 'Domain name to wipe'],
-                        'confirmation_token' => ['type' => 'string', 'description' => 'The signed token from the requires_confirmation proposal. Omit on the first call.'],
+                        'proposal_id' => ['type' => 'string', 'description' => 'The proposal id from the requires_confirmation response. Omit on the first call. Execution requires an out-of-band approval by a different principal.'],
                     ],
                 ],
             ],
             [
                 'name' => 'destroy_slice',
-                'description' => 'Completely remove a slice: drop tables, clean migrations, and delete slice directory. Destructive. Core slices cannot be destroyed. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus confirmation_token once the user has approved the proposal.',
+                'description' => 'Completely remove a slice: drop tables, clean migrations, and delete slice directory. Destructive. Core slices cannot be destroyed. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus proposal_id once a different principal has approved the proposal out of band (Studio -> Operate -> Approvals, or `php artisan slice:approve <id>`). You cannot approve it yourself.',
                 'annotations' => ['destructiveHint' => true],
                 'parameters' => [
                     'type' => 'object',
@@ -3037,7 +3423,7 @@ Latency: {$latency}ms.",
                         'slice' => ['type' => 'string', 'description' => 'Name of the slice to destroy'],
                         'domain' => ['type' => 'string', 'description' => 'Domain to destroy'],
                         'mode' => ['type' => 'string', 'enum' => ['complete', 'code_only', 'db_only', 'wipe_data']],
-                        'confirmation_token' => ['type' => 'string', 'description' => 'The signed token from the requires_confirmation proposal. Omit on the first call.'],
+                        'proposal_id' => ['type' => 'string', 'description' => 'The proposal id from the requires_confirmation response. Omit on the first call. Execution requires an out-of-band approval by a different principal.'],
                     ],
                 ],
             ],
@@ -3055,7 +3441,7 @@ Latency: {$latency}ms.",
             ],
             [
                 'name' => 'scaffold_slice',
-                'description' => 'Scaffold a new vertical slice with domain, fields, workflow, and Flutter models. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus confirmation_token once the user has approved the proposal.',
+                'description' => 'Scaffold a new vertical slice with domain, fields, workflow, and Flutter models. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus proposal_id once a different principal has approved the proposal out of band (Studio -> Operate -> Approvals, or `php artisan slice:approve <id>`). You cannot approve it yourself.',
                 'parameters' => [
                     'type' => 'object',
                     'required' => ['name'],
@@ -3065,7 +3451,7 @@ Latency: {$latency}ms.",
                         'fields' => ['type' => 'string', 'description' => 'Comma-separated fields (name:type)'],
                         'workflow' => ['type' => 'boolean', 'description' => 'Include state machine workflow'],
                         'flutter' => ['type' => 'boolean', 'description' => 'Generate Flutter client slice'],
-                        'confirmation_token' => ['type' => 'string', 'description' => 'The signed token from the requires_confirmation proposal. Omit on the first call.'],
+                        'proposal_id' => ['type' => 'string', 'description' => 'The proposal id from the requires_confirmation response. Omit on the first call. Execution requires an out-of-band approval by a different principal.'],
                     ],
                 ],
             ],
@@ -3079,14 +3465,14 @@ Latency: {$latency}ms.",
             ],
             [
                 'name' => 'prune_audit_logs',
-                'description' => 'Permanently delete audit and security log records older than the retention period. Destructive. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus confirmation_token once the user has approved the proposal.',
+                'description' => 'Permanently delete audit and security log records older than the retention period. Destructive. Two-phase write: the first call returns a proposal (status "requires_confirmation") and executes nothing; repeat the call with the same arguments plus proposal_id once a different principal has approved the proposal out of band (Studio -> Operate -> Approvals, or `php artisan slice:approve <id>`). You cannot approve it yourself.',
                 'annotations' => ['destructiveHint' => true],
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
                         'days' => ['type' => 'integer', 'description' => 'Retention threshold in days (default 90)'],
                         'slice' => ['type' => 'string', 'description' => 'Optional slice name filter'],
-                        'confirmation_token' => ['type' => 'string', 'description' => 'The signed token from the requires_confirmation proposal. Omit on the first call.'],
+                        'proposal_id' => ['type' => 'string', 'description' => 'The proposal id from the requires_confirmation response. Omit on the first call. Execution requires an out-of-band approval by a different principal.'],
                     ],
                 ],
             ],

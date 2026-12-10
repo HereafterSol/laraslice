@@ -18,9 +18,11 @@ final class BlueprintPlanner
             ? trim($blueprint['domain'])
             : null;
         $domainFolder = $domain ? SliceName::domainSegment($domain) : null;
+        // Decision 3 single rule: the module folder is the
+        // canonical name exactly; only tables pluralise.
         $sliceDirectory = $domainFolder
-            ? ($domainFolder.DIRECTORY_SEPARATOR.Str::plural($sliceClass))
-            : Str::plural($sliceClass);
+            ? ($domainFolder.DIRECTORY_SEPARATOR.$sliceClass)
+            : $sliceClass;
         $sliceTarget = rtrim($slicesPath, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$sliceDirectory;
         $models = $blueprint['models'];
         $root = current(array_filter($models, static fn (array $model): bool => ($model['root'] ?? false) === true));
@@ -232,9 +234,49 @@ final class BlueprintPlanner
             'execution' => 'plan_only_no_files_or_database_changes',
             'generation_status' => 'requires_apply_capability_check',
         ];
+        // Phase 1 item 1: classification rides inside the plan
+        // (and therefore inside plan_hash — a classification that
+        // changes after review invalidates the reviewed plan).
+        $plan['classification'] = $this->classification($blueprint, $sliceTarget);
         $plan['plan_hash'] = hash('sha256', json_encode($plan, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
         return $plan;
+    }
+
+    /**
+     * Classification of this plan against the slice currently
+     * installed at the target (Decision 8). Row counts are read
+     * when a database is reachable; planning itself never fails
+     * because a database is absent.
+     *
+     * @param  array<string, mixed>  $blueprint
+     * @return array{class: string, reasons: list<string>, removed_models: list<string>, removed_fields: list<string>, row_counts: array<string, int>}
+     */
+    private function classification(array $blueprint, string $sliceTarget): array
+    {
+        $manifestFile = $sliceTarget.DIRECTORY_SEPARATOR.'slice.yaml';
+        $existing = null;
+        if (is_file($manifestFile)) {
+            try {
+                $parsed = \Symfony\Component\Yaml\Yaml::parseFile($manifestFile);
+                $existing = is_array($parsed) ? $parsed : null;
+            } catch (\Throwable) {
+                $existing = null;
+            }
+        }
+        $rowCounter = static function (string $table): ?int {
+            try {
+                if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+                    return null;
+                }
+
+                return (int) \Illuminate\Support\Facades\DB::table($table)->count();
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+
+        return ChangeClassifier::classify($blueprint, $existing, $rowCounter);
     }
 
     private function findModel(array $models, string $handle): array

@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use LaraSlice\Core\Base\BaseSliceService;
+use LaraSlice\Core\Audit\AuditLogger;
 use LaraSlice\Core\Contracts\IBusinessObject;
+use LaraSlice\Slices\Audit\AuditEvents;
 use LaraSlice\Core\Contracts\IFilterObject;
 use LaraSlice\Core\Security\Access;
 use LaraSlice\Slices\Users\Contracts\UserFilterBusinessObject;
@@ -163,21 +165,36 @@ class UserSliceService extends BaseSliceService
     }
 
     /**
-     * Non-super-admins may not edit super-admin accounts, and may only grant roles they hold themselves.
+     * Super-account guard (audit B11 — symmetric for both super roles):
+     *
+     * - An account holding `super-admin` may only be modified by a
+     *   super-admin, and an account holding `super-dev` only by a
+     *   super-dev. Holding the other super role alone is not enough.
+     * - Granting a super role likewise requires holding that very
+     *   role (removing one is covered by the target rule above: the
+     *   target currently holds it).
+     * - A super actor (either role) may otherwise assign any
+     *   ordinary role; a non-super actor may only grant roles they
+     *   hold themselves (the pre-B11 rule, unchanged).
+     * - Console commands and seeders run without an actor and are exempt.
      */
     protected function guardRoleAssignment(UserFormBusinessObject $form): void
     {
         $actor = auth()->user();
 
         // Console commands and seeders run without an actor
-        if (! $actor || Access::isSuperAdmin($actor)) {
+        if (! $actor) {
             return;
         }
 
         $target = empty($form->id) ? null : User::find($form->id);
 
-        if ($target && Access::isSuperAdmin($target)) {
+        if ($target && Access::isSuperAdmin($target) && ! Access::isSuperAdmin($actor)) {
             throw new AuthorizationException('Only a super-admin can modify a super-admin account.');
+        }
+
+        if ($target && Access::isSuperDev($target) && ! Access::isSuperDev($actor)) {
+            throw new AuthorizationException('Only a super-dev can modify a super-dev account.');
         }
 
         $requested = $this->requestedRoleIds($form);
@@ -190,8 +207,29 @@ class UserSliceService extends BaseSliceService
             : [];
 
         $added = array_diff($requested, $current);
-        if (array_diff($added, $actorRoles) !== []) {
-            throw ValidationException::withMessages(['roles' => 'You can only assign roles that you hold yourself.']);
+
+        if (! Access::isSuperAdmin($actor) && ! Access::isSuperDev($actor)) {
+            // Pre-B11 rule, unchanged (non-super actors — including
+            // any attempt to grant a super role they do not hold —
+            // are rejected here as a validation error).
+            if (array_diff($added, $actorRoles) !== []) {
+                throw ValidationException::withMessages(['roles' => 'You can only assign roles that you hold yourself.']);
+            }
+
+            return;
+        }
+
+        // Granting a super role requires holding that very role —
+        // this binds super actors too (a super-admin who is not a
+        // super-dev cannot mint a super-dev, and vice versa).
+        if ($added !== []) {
+            $addedSlugs = \LaraSlice\Slices\Roles\Models\Role::whereIn('id', $added)->pluck('slug')->all();
+            if (in_array(Access::SUPER_ADMIN_ROLE, $addedSlugs, true) && ! Access::isSuperAdmin($actor)) {
+                throw new AuthorizationException('Only a super-admin can assign the super-admin role.');
+            }
+            if (in_array(Access::SUPER_DEV_ROLE, $addedSlugs, true) && ! Access::isSuperDev($actor)) {
+                throw new AuthorizationException('Only a super-dev can assign the super-dev role.');
+            }
         }
     }
 
@@ -267,6 +305,17 @@ class UserSliceService extends BaseSliceService
                     DB::table('role_user')->insert($rows);
                 }
             }
+
+            // B7 security-event matrix: a role assignment is a
+            // permission change on the trail (inside save()'s
+            // transaction, so it commits atomically with it).
+            AuditLogger::record([
+                'slice' => 'users',
+                'action' => AuditEvents::PERMISSION_CHANGED,
+                'entity_type' => 'user',
+                'entity_id' => $model->id,
+                'metadata' => ['role_ids' => $roleIds, 'change' => 'role_assignment'],
+            ]);
         }
     }
 

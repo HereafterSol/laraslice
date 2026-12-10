@@ -13,16 +13,16 @@
           recoveryCodes: []
       }">
     <!-- Ambient Glow -->
-    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] bg-gradient-to-tr from-purple-600/20 via-indigo-600/15 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] bg-gradient-to-tr from-slate-600/20 via-indigo-600/15 to-transparent rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="w-full max-w-lg relative z-10">
         <!-- Brand Header -->
         <div class="text-center mb-6">
-            <div class="inline-flex w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-500 items-center justify-center shadow-xl shadow-purple-500/25 mb-3">
+            <div class="inline-flex w-14 h-14 rounded-2xl bg-gradient-to-tr from-slate-600 to-indigo-500 items-center justify-center shadow-xl shadow-slate-500/25 mb-3">
                 <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
             </div>
             <h1 class="text-2xl font-black tracking-tight text-white">Enroll Security Credentials</h1>
-            <p class="text-slate-400 text-xs mt-1">Bind and authorize your device for <span class="text-purple-400 font-semibold">{{ $user->email }}</span></p>
+            <p class="text-slate-400 text-xs mt-1">Bind and authorize your device for <span class="text-slate-400 font-semibold">{{ $user->email }}</span></p>
         </div>
 
         <!-- Role Policy Notice -->
@@ -46,7 +46,7 @@
                 <span x-text="passkeyError"></span>
                 <template x-if="window.location.hostname === '127.0.0.1'">
                     <div class="pt-1">
-                        <a :href="window.location.href.replace('127.0.0.1', 'localhost')" class="text-purple-400 hover:underline font-semibold">
+                        <a :href="window.location.href.replace('127.0.0.1', 'localhost')" class="text-slate-400 hover:underline font-semibold">
                             👉 Click here to switch to <span x-text="window.location.origin.replace('127.0.0.1', 'localhost')"></span>
                         </a>
                     </div>
@@ -57,13 +57,13 @@
         <!-- Mode Switcher Tabs -->
         <div class="flex items-center gap-2 p-1.5 bg-slate-900/90 border border-slate-800 rounded-2xl mb-4 backdrop-blur-xl">
             <button type="button" @click="activeTab = 'passkey'"
-                    :class="activeTab === 'passkey' ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/25 font-bold' : 'text-slate-400 hover:text-slate-200'"
+                    :class="activeTab === 'passkey' ? 'bg-gradient-to-r from-slate-600 to-indigo-600 text-white shadow-lg shadow-slate-500/25 font-bold' : 'text-slate-400 hover:text-slate-200'"
                     class="flex-1 py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer">
                 <span>🔑 Biometric Passkey</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] bg-purple-400/20 text-purple-200 font-medium">Recommended</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-400/20 text-slate-200 font-medium">Recommended</span>
             </button>
             <button type="button" @click="activeTab = 'totp'"
-                    :class="activeTab === 'totp' ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/25 font-bold' : 'text-slate-400 hover:text-slate-200'"
+                    :class="activeTab === 'totp' ? 'bg-gradient-to-r from-slate-600 to-indigo-600 text-white shadow-lg shadow-slate-500/25 font-bold' : 'text-slate-400 hover:text-slate-200'"
                     class="flex-1 py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                 <span>📱 Authenticator App</span>
             </button>
@@ -75,7 +75,7 @@
             <!-- TAB 1: PASSKEY ENROLLMENT (Enterprise PARITY) -->
             <div x-show="activeTab === 'passkey'" x-cloak class="space-y-5 text-center">
                 <div class="p-6 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
-                    <div class="w-16 h-16 mx-auto rounded-full bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 shadow-inner">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-slate-500/10 border border-slate-500/30 flex items-center justify-center text-slate-400 shadow-inner">
                         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 004 11a7.96 7.96 0 002.502 5.86"></path></svg>
                     </div>
                     <div>
@@ -88,11 +88,11 @@
                     <div class="text-left space-y-1.5">
                         <label for="mfa_enroll_passkeylabel" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Device / Workstation Label</label>
                         <input id="mfa_enroll_passkeylabel" type="text" x-model="passkeyLabel" placeholder="e.g. My Laptop (Windows 11)"
-                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500">
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-slate-500">
                     </div>
 
                     <button type="button" @click="enrollPasskeyNow()" :disabled="passkeyLoading"
-                            class="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+                            class="w-full py-3.5 bg-gradient-to-r from-slate-600 to-indigo-600 hover:from-slate-500 hover:to-indigo-500 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-slate-500/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
                         <span x-text="passkeyLoading ? 'Waiting for Biometric Prompt...' : 'Enroll Passkey & Authorize This Device'"></span>
                     </button>
@@ -124,7 +124,7 @@
                             <p class="text-[11px] text-slate-400 mt-0.5">If you can't scan the QR code, enter this key manually into Google or Microsoft Authenticator:</p>
                         </div>
                         <div class="flex items-center justify-center sm:justify-start gap-2">
-                            <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs font-bold text-purple-400 tracking-widest select-all">
+                            <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs font-bold text-slate-400 tracking-widest select-all">
                                 {{ chunk_split($secret, 4, ' ') }}
                             </span>
                             <button type="button" onclick="navigator.clipboard.writeText('{{ $secret }}'); alert('Secret key copied!');" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer" title="Copy Key">
@@ -150,10 +150,10 @@
                         </label>
                         <input id="mfa_enroll_code" type="text" name="code" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" required autofocus
                             placeholder="000000"
-                            class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white text-center font-mono font-bold text-lg tracking-[0.4em] focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 placeholder-slate-700 transition">
+                            class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white text-center font-mono font-bold text-lg tracking-[0.4em] focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500 placeholder-slate-700 transition">
                     </div>
 
-                    <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer">
+                    <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-slate-600 to-indigo-600 hover:from-slate-500 hover:to-indigo-500 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-slate-500/25 flex items-center justify-center gap-2 cursor-pointer">
                         <span>Activate Authenticator & Authorize Device</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                     </button>

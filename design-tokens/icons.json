@@ -1,0 +1,727 @@
+{
+  "$description": "Semantic icon registry (C10 U5). Canonical names are the only names application and slice views may reference. Values map those names through the current BlatUI/Lucide adapter; rtlMirror identifies directional glyphs that must be mirrored in RTL. This registry is data, not a foreign vocabulary leak: foreign names stay inside the adapter mapping.",
+  "adapter": "lucide",
+  "icons": {
+    "icon:activity": {
+      "lucide": "activity",
+      "rtlMirror": false
+    },
+    "icon:add": {
+      "lucide": "plus",
+      "rtlMirror": false
+    },
+    "icon:assistant": {
+      "lucide": "bot",
+      "rtlMirror": false
+    },
+    "icon:back": {
+      "lucide": "arrow-left",
+      "rtlMirror": true
+    },
+    "icon:ban": {
+      "lucide": "ban",
+      "rtlMirror": false
+    },
+    "icon:banknote": {
+      "lucide": "banknote",
+      "rtlMirror": false
+    },
+    "icon:bell": {
+      "lucide": "bell",
+      "rtlMirror": false
+    },
+    "icon:book-open": {
+      "lucide": "book-open",
+      "rtlMirror": false
+    },
+    "icon:bookmark": {
+      "lucide": "bookmark",
+      "rtlMirror": false
+    },
+    "icon:bot": {
+      "lucide": "bot",
+      "rtlMirror": false
+    },
+    "icon:branch": {
+      "lucide": "git-branch",
+      "rtlMirror": false
+    },
+    "icon:briefcase": {
+      "lucide": "briefcase",
+      "rtlMirror": false
+    },
+    "icon:building": {
+      "lucide": "building-2",
+      "rtlMirror": false
+    },
+    "icon:building-2": {
+      "lucide": "building-2",
+      "rtlMirror": false
+    },
+    "icon:calendar": {
+      "lucide": "calendar",
+      "rtlMirror": false
+    },
+    "icon:calendar-off": {
+      "lucide": "calendar-off",
+      "rtlMirror": false
+    },
+    "icon:cart": {
+      "lucide": "shopping-cart",
+      "rtlMirror": false
+    },
+    "icon:chart": {
+      "lucide": "chart-column",
+      "rtlMirror": false
+    },
+    "icon:check": {
+      "lucide": "check",
+      "rtlMirror": false
+    },
+    "icon:checkbox-unselected": {
+      "lucide": "square",
+      "rtlMirror": false
+    },
+    "icon:clipboard": {
+      "lucide": "clipboard",
+      "rtlMirror": false
+    },
+    "icon:close": {
+      "lucide": "x",
+      "rtlMirror": false
+    },
+    "icon:code": {
+      "lucide": "code",
+      "rtlMirror": false
+    },
+    "icon:collapse": {
+      "lucide": "chevron-up",
+      "rtlMirror": false
+    },
+    "icon:columns": {
+      "lucide": "columns-2",
+      "rtlMirror": false
+    },
+    "icon:compass": {
+      "lucide": "compass",
+      "rtlMirror": false
+    },
+    "icon:construction": {
+      "lucide": "construction",
+      "rtlMirror": false
+    },
+    "icon:copy": {
+      "lucide": "copy",
+      "rtlMirror": false
+    },
+    "icon:create": {
+      "lucide": "puzzle",
+      "rtlMirror": false
+    },
+    "icon:credit-card": {
+      "lucide": "credit-card",
+      "rtlMirror": false
+    },
+    "icon:crown": {
+      "lucide": "crown",
+      "rtlMirror": false
+    },
+    "icon:dashboard": {
+      "lucide": "layout-dashboard",
+      "rtlMirror": false
+    },
+    "icon:database": {
+      "lucide": "database",
+      "rtlMirror": false
+    },
+    "icon:delete": {
+      "lucide": "trash-2",
+      "rtlMirror": false
+    },
+    "icon:design": {
+      "lucide": "drafting-compass",
+      "rtlMirror": false
+    },
+    "icon:dna": {
+      "lucide": "dna",
+      "rtlMirror": false
+    },
+    "icon:document": {
+      "lucide": "file-text",
+      "rtlMirror": false
+    },
+    "icon:door": {
+      "lucide": "door-open",
+      "rtlMirror": false
+    },
+    "icon:download": {
+      "lucide": "download",
+      "rtlMirror": false
+    },
+    "icon:edit": {
+      "lucide": "pencil",
+      "rtlMirror": false
+    },
+    "icon:edit-alt": {
+      "lucide": "edit-2",
+      "rtlMirror": false
+    },
+    "icon:energy": {
+      "lucide": "zap",
+      "rtlMirror": false
+    },
+    "icon:error": {
+      "lucide": "circle-x",
+      "rtlMirror": false
+    },
+    "icon:error-alt": {
+      "lucide": "x-circle",
+      "rtlMirror": false
+    },
+    "icon:expand": {
+      "lucide": "chevron-down",
+      "rtlMirror": false
+    },
+    "icon:external": {
+      "lucide": "external-link",
+      "rtlMirror": true
+    },
+    "icon:external-indicator": {
+      "lucide": "arrow-up-right",
+      "rtlMirror": true
+    },
+    "icon:eye": {
+      "lucide": "eye",
+      "rtlMirror": false
+    },
+    "icon:file": {
+      "lucide": "file",
+      "rtlMirror": false
+    },
+    "icon:file-text": {
+      "lucide": "file-text",
+      "rtlMirror": false
+    },
+    "icon:filter": {
+      "lucide": "filter",
+      "rtlMirror": false
+    },
+    "icon:fingerprint": {
+      "lucide": "fingerprint",
+      "rtlMirror": false
+    },
+    "icon:first": {
+      "lucide": "chevrons-left",
+      "rtlMirror": true
+    },
+    "icon:flask": {
+      "lucide": "flask-conical",
+      "rtlMirror": false
+    },
+    "icon:flask-conical": {
+      "lucide": "flask-conical",
+      "rtlMirror": false
+    },
+    "icon:folder": {
+      "lucide": "folder",
+      "rtlMirror": false
+    },
+    "icon:folder-open": {
+      "lucide": "folder-open",
+      "rtlMirror": false
+    },
+    "icon:gallery": {
+      "lucide": "gallery-vertical-end",
+      "rtlMirror": false
+    },
+    "icon:git-merge": {
+      "lucide": "git-merge",
+      "rtlMirror": false
+    },
+    "icon:globe": {
+      "lucide": "globe",
+      "rtlMirror": false
+    },
+    "icon:graduation-cap": {
+      "lucide": "graduation-cap",
+      "rtlMirror": false
+    },
+    "icon:grid": {
+      "lucide": "layout-grid",
+      "rtlMirror": false
+    },
+    "icon:hand": {
+      "lucide": "hand",
+      "rtlMirror": false
+    },
+    "icon:handshake": {
+      "lucide": "handshake",
+      "rtlMirror": false
+    },
+    "icon:hash": {
+      "lucide": "hash",
+      "rtlMirror": false
+    },
+    "icon:health": {
+      "lucide": "heart-pulse",
+      "rtlMirror": false
+    },
+    "icon:help": {
+      "lucide": "help-circle",
+      "rtlMirror": false
+    },
+    "icon:hide": {
+      "lucide": "eye-off",
+      "rtlMirror": false
+    },
+    "icon:history": {
+      "lucide": "history",
+      "rtlMirror": false
+    },
+    "icon:home": {
+      "lucide": "home",
+      "rtlMirror": false
+    },
+    "icon:hourglass": {
+      "lucide": "hourglass",
+      "rtlMirror": false
+    },
+    "icon:id-card": {
+      "lucide": "id-card",
+      "rtlMirror": false
+    },
+    "icon:identity-card": {
+      "lucide": "id-card",
+      "rtlMirror": false
+    },
+    "icon:image": {
+      "lucide": "image",
+      "rtlMirror": false
+    },
+    "icon:inbox": {
+      "lucide": "inbox",
+      "rtlMirror": false
+    },
+    "icon:information": {
+      "lucide": "info",
+      "rtlMirror": false
+    },
+    "icon:invite": {
+      "lucide": "mail-plus",
+      "rtlMirror": false
+    },
+    "icon:key": {
+      "lucide": "key",
+      "rtlMirror": false
+    },
+    "icon:key-alt": {
+      "lucide": "key-round",
+      "rtlMirror": false
+    },
+    "icon:key-round": {
+      "lucide": "key-round",
+      "rtlMirror": false
+    },
+    "icon:landmark": {
+      "lucide": "landmark",
+      "rtlMirror": false
+    },
+    "icon:laptop": {
+      "lucide": "laptop",
+      "rtlMirror": false
+    },
+    "icon:layers": {
+      "lucide": "layers",
+      "rtlMirror": false
+    },
+    "icon:library": {
+      "lucide": "library",
+      "rtlMirror": false
+    },
+    "icon:lightbulb": {
+      "lucide": "lightbulb",
+      "rtlMirror": false
+    },
+    "icon:link": {
+      "lucide": "link",
+      "rtlMirror": true
+    },
+    "icon:list": {
+      "lucide": "list",
+      "rtlMirror": false
+    },
+    "icon:list-checks": {
+      "lucide": "list-checks",
+      "rtlMirror": false
+    },
+    "icon:loading": {
+      "lucide": "loader-circle",
+      "rtlMirror": false
+    },
+    "icon:loading-alt": {
+      "lucide": "loader-2",
+      "rtlMirror": false
+    },
+    "icon:locate": {
+      "lucide": "crosshair",
+      "rtlMirror": false
+    },
+    "icon:location": {
+      "lucide": "map-pin",
+      "rtlMirror": false
+    },
+    "icon:lock": {
+      "lucide": "lock",
+      "rtlMirror": false
+    },
+    "icon:magic": {
+      "lucide": "wand-2",
+      "rtlMirror": false
+    },
+    "icon:mail": {
+      "lucide": "mail",
+      "rtlMirror": false
+    },
+    "icon:manage": {
+      "lucide": "wrench",
+      "rtlMirror": false
+    },
+    "icon:map": {
+      "lucide": "map",
+      "rtlMirror": false
+    },
+    "icon:message": {
+      "lucide": "message-square",
+      "rtlMirror": false
+    },
+    "icon:minus": {
+      "lucide": "minus",
+      "rtlMirror": false
+    },
+    "icon:monitor": {
+      "lucide": "monitor",
+      "rtlMirror": false
+    },
+    "icon:more-horizontal": {
+      "lucide": "more-horizontal",
+      "rtlMirror": false
+    },
+    "icon:more-vertical": {
+      "lucide": "more-vertical",
+      "rtlMirror": false
+    },
+    "icon:mouse": {
+      "lucide": "mouse",
+      "rtlMirror": false
+    },
+    "icon:next": {
+      "lucide": "chevron-right",
+      "rtlMirror": true
+    },
+    "icon:operate": {
+      "lucide": "sliders-horizontal",
+      "rtlMirror": false
+    },
+    "icon:package": {
+      "lucide": "box",
+      "rtlMirror": false
+    },
+    "icon:palette": {
+      "lucide": "palette",
+      "rtlMirror": false
+    },
+    "icon:panel-left": {
+      "lucide": "panel-left",
+      "rtlMirror": true
+    },
+    "icon:panel-right": {
+      "lucide": "panel-right",
+      "rtlMirror": true
+    },
+    "icon:party": {
+      "lucide": "party-popper",
+      "rtlMirror": false
+    },
+    "icon:pencil": {
+      "lucide": "pencil",
+      "rtlMirror": false
+    },
+    "icon:pin": {
+      "lucide": "pin",
+      "rtlMirror": false
+    },
+    "icon:plan": {
+      "lucide": "compass",
+      "rtlMirror": false
+    },
+    "icon:play": {
+      "lucide": "play",
+      "rtlMirror": true
+    },
+    "icon:port": {
+      "lucide": "arrow-left-right",
+      "rtlMirror": true
+    },
+    "icon:previous": {
+      "lucide": "chevron-left",
+      "rtlMirror": true
+    },
+    "icon:processor": {
+      "lucide": "cpu",
+      "rtlMirror": false
+    },
+    "icon:qr-code": {
+      "lucide": "qr-code",
+      "rtlMirror": false
+    },
+    "icon:radio-unselected": {
+      "lucide": "circle",
+      "rtlMirror": false
+    },
+    "icon:receipt": {
+      "lucide": "receipt",
+      "rtlMirror": false
+    },
+    "icon:refresh": {
+      "lucide": "refresh-cw",
+      "rtlMirror": false
+    },
+    "icon:repository": {
+      "lucide": "folder-git-2",
+      "rtlMirror": false
+    },
+    "icon:rocket": {
+      "lucide": "rocket",
+      "rtlMirror": false
+    },
+    "icon:ruler": {
+      "lucide": "ruler",
+      "rtlMirror": false
+    },
+    "icon:save": {
+      "lucide": "save",
+      "rtlMirror": false
+    },
+    "icon:scale": {
+      "lucide": "scale",
+      "rtlMirror": false
+    },
+    "icon:scan": {
+      "lucide": "scan",
+      "rtlMirror": false
+    },
+    "icon:scanning": {
+      "lucide": "radar",
+      "rtlMirror": false
+    },
+    "icon:schema": {
+      "lucide": "table-properties",
+      "rtlMirror": false
+    },
+    "icon:scroll-text": {
+      "lucide": "scroll-text",
+      "rtlMirror": false
+    },
+    "icon:search": {
+      "lucide": "search",
+      "rtlMirror": false
+    },
+    "icon:send": {
+      "lucide": "send",
+      "rtlMirror": true
+    },
+    "icon:server": {
+      "lucide": "server",
+      "rtlMirror": false
+    },
+    "icon:settings": {
+      "lucide": "settings",
+      "rtlMirror": false
+    },
+    "icon:settings-alt": {
+      "lucide": "settings-2",
+      "rtlMirror": false
+    },
+    "icon:shield": {
+      "lucide": "shield",
+      "rtlMirror": false
+    },
+    "icon:shield-alert": {
+      "lucide": "shield-alert",
+      "rtlMirror": false
+    },
+    "icon:shield-check": {
+      "lucide": "shield-check",
+      "rtlMirror": false
+    },
+    "icon:shopping-bag": {
+      "lucide": "shopping-bag",
+      "rtlMirror": false
+    },
+    "icon:shopping-cart": {
+      "lucide": "shopping-cart",
+      "rtlMirror": false
+    },
+    "icon:sidebar": {
+      "lucide": "panel-left",
+      "rtlMirror": true
+    },
+    "icon:sign-in": {
+      "lucide": "log-in",
+      "rtlMirror": true
+    },
+    "icon:sign-out": {
+      "lucide": "log-out",
+      "rtlMirror": true
+    },
+    "icon:sliders": {
+      "lucide": "sliders",
+      "rtlMirror": false
+    },
+    "icon:sliders-horizontal": {
+      "lucide": "sliders-horizontal",
+      "rtlMirror": false
+    },
+    "icon:smartphone": {
+      "lucide": "smartphone",
+      "rtlMirror": false
+    },
+    "icon:sort-descending": {
+      "lucide": "arrow-down-wide-narrow",
+      "rtlMirror": false
+    },
+    "icon:sort-or-select": {
+      "lucide": "chevrons-up-down",
+      "rtlMirror": false
+    },
+    "icon:sparkles": {
+      "lucide": "sparkles",
+      "rtlMirror": false
+    },
+    "icon:sprout": {
+      "lucide": "sprout",
+      "rtlMirror": false
+    },
+    "icon:star": {
+      "lucide": "star",
+      "rtlMirror": false
+    },
+    "icon:status-alert": {
+      "lucide": "alert-circle",
+      "rtlMirror": false
+    },
+    "icon:status-success": {
+      "lucide": "check-circle",
+      "rtlMirror": false
+    },
+    "icon:status-success-alt": {
+      "lucide": "check-circle-2",
+      "rtlMirror": false
+    },
+    "icon:success": {
+      "lucide": "circle-check",
+      "rtlMirror": false
+    },
+    "icon:tag": {
+      "lucide": "tag",
+      "rtlMirror": false
+    },
+    "icon:target": {
+      "lucide": "target",
+      "rtlMirror": false
+    },
+    "icon:terminal": {
+      "lucide": "terminal",
+      "rtlMirror": false
+    },
+    "icon:theme-brand": {
+      "lucide": "feather",
+      "rtlMirror": false
+    },
+    "icon:theme-dark": {
+      "lucide": "moon",
+      "rtlMirror": false
+    },
+    "icon:theme-light": {
+      "lucide": "sun",
+      "rtlMirror": false
+    },
+    "icon:ticket": {
+      "lucide": "ticket",
+      "rtlMirror": false
+    },
+    "icon:time": {
+      "lucide": "clock",
+      "rtlMirror": false
+    },
+    "icon:timer": {
+      "lucide": "timer",
+      "rtlMirror": false
+    },
+    "icon:trash-2": {
+      "lucide": "trash-2",
+      "rtlMirror": false
+    },
+    "icon:trend-down": {
+      "lucide": "trending-down",
+      "rtlMirror": false
+    },
+    "icon:trend-up": {
+      "lucide": "trending-up",
+      "rtlMirror": false
+    },
+    "icon:undo": {
+      "lucide": "rotate-ccw",
+      "rtlMirror": true
+    },
+    "icon:unlock": {
+      "lucide": "unlock",
+      "rtlMirror": false
+    },
+    "icon:upload": {
+      "lucide": "cloud-upload",
+      "rtlMirror": false
+    },
+    "icon:upload-file": {
+      "lucide": "upload",
+      "rtlMirror": false
+    },
+    "icon:user": {
+      "lucide": "user",
+      "rtlMirror": false
+    },
+    "icon:users": {
+      "lucide": "users",
+      "rtlMirror": false
+    },
+    "icon:verified": {
+      "lucide": "badge-check",
+      "rtlMirror": false
+    },
+    "icon:view": {
+      "lucide": "eye",
+      "rtlMirror": false
+    },
+    "icon:wallet": {
+      "lucide": "wallet",
+      "rtlMirror": false
+    },
+    "icon:warning": {
+      "lucide": "triangle-alert",
+      "rtlMirror": false
+    },
+    "icon:warning-alt": {
+      "lucide": "alert-triangle",
+      "rtlMirror": false
+    },
+    "icon:webhook": {
+      "lucide": "webhook",
+      "rtlMirror": false
+    },
+    "icon:work": {
+      "lucide": "briefcase",
+      "rtlMirror": false
+    }
+  },
+  "version": "0.1.0"
+}

@@ -34,12 +34,26 @@ abstract class TestCase extends Orchestra
     {
         parent::setUp();
 
-        // The test slices path is one shared temp directory: clear any
-        // slices a previous test class generated (not every class cleans
-        // up after itself), so generation in this test starts empty.
+        // Clear any slices a previous test in this class generated
+        // (not every test cleans up after itself), so generation in
+        // this test starts empty. The path itself is per-class (see
+        // defineEnvironment), so this cannot touch another class.
         $slicesPath = config('laraslice.slices_path');
         if (is_string($slicesPath) && $slicesPath !== '' && is_dir($slicesPath)) {
             $this->app['files']->deleteDirectory($slicesPath);
+        }
+
+        // The discovery caches live in the skeleton's bootstrap
+        // cache (or the temp dir fallback) and are keyed by
+        // manifest path with mtime+size freshness: drop them so a
+        // cache written by an earlier class/run can never serve
+        // stale parsed manifests into this test.
+        foreach (['laraslice_slices.php', 'laraslice_manifest_data.php'] as $cacheFile) {
+            foreach ([$this->app->bootstrapPath('cache/'.$cacheFile), sys_get_temp_dir().'/'.$cacheFile] as $candidate) {
+                if (is_file($candidate)) {
+                    @unlink($candidate);
+                }
+            }
         }
 
         $this->app['view']->addLocation(dirname(__DIR__).'/resources/stubs/starter/views');
@@ -50,9 +64,41 @@ abstract class TestCase extends Orchestra
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
         $app['config']->set('database.default', 'testing');
         $app['config']->set('auth.providers.users.model', User::class);
-        $app['config']->set('laraslice.slices_path', sys_get_temp_dir().'/laraslice-test-app-slices');
+        // Fix-pass hygiene (Phase 0 stability note): the slices
+        // path is unique per test CLASS and per PROCESS. The old
+        // single shared temp dir let one class's generated slices
+        // (and the path-keyed, mtime/size-freshened manifest data
+        // cache) leak into another class or a later run, making
+        // full-suite results order/state-sensitive. setUp() still
+        // empties the class's own dir before every test, so the
+        // per-test semantics are unchanged — classes are simply
+        // isolated from each other now.
+        $app['config']->set('laraslice.slices_path', self::isolatedSlicesPath());
         $app['config']->set('laraslice.wizard.enabled', true);
         $app['config']->set('laraslice.ai.mcp_server.enabled', true);
+    }
+
+    /**
+     * The per-class, per-process slices directory for this test
+     * run. Deterministic within a class so every test in the
+     * class shares one root; unique across classes and runs.
+     */
+    protected static function isolatedSlicesPath(): string
+    {
+        return sys_get_temp_dir().'/laraslice-test-slices/'
+            .substr(md5(static::class), 0, 10).'-'.getmypid();
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+
+        // Remove this class's generated slices so repeated runs
+        // never inherit a previous run's leftovers.
+        $slicesPath = self::isolatedSlicesPath();
+        if (is_dir($slicesPath)) {
+            \Illuminate\Support\Facades\File::deleteDirectory($slicesPath);
+        }
     }
 
     /**

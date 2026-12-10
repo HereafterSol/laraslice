@@ -39,7 +39,38 @@ final class BlueprintValidator
             'table_prefix', 'multitenant', 'tenant_key', 'navigation', 'permissions', 'workflow', 'roles',
             'icon', 'priority', 'taxonomy', 'ui', 'dependencies', 'porting_notes', 'table_source',
             'enabled', 'table', 'autoname', 'conversions',
+            // Fix pass (Workstream C finding): the generator emits
+            // ui_benchmark (C10 rule U11) into every manifest; the
+            // blueprint schema must accept the generator's dialect or
+            // Design -> plan is unusable for real generated slices.
+            'ui_benchmark',
+            // Dialect bridge (demo Invoices finding): a persisted
+            // manifest carries generator-owned `active`/`namespace`
+            // plus the runtime-read `access` declaration
+            // (access.own_scope narrows records in
+            // ResolvesViewScope/DashboardUi). These are declaration
+            // content, not junk — accept and shape-validate them
+            // (below) instead of rejecting the whole slice or
+            // stripping them, which would silently drop own-scope
+            // narrowing on a Design apply.
+            'active', 'namespace', 'access',
         ], 'blueprint', $errors);
+
+        if (isset($blueprint['active']) && ! is_bool($blueprint['active'])) {
+            $errors[] = 'blueprint.active must be a boolean.';
+        }
+        if (isset($blueprint['namespace']) && (! is_string($blueprint['namespace'])
+            || preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $blueprint['namespace']) !== 1)) {
+            $errors[] = 'blueprint.namespace must be a valid PHP namespace.';
+        }
+        if (isset($blueprint['access'])) {
+            $this->validateAccessBlock($blueprint['access'], $errors);
+        }
+
+        // Phase 0 item 15: secrets only by reference. A
+        // secret-looking literal anywhere in the declaration is
+        // a lint error — values must be `secret://` references.
+        $this->lintSecretLiterals($blueprint, 'blueprint', $errors);
 
         $sv = $blueprint['schema_version'] ?? null;
         $spec = $blueprint['spec_version'] ?? null;
@@ -202,7 +233,12 @@ final class BlueprintValidator
                 // relational (an FK select draws options from records),
                 // so its map is validated when present, not required.
                 $isEnum = ($field['type'] ?? null) === 'enum';
-                $isSelect = ($field['input'] ?? null) === 'select';
+                // The manifest dialect also spells a select as the
+                // field type itself (`type: select`), not only as
+                // `input: select`.
+                $isSelect = ($field['type'] ?? null) === 'select'
+                    || ($field['input'] ?? null) === 'select'
+                    || ($field['input_type'] ?? null) === 'select';
                 if ($isEnum || $isSelect) {
                     $options = $field['options'] ?? null;
                     if ($isEnum && (! is_array($options) || $options === [])) {
@@ -358,7 +394,14 @@ final class BlueprintValidator
             $errors[] = 'description must be a string of at most 1000 characters.';
         }
 
-        if (isset($blueprint['domain']) && (! is_string($blueprint['domain']) || trim($blueprint['domain']) === '' || strlen($blueprint['domain']) > 120)) {
+        // Fix pass (Workstream C finding): the Design factory
+        // serializes a domain-less slice with `domain: ''` — an
+        // absent domain is legitimate, so only a non-empty value is
+        // shape-checked.
+        if (isset($blueprint['domain']) && is_string($blueprint['domain']) && trim($blueprint['domain']) === '') {
+            unset($blueprint['domain']);
+        }
+        if (isset($blueprint['domain']) && (! is_string($blueprint['domain']) || strlen($blueprint['domain']) > 120)) {
             $errors[] = 'domain must be a string of at most 120 characters.';
         }
 
@@ -448,7 +491,29 @@ final class BlueprintValidator
             if (! is_array($ui['directory'])) {
                 $errors[] = "{$path}.directory must be a map.";
             } else {
-                $this->checkKeys($ui['directory'], ['columns', 'quick_filters', 'sidebar_filters', 'row_actions', 'searchable', 'search_placeholder', 'summary_cards', 'bulk_actions', 'views', 'default_view', 'inline_edit'], "{$path}.directory", $errors);
+                // `report`/`reports`/`create_label` are live runtime
+                // declarations (BaseSliceWebController::report(),
+                // SliceManager report route + create-button label) —
+                // the validator lagged the runtime; accept and
+                // shape-validate rather than reject/strip.
+                $this->checkKeys($ui['directory'], ['columns', 'quick_filters', 'sidebar_filters', 'row_actions', 'searchable', 'search_placeholder', 'summary_cards', 'bulk_actions', 'views', 'default_view', 'inline_edit', 'presentation', 'report', 'reports', 'create_label'], "{$path}.directory", $errors);
+
+                if (isset($ui['directory']['create_label'])
+                    && (! is_string($ui['directory']['create_label']) || trim($ui['directory']['create_label']) === '' || strlen($ui['directory']['create_label']) > 80)) {
+                    $errors[] = "{$path}.directory.create_label must be a non-empty string of at most 80 characters.";
+                }
+                if (isset($ui['directory']['report'])) {
+                    $this->validateReportDecl($ui['directory']['report'], "{$path}.directory.report", $errors);
+                }
+                if (isset($ui['directory']['reports'])) {
+                    if (! is_array($ui['directory']['reports']) || ! array_is_list($ui['directory']['reports'])) {
+                        $errors[] = "{$path}.directory.reports must be a list.";
+                    } else {
+                        foreach ($ui['directory']['reports'] as $repIdx => $rep) {
+                            $this->validateReportDecl($rep, "{$path}.directory.reports.{$repIdx}", $errors, named: true);
+                        }
+                    }
+                }
 
                 if (isset($ui['directory']['columns'])) {
                     if (! is_array($ui['directory']['columns'])) {
@@ -461,7 +526,7 @@ final class BlueprintValidator
 
                                 continue;
                             }
-                            $this->checkKeys($col, ['handle', 'key', 'label', 'formatter', 'sortable', 'subtitle_handle', 'avatar_handle', 'badge_from', 'breakdown', 'inferred_from', 'type', 'class', 'html'], $colPath, $errors);
+                            $this->checkKeys($col, ['handle', 'key', 'label', 'formatter', 'sortable', 'subtitle_handle', 'avatar_handle', 'badge_from', 'breakdown', 'inferred_from', 'type', 'class', 'html', 'searchable'], $colPath, $errors);
                             if (empty($col['handle']) && ! empty($col['key'])) {
                                 $col['handle'] = $col['key'];
                             }
@@ -564,9 +629,24 @@ final class BlueprintValidator
 
                                 continue;
                             }
-                            $this->checkKeys($sec, ['key', 'title', 'grid', 'fields'], $secPath, $errors);
-                            if (empty($sec['key']) || ! is_string($sec['key'])) {
+                            $this->checkKeys($sec, ['key', 'title', 'grid', 'fields', 'name', 'description', 'columns', 'handle'], $secPath, $errors);
+                            // The generator dialect identifies a section
+                            // by `name` (mirrored into `title`) or by
+                            // `handle` (the manifest dialect's universal
+                            // identifier spelling); the blueprint
+                            // dialect uses `key`. Any one is a valid
+                            // section identifier, but two different
+                            // identifiers for one section is ambiguous
+                            // and still rejects.
+                            $secIds = array_filter([
+                                'key' => $sec['key'] ?? null,
+                                'name' => $sec['name'] ?? null,
+                                'handle' => $sec['handle'] ?? null,
+                            ], static fn ($v) => is_string($v) && $v !== '');
+                            if ($secIds === []) {
                                 $errors[] = "{$secPath}.key must be a non-empty string.";
+                            } elseif (isset($secIds['key'], $secIds['handle']) && $secIds['key'] !== $secIds['handle']) {
+                                $errors[] = "{$secPath}.handle and key must agree when both are declared.";
                             }
                             if (empty($sec['title']) || ! is_string($sec['title'])) {
                                 $errors[] = "{$secPath}.title must be a non-empty string.";
@@ -586,7 +666,7 @@ final class BlueprintValidator
 
                                             continue;
                                         }
-                                        $this->checkKeys($fld, ['handle', 'span', 'is_searchable', 'help', 'type', 'label', 'repeater_fields', 'add_button_text', 'model', 'table', 'foreign_key', 'document'], $fldPath, $errors);
+                                        $this->checkKeys($fld, ['handle', 'span', 'is_searchable', 'help', 'type', 'label', 'repeater_fields', 'add_button_text', 'model', 'table', 'foreign_key', 'document', 'width', 'searchable'], $fldPath, $errors);
                                         if (empty($fld['handle']) || ! is_string($fld['handle'])) {
                                             $errors[] = "{$fldPath}.handle must be a non-empty string.";
                                         }
@@ -697,11 +777,165 @@ final class BlueprintValidator
                     if (isset($field['input']) && ! isset($field['input_type'])) {
                         $blueprint['models'][$mi]['fields'][$fi]['input_type'] = $field['input'];
                     }
+                    // Dialect bridge: the generator serializes an
+                    // empty `options: {}` onto EVERY field, enum or
+                    // not. An empty map carries no declaration
+                    // content, so drop it; a NON-empty options map
+                    // on a non-enum/non-select field still rejects
+                    // in validate() — that is a genuinely invalid
+                    // blueprint, not a dialect artifact. (An enum
+                    // whose options were empty still rejects there:
+                    // its map is required and now absent.)
+                    if (($field['options'] ?? null) === []) {
+                        unset($blueprint['models'][$mi]['fields'][$fi]['options']);
+                    }
+                }
+            }
+        }
+
+        // Dialect bridge: a form section identified by `handle`
+        // (manifest spelling) canonicalises to `key` (blueprint
+        // spelling) so downstream consumers see one identifier.
+        // A conflicting key+handle pair is left untouched for
+        // validateUiBlock() to reject.
+        if (isset($blueprint['ui']['forms']['sections']) && is_array($blueprint['ui']['forms']['sections'])) {
+            foreach ($blueprint['ui']['forms']['sections'] as $si => $sec) {
+                if (! is_array($sec) || empty($sec['handle']) || ! is_string($sec['handle'])) {
+                    continue;
+                }
+                if (empty($sec['key'])) {
+                    $blueprint['ui']['forms']['sections'][$si]['key'] = $sec['handle'];
+                    unset($blueprint['ui']['forms']['sections'][$si]['handle']);
+                } elseif ($sec['key'] === $sec['handle']) {
+                    unset($blueprint['ui']['forms']['sections'][$si]['handle']);
                 }
             }
         }
 
         return $blueprint;
+    }
+
+    /**
+     * Shape-validate the runtime-read `access` declaration. Only
+     * `own_scope` exists at runtime (ResolvesViewScope /
+     * DashboardUi): a list of {field} or {relation, key?} clauses.
+     * Unknown keys reject — a typo'd scope key must never silently
+     * widen record visibility.
+     *
+     * @param  array<int, string>  $errors
+     */
+    private function validateAccessBlock(mixed $access, array &$errors): void
+    {
+        if (! is_array($access)) {
+            $errors[] = 'blueprint.access must be a map.';
+
+            return;
+        }
+        $this->checkKeys($access, ['own_scope'], 'blueprint.access', $errors);
+        if (! isset($access['own_scope'])) {
+            return;
+        }
+        if (! is_array($access['own_scope']) || ! array_is_list($access['own_scope'])) {
+            $errors[] = 'blueprint.access.own_scope must be a list of clauses.';
+
+            return;
+        }
+        foreach ($access['own_scope'] as $i => $clause) {
+            $clausePath = "blueprint.access.own_scope.{$i}";
+            if (! is_array($clause)) {
+                $errors[] = "{$clausePath} must be a map.";
+
+                continue;
+            }
+            $this->checkKeys($clause, ['field', 'relation', 'key'], $clausePath, $errors);
+            $hasField = isset($clause['field']);
+            $hasRelation = isset($clause['relation']);
+            if ($hasField === $hasRelation) {
+                $errors[] = "{$clausePath} must declare exactly one of field or relation.";
+            }
+            foreach (['field', 'relation', 'key'] as $k) {
+                if (isset($clause[$k]) && ! $this->isHandle($clause[$k])) {
+                    $errors[] = "{$clausePath}.{$k} must be a lowercase snake_case identifier.";
+                }
+            }
+            if ($hasField && isset($clause['key'])) {
+                $errors[] = "{$clausePath}.key is only supported with relation.";
+            }
+        }
+    }
+
+    /**
+     * Shape-validate a ui.directory.report / reports[] declaration
+     * (runtime: BaseSliceWebController::report()). Grouped form:
+     * {title?, group_by, group_label?, date_field?, aggregates[]};
+     * compare form: {title?, compare[]}; named reports add handle.
+     *
+     * @param  array<int, string>  $errors
+     */
+    private function validateReportDecl(mixed $report, string $path, array &$errors, bool $named = false): void
+    {
+        if (! is_array($report)) {
+            $errors[] = "{$path} must be a map.";
+
+            return;
+        }
+        $this->checkKeys($report, ['handle', 'title', 'group_by', 'group_label', 'date_field', 'aggregates', 'compare'], $path, $errors);
+        if ($named && ! $this->isHandle($report['handle'] ?? null)) {
+            $errors[] = "{$path}.handle must be a lowercase snake_case identifier.";
+        }
+        if (isset($report['title']) && (! is_string($report['title']) || trim($report['title']) === '' || strlen($report['title']) > 160)) {
+            $errors[] = "{$path}.title must be a non-empty string of at most 160 characters.";
+        }
+        foreach (['group_by', 'date_field'] as $k) {
+            if (isset($report[$k]) && ! $this->isHandle($report[$k])) {
+                $errors[] = "{$path}.{$k} must be a lowercase snake_case identifier.";
+            }
+        }
+        if (isset($report['group_label']) && (! is_string($report['group_label']) || trim($report['group_label']) === '')) {
+            $errors[] = "{$path}.group_label must be a non-empty string.";
+        }
+        $hasCompare = isset($report['compare']);
+        if ($hasCompare) {
+            if (! is_array($report['compare']) || ! array_is_list($report['compare']) || $report['compare'] === []) {
+                $errors[] = "{$path}.compare must be a non-empty list.";
+            } else {
+                foreach ($report['compare'] as $i => $source) {
+                    if (! is_array($source) || ! $this->isHandle($source['table'] ?? null)) {
+                        $errors[] = "{$path}.compare.{$i}.table must be a lowercase snake_case identifier.";
+                    }
+                }
+            }
+        }
+        if (isset($report['aggregates'])) {
+            if (! is_array($report['aggregates']) || ! array_is_list($report['aggregates']) || $report['aggregates'] === []) {
+                $errors[] = "{$path}.aggregates must be a non-empty list.";
+            } else {
+                foreach ($report['aggregates'] as $i => $agg) {
+                    $aggPath = "{$path}.aggregates.{$i}";
+                    if (! is_array($agg)) {
+                        $errors[] = "{$aggPath} must be a map.";
+
+                        continue;
+                    }
+                    $this->checkKeys($agg, ['fn', 'label', 'column'], $aggPath, $errors);
+                    if (! in_array($agg['fn'] ?? null, ['count', 'sum', 'avg', 'min', 'max'], true)) {
+                        $errors[] = "{$aggPath}.fn must be one of: count, sum, avg, min, max.";
+                    }
+                    if (empty($agg['label']) || ! is_string($agg['label'])) {
+                        $errors[] = "{$aggPath}.label must be a non-empty string.";
+                    }
+                    if (isset($agg['column']) && ! $this->isHandle($agg['column'])) {
+                        $errors[] = "{$aggPath}.column must be a lowercase snake_case identifier.";
+                    }
+                    if (($agg['fn'] ?? null) !== 'count' && ! isset($agg['column'])) {
+                        $errors[] = "{$aggPath}.column is required for {$agg['fn']} aggregates.";
+                    }
+                }
+            }
+        }
+        if (! $hasCompare && ! isset($report['group_by'])) {
+            $errors[] = "{$path} must declare group_by (grouped report) or compare (multi-source report).";
+        }
     }
 
     private function isHandle(mixed $value): bool
@@ -717,6 +951,35 @@ final class BlueprintValidator
             'boolean' => is_bool($default),
             default => is_string($default),
         };
+    }
+
+    /**
+     * Recursive secret-literal lint (E_SECRET_LITERAL). Keys
+     * that name a credential (password / secret / api_key /
+     * apikey / access_token / private_key) must not carry a
+     * literal value — only a `secret://` reference, an env
+     * placeholder, or an empty/null value. Field DEFINITIONS
+     * named e.g. `password` are untouched: this only fires when
+     * such a key holds a scalar VALUE that reads as a credential.
+     */
+    private function lintSecretLiterals(mixed $value, string $path, array &$errors): void
+    {
+        if (! is_array($value)) {
+            return;
+        }
+        foreach ($value as $key => $child) {
+            $childPath = $path.'.'.$key;
+            if (is_string($key) && preg_match('/(^|_)(password|secret|api_key|apikey|access_token|private_key)$/i', $key)) {
+                if (is_string($child) && trim($child) !== ''
+                    && ! str_starts_with($child, 'secret://')
+                    && ! str_starts_with($child, 'env:')
+                    && ! preg_match('/^\$\{[A-Z0-9_]+\}$/', trim($child))) {
+                    $errors[] = "E_SECRET_LITERAL: {$childPath} holds a literal secret. Use a secret:// reference instead — declarations never contain credentials.";
+                    continue;
+                }
+            }
+            $this->lintSecretLiterals($child, $childPath, $errors);
+        }
     }
 
     private function checkKeys(array $value, array $allowed, string $path, array &$errors): void

@@ -86,7 +86,9 @@ class SystemOperate
     {
         $dir ??= self::backupDir();
         if (! is_dir($dir)) {
-            mkdir($dir, 0775, true);
+            if (! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+                throw new \RuntimeException('Could not create the backup directory: '.$dir);
+            }
         }
         $mind = SystemMind::load();
         $includes = $mind['operations']['backups']['includes'] ?? ['db'];
@@ -98,11 +100,16 @@ class SystemOperate
             if ($driver === 'sqlite') {
                 $source = DB::connection()->getDatabaseName();
                 $target = $dir."/backup-{$stamp}.sqlite";
-                copy($source, $target);
+                if (! is_file($source) || ! @copy($source, $target)) {
+                    throw new \RuntimeException('Database backup failed: could not copy '.$source);
+                }
                 $created[] = basename($target);
             } else {
                 $target = $dir."/backup-{$stamp}.json";
-                file_put_contents($target, json_encode(['note' => 'Logical backup placeholder for driver '.$driver.' — configure a dump tool in operations.', 'at' => $stamp]));
+                $written = @file_put_contents($target, json_encode(['note' => 'Logical backup placeholder for driver '.$driver.' — configure a dump tool in operations.', 'at' => $stamp]));
+                if ($written === false) {
+                    throw new \RuntimeException('Database backup failed: could not write '.$target);
+                }
                 $created[] = basename($target);
             }
         }
@@ -115,11 +122,45 @@ class SystemOperate
                     $files[] = $f->getPathname().' ('.$f->getSize().' bytes)';
                 }
             }
-            file_put_contents($target, "Uploads manifest (contents stay in place; this lists what a full backup must copy):\n".implode("\n", $files));
+            $written = @file_put_contents($target, "Uploads manifest (contents stay in place; this lists what a full backup must copy):\n".implode("\n", $files));
+            if ($written === false) {
+                throw new \RuntimeException('Uploads backup manifest failed: could not write '.$target);
+            }
             $created[] = basename($target);
         }
 
         return implode(', ', $created);
+    }
+
+    /**
+     * Non-destructive backup/restore drill: create a backup and
+     * verify that it can be read back as a restore candidate.
+     */
+    public static function backupRestoreDrill(?string $dir = null): array
+    {
+        $created = self::runBackup($dir);
+        $names = array_values(array_filter(array_map('trim', explode(', ', $created))));
+        $verified = [];
+        $failed = [];
+        foreach ($names as $name) {
+            $path = rtrim($dir ?? self::backupDir(), '/').'/'.$name;
+            if (! is_file($path) || filesize($path) === 0) {
+                $failed[] = $name;
+            } else {
+                $verified[] = $name;
+            }
+        }
+
+        $record = [
+            'at' => gmdate('Y-m-d\TH:i:s\Z'),
+            'created' => $verified,
+            'failed' => $failed,
+            'restore_mode' => 'verify-only',
+        ];
+        $log = rtrim($dir ?? self::backupDir(), '/').'/drill.jsonl';
+        @file_put_contents($log, json_encode($record, JSON_UNESCAPED_SLASHES)."\n", FILE_APPEND | LOCK_EX);
+
+        return $record;
     }
 
     /** @return list<array<string, mixed>> */
@@ -132,6 +173,24 @@ class SystemOperate
         return DB::table('laraslice_audit_logs')->latest('id')->limit($limit)
             ->get(['id', 'slice', 'action', 'actor_email', 'entity_type', 'entity_id', 'created_at'])
             ->map(fn ($row) => (array) $row)->all();
+    }
+
+    /** Summarize the audit feed for a compact Operate display. */
+    public static function auditSummary(int $limit = 50): array
+    {
+        $entries = self::recentAudit($limit);
+        $byAction = [];
+        foreach ($entries as $entry) {
+            $action = trim((string) ($entry['action'] ?? 'unknown'));
+            $byAction[$action] = ($byAction[$action] ?? 0) + 1;
+        }
+        arsort($byAction);
+
+        return [
+            'entries' => count($entries),
+            'actions' => $byAction,
+            'latest' => $entries[0] ?? null,
+        ];
     }
 
     /**

@@ -4,9 +4,12 @@ namespace LaraSlice\Slices\Workflows\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LaraSlice\Core\Tenancy\Traits\HasTenant;
 
 class Workflow extends Model
 {
+    use HasTenant;
+
     protected $table = 'laraslice_workflows';
 
     protected $guarded = [];

@@ -330,7 +330,7 @@
 
             <!-- Right Interactive Coordinates & Radar Card -->
             <x-ui.card variant="sectioned" class="lg:col-span-2 border shadow-xs bg-slate-950 text-slate-100 p-6 flex flex-col justify-between relative overflow-hidden">
-                <div class="absolute -right-16 -top-16 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -right-16 -top-16 w-64 h-64 bg-slate-600/10 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
 
                 <div class="flex items-center justify-between z-10 mb-4">
@@ -346,7 +346,7 @@
                 <!-- Recent Coordinates Chips -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 z-10 my-2">
                     @foreach($locationRecords->whereNotNull('latitude')->take(4) as $geo)
-                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs flex items-center justify-between hover:border-purple-500/50 transition">
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs flex items-center justify-between hover:border-slate-500/50 transition">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="size-2 rounded-full bg-emerald-500 shrink-0"></span>
                                 <div class="truncate">
@@ -363,7 +363,7 @@
 
                 <div class="z-10 mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
                     <span class="flex items-center gap-1.5">
-                        <x-lucide-crosshair class="size-3 text-purple-400" />
+                        <x-lucide-crosshair class="size-3 text-slate-400" />
                         <span>High-accuracy WGS-84 coordinates</span>
                     </span>
                     <span class="font-mono text-[11px]">RFC-6238 Telemetry Parity</span>

@@ -65,9 +65,9 @@
                 <div class="flex items-center gap-3 px-4 py-2">
                     <span class="w-44 shrink-0 truncate text-[12px] font-medium text-foreground" title="{{ $label }}">{{ $label }}</span>
                     <div class="relative flex-1 h-5 rounded bg-muted/40">
-                        <div class="absolute top-0.5 h-4 rounded bg-primary/80" style="left: {{ $left }}%; width: {{ $width }}%;"></div>
+                        <div class="absolute top-0.5 h-4 rounded bg-primary/80" style="inset-inline-start: {{ $left }}%; width: {{ $width }}%;"></div>
                     </div>
-                    <span class="w-28 shrink-0 text-right text-[11px] text-muted-foreground">{{ $bar['start']->format('M j') }} – {{ $bar['end']->format('M j') }}</span>
+                    <span class="w-28 shrink-0 text-end text-[11px] text-muted-foreground">{{ $bar['start']->format('M j') }} – {{ $bar['end']->format('M j') }}</span>
                 </div>
             @endforeach
         </div>

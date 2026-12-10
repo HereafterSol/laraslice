@@ -21,6 +21,8 @@
 
 <div
     data-slot="sidebar-provider"
+    @laraslice-toggle-host-sidebar.window="toggle()"
+    @laraslice-set-host-sidebar.window="open = !!$event.detail.open"
     x-data="{
         open: {{ $defaultOpen ? 'true' : 'false' }},
         openMobile: false,

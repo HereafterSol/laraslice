@@ -173,7 +173,10 @@
         "user_checks",
         "user_push_devices",
         "user_resets",
-        "user_tokens"
+        "user_tokens",
+        "user_passkeys",
+        "user_recovery_codes",
+        "user_security_logs"
     ],
     "navigation": {
         "label": "User Management",
@@ -402,5 +405,23 @@
                 }
             ]
         }
-    }
+    },
+    "settings": [
+        {
+            "handle": "users",
+            "title": "Users",
+            "icon": "users",
+            "description": "Operational user-lifecycle options. Changes apply immediately — no deploy or env edit needed. The purge day count is a legal retention knob: it only takes effect while no Closure policy is declared in config, and purge stays disabled (fail closed) until a count is set somewhere.",
+            "fields": [
+                {
+                    "handle": "purge_min_anonymised_days",
+                    "key": "users.purge_min_anonymised_days",
+                    "label": "Purge after anonymised for (days)",
+                    "type": "number",
+                    "default": "",
+                    "help": "Blank = purge disabled unless declared in config (laraslice.users.purge_retention). A declared Closure policy always outranks this value."
+                }
+            ]
+        }
+    ]
 }

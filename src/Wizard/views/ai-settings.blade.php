@@ -58,8 +58,8 @@ function aiSettingsApp() {
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-                <div class="size-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-pink-500 text-white flex items-center justify-center shadow-sm">
-                    <x-lucide-bot class="size-5" />
+                <div class="size-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+                    <x-ui.icon name="icon:assistant" class="size-5" />
                 </div>
                 <span>AI Copilot & Model Settings</span>
             </h1>
@@ -69,7 +69,7 @@ function aiSettingsApp() {
             <x-ui.button type="button" @click="runTest(selectedProvider)" variant="outline" size="sm" x-bind:disabled="testLoading">
                 <template x-if="!testLoading">
                     <div class="flex items-center gap-1.5">
-                        <x-lucide-zap class="size-4 text-amber-500" />
+                        <x-ui.icon name="icon:energy" class="size-4 text-warning" />
                         <span>Test Active Model</span>
                     </div>
                 </template>
@@ -82,7 +82,7 @@ function aiSettingsApp() {
             </x-ui.button>
             @if (Route::has('laraslice.wizard.schema_studio'))
             <x-ui.button href="{{ route('laraslice.wizard.schema_studio') }}" as="a" variant="secondary" size="sm">
-                <x-lucide-layout-grid class="size-4 mr-1.5" />
+                <x-ui.icon name="icon:grid" class="size-4 me-1.5" />
                 <span>Schema Studio</span>
             </x-ui.button>
             @endif
@@ -91,16 +91,16 @@ function aiSettingsApp() {
 
     @if (session('success'))
         <div class="p-4 rounded-xl border border-success/30 bg-success/10 text-success text-sm font-medium flex items-center gap-2 shadow-xs">
-            <x-lucide-check-circle class="size-4 shrink-0" />
+            <x-ui.icon name="icon:success" class="size-4 shrink-0" />
             <span>{{ session('success') }}</span>
         </div>
     @endif
 
     <!-- Test Result Alert (Dynamic) -->
-    <div x-show="testResult" x-transition class="p-4 rounded-xl border text-xs shadow-sm flex items-start justify-between gap-3"
-         :class="testResult && testResult.success ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-destructive/30 bg-destructive/10 text-destructive'">
+    <div x-show="testResult" x-transition role="status" aria-live="polite" class="p-4 rounded-xl border text-xs shadow-sm flex items-start justify-between gap-3"
+         :class="testResult && testResult.success ? 'border-success/30 bg-success/10 text-success' : 'border-destructive/30 bg-destructive/10 text-destructive'">
         <div class="flex items-start gap-2.5">
-            <x-lucide-activity class="size-4 shrink-0 mt-0.5" />
+            <x-ui.icon name="icon:activity" class="size-4 shrink-0 mt-0.5" />
             <div>
                 <div class="font-bold flex items-center gap-2">
                     <span x-text="testResult && testResult.success ? 'Diagnostic Test Passed' : 'Diagnostic Test Failed'"></span>
@@ -109,16 +109,16 @@ function aiSettingsApp() {
                 <p class="mt-1 whitespace-pre-wrap font-mono text-[11px]" x-text="testResult ? testResult.message : ''"></p>
             </div>
         </div>
-        <button type="button" @click="testResult = null" class="text-muted-foreground hover:text-foreground">
-            <x-lucide-x class="size-4" />
+        <button type="button" @click="testResult = null" aria-label="Dismiss test result" class="min-h-6 min-w-6 inline-flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer">
+            <x-ui.icon name="icon:close" class="size-4" />
         </button>
     </div>
 
     <!-- Quick Telemetry Cards -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div class="p-4 rounded-2xl bg-card border border-border shadow-xs flex items-center gap-3">
-            <div class="size-10 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
-                <x-lucide-cpu class="size-5" />
+            <div class="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <x-ui.icon name="icon:processor" class="size-5" />
             </div>
             <div>
                 <span class="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Active Provider</span>
@@ -127,32 +127,32 @@ function aiSettingsApp() {
         </div>
 
         <div class="p-4 rounded-2xl bg-card border border-border shadow-xs flex items-center gap-3">
-            <div class="size-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-                <x-lucide-database class="size-5" />
+            <div class="size-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+                <x-ui.icon name="icon:database" class="size-5" />
             </div>
             <div>
                 <span class="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Live Telemetry</span>
-                <p class="text-sm font-bold text-emerald-600">Active ({{ $context['database_metrics']['users_total'] ?? 0 }} Users)</p>
+                <p class="text-sm font-bold text-success">Active ({{ $context['database_metrics']['users_total'] ?? 0 }} Users)</p>
             </div>
         </div>
 
         <div class="p-4 rounded-2xl bg-card border border-border shadow-xs flex items-center gap-3">
-            <div class="size-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
-                <x-lucide-help-circle class="size-5" />
+            <div class="size-10 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                <x-ui.icon name="icon:help" class="size-5" />
             </div>
             <div>
                 <span class="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Clarifying Questions</span>
-                <p class="text-sm font-bold text-purple-600">(3-Step)</p>
+                <p class="text-sm font-bold text-muted-foreground">(3-Step)</p>
             </div>
         </div>
 
         <div class="p-4 rounded-2xl bg-card border border-border shadow-xs flex items-center gap-3">
-            <div class="size-10 rounded-xl bg-pink-500/10 text-pink-500 flex items-center justify-center shrink-0">
-                <x-lucide-message-square class="size-5" />
+            <div class="size-10 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0">
+                <x-ui.icon name="icon:message" class="size-5" />
             </div>
             <div>
                 <span class="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Floating Bubble</span>
-                <p class="text-sm font-bold text-pink-600">Enabled</p>
+                <p class="text-sm font-bold text-info">Enabled</p>
             </div>
         </div>
     </div>
@@ -162,21 +162,21 @@ function aiSettingsApp() {
         <!-- Navigation Tabs -->
         <div class="flex items-center gap-2 border-b border-border px-6 pt-3 bg-muted/20 overflow-x-auto">
             <button type="button" @click="setTab('providers')" 
-                    class="pb-3 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2"
+                    class="min-h-6 pb-3 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2 cursor-pointer"
                     :class="activeTab === 'providers' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'">
-                <x-lucide-cpu class="size-4" />
+                <x-ui.icon name="icon:processor" class="size-4" />
                 <span>AI Providers & Models</span>
             </button>
             <button type="button" @click="setTab('behavior')" 
-                    class="pb-3 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2"
+                    class="min-h-6 pb-3 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2 cursor-pointer"
                     :class="activeTab === 'behavior' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'">
-                <x-lucide-sliders class="size-4" />
+                <x-ui.icon name="icon:sliders" class="size-4" />
                 <span>Copilot Reasoning & Telemetry</span>
             </button>
             <button type="button" @click="setTab('mcp')" 
-                    class="pb-3 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2"
+                    class="min-h-6 pb-3 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2 cursor-pointer"
                     :class="activeTab === 'mcp' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'">
-                <x-lucide-terminal class="size-4" />
+                <x-ui.icon name="icon:terminal" class="size-4" />
                 <span>MCP Server & IDE Tools</span>
             </button>
         </div>
@@ -200,17 +200,17 @@ function aiSettingsApp() {
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-bold text-xs text-foreground flex items-center gap-1.5">
                                 @if($prov['id'] === 'opencode')
-                                    <x-lucide-sparkles class="size-3.5 text-emerald-500" />
+                                    <x-ui.icon name="icon:sparkles" class="size-3.5 text-success" />
                                 @elseif($prov['id'] === 'openai')
-                                    <x-lucide-box class="size-3.5 text-indigo-500" />
+                                    <x-ui.icon name="icon:package" class="size-3.5 text-primary" />
                                 @elseif($prov['id'] === 'gemini')
-                                    <x-lucide-sun class="size-3.5 text-blue-500" />
+                                    <x-ui.icon name="icon:theme-light" class="size-3.5 text-info" />
                                 @elseif($prov['id'] === 'anthropic')
-                                    <x-lucide-feather class="size-3.5 text-amber-500" />
+                                    <x-ui.icon name="icon:sparkles" class="size-3.5 text-warning" />
                                 @elseif($prov['id'] === 'openrouter')
-                                    <x-lucide-layers class="size-3.5 text-purple-500" />
+                                    <x-ui.icon name="icon:layers" class="size-3.5 text-muted-foreground" />
                                 @else
-                                    <x-lucide-server class="size-3.5 text-slate-500" />
+                                    <x-ui.icon name="icon:server" class="size-3.5 text-muted-foreground" />
                                 @endif
                                 <span>{{ $prov['name'] }}</span>
                             </span>
@@ -305,10 +305,10 @@ function aiSettingsApp() {
                     </div>
 
                                         <!-- OpenCode Free & API Credentials -->
-                    <div x-show="selectedProvider === 'opencode'" class="p-5 rounded-xl bg-emerald-500/5 border border-emerald-500/30 space-y-4">
+                    <div x-show="selectedProvider === 'opencode'" class="p-5 rounded-xl bg-success/5 border border-success/30 space-y-4">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
-                                <x-lucide-sparkles class="size-4 text-emerald-500" />
+                                <x-ui.icon name="icon:sparkles" class="size-4 text-success" />
                                 <span class="text-xs font-bold text-foreground">OpenCode Zen — 6 Free High-Speed Models</span>
                             </div>
                             <x-ui.badge variant="success" class="text-[10px] font-mono">Official OpenCode API</x-ui.badge>
@@ -323,7 +323,7 @@ function aiSettingsApp() {
                             <div class="space-y-1.5">
                                 <x-ui.label for="opencode_model">Free Model Selection (8 Models)</x-ui.label>
                                 <select id="opencode_model" name="opencode_model" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
-                                    <option value="big-pickle" {{ ($settings['opencode_model'] ?? 'big-pickle') === 'big-pickle' ? 'selected' : '' }}>big-pickle (Big Pickle) ⭐ Recommended</option>
+                                    <option value="big-pickle" {{ ($settings['opencode_model'] ?? 'big-pickle') === 'big-pickle' ? 'selected' : '' }}>big-pickle (Big Pickle) Recommended</option>
                                     <option value="beam-free" {{ ($settings['opencode_model'] ?? '') === 'beam-free' ? 'selected' : '' }}>beam-free (Beam)</option>
                                     <option value="flint-40b-free" {{ ($settings['opencode_model'] ?? '') === 'flint-40b-free' ? 'selected' : '' }}>flint-40b-free (Flint 40B)</option>
                                     <option value="mimo-v2.6-flash-free" {{ ($settings['opencode_model'] ?? '') === 'mimo-v2.6-flash-free' ? 'selected' : '' }}>mimo-v2.6-flash-free (Mimo 2.6 Flash)</option>
@@ -336,10 +336,10 @@ function aiSettingsApp() {
                             </div>
                         </div>
 
-                        <div class="pt-2 border-t border-emerald-500/20 flex items-center justify-between">
-                            <span class="text-[11px] text-muted-foreground">✅ Test with prompt: <em>"What is 2+2?"</em> or ask framework questions.</span>
+                        <div class="pt-2 border-t border-success/20 flex items-center justify-between">
+                            <span class="text-[11px] text-muted-foreground"><x-ui.icon name="icon:status-success" /> Test with prompt: <em>"What is 2+2?"</em> or ask framework questions.</span>
                             <x-ui.button type="button" @click="runTest('opencode')" variant="outline" size="sm" class="text-xs shrink-0">
-                                <x-lucide-zap class="size-3.5 mr-1 text-emerald-500" />
+                                <x-ui.icon name="icon:energy" class="size-3.5 me-1 text-success" />
                                 <span>Test 2+2 Connection</span>
                             </x-ui.button>
                         </div>
@@ -388,8 +388,8 @@ function aiSettingsApp() {
                     <p class="text-xs text-muted-foreground">Connect Cursor, Antigravity, and Claude Code directly to your LaraSlice framework.</p>
                 </div>
 
-                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300">
-                    <div class="text-slate-400 mb-2">// In .cursor/mcp.json</div>
+                <div class="p-4 rounded-xl bg-muted border border-border text-xs font-mono text-foreground">
+                    <div class="text-muted-foreground mb-2">// In .cursor/mcp.json</div>
                     <pre><code>{
   "mcpServers": {
     "laraslice": {
@@ -415,7 +415,7 @@ function aiSettingsApp() {
             <!-- Submit Button Bar -->
             <div class="flex items-center justify-between pt-5 border-t border-border">
                 <x-ui.button type="button" @click="runTest(selectedProvider)" variant="outline">
-                    <x-lucide-zap class="size-4 mr-1.5 text-amber-500" />
+                    <x-ui.icon name="icon:energy" class="size-4 me-1.5 text-warning" />
                     <span>Run Connection Test</span>
                 </x-ui.button>
 

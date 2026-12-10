@@ -41,6 +41,7 @@ class ThemeServerSaveTest extends TestCase
         Setting::set('theme.preset', 'emerald', 'theme');
 
         $this->actingAs($admin)
+            ->withSession(['mfa_verified_at' => now()->timestamp])
             ->get('/laraslice/studio?mode=design&view=schema')
             ->assertOk()
             ->assertSee('window.__lsTheme', false)

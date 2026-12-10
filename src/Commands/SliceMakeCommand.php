@@ -4,22 +4,25 @@ namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
 use InvalidArgumentException;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Generator\FlutterSliceGenerator;
 use LaraSlice\Generator\SliceGenerator;
 use Throwable;
 
 class SliceMakeCommand extends Command
 {
+    use JsonOutput;
     protected $signature = 'slice:make {name* : Name(s) of the vertical slice(s) (e.g. Product or Companies Contacts Deals)}
                             {--domain= : Domain group for the slice(s) (e.g. CRM, Billing, ECommerce)}
                             {--workflow : Include state machine workflow support}
                             {--field=* : Add a field as name:type (repeatable, e.g. --field=sku:string)}
-                            {--flutter : Also generate corresponding Flutter client slice}';
+                            {--flutter : Also generate corresponding Flutter client slice} {--format=text : Output format: text or json}';
 
     protected $description = 'Scaffold complete, end-to-end vertical slice module(s) for Laravel and Flutter (LaraSlice style)';
 
     public function handle(): int
     {
+        $this->beginJson();
         $names = (array) $this->argument('name');
         $domain = $this->option('domain') ? trim((string) $this->option('domain')) : null;
         $includeWorkflow = (bool) $this->option('workflow');
@@ -32,7 +35,8 @@ class SliceMakeCommand extends Command
         }
 
         $count = count($names);
-        if ($domain) {
+        $jsonResults = [];
+        if ($domain && ! $this->wantsJson()) {
             $this->info("⚡ Scaffolding {$count} Slice(s) in Domain [{$domain}]: ".implode(', ', $names));
         }
 
@@ -50,13 +54,20 @@ class SliceMakeCommand extends Command
                     'domain' => $domain,
                 ]);
                 $createdDirs[] = $sliceDir;
+                $jsonResults[] = ['name' => $name, 'success' => true, 'directory' => $sliceDir];
             } catch (InvalidArgumentException $exception) {
-                $this->components->error("{$prefix}".$exception->getMessage());
+                if (! $this->wantsJson()) {
+                    $this->components->error("{$prefix}".$exception->getMessage());
+                }
+                $jsonResults[] = ['name' => $name, 'success' => false, 'error' => $exception->getMessage()];
                 $failed++;
 
                 continue;
             } catch (Throwable $exception) {
-                $this->components->error("{$prefix}Slice generation failed: ".$exception->getMessage());
+                if (! $this->wantsJson()) {
+                    $this->components->error("{$prefix}Slice generation failed: ".$exception->getMessage());
+                }
+                $jsonResults[] = ['name' => $name, 'success' => false, 'error' => $exception->getMessage()];
                 $failed++;
 
                 continue;
@@ -83,6 +94,20 @@ class SliceMakeCommand extends Command
             if ($count > 1) {
                 $this->newLine();
             }
+        }
+
+        if (! ($failed > 0 && $failed === $count)) {
+            $defaultGuide = ! str_contains(str_replace('\\', '/', base_path()), 'vendor/orchestra/testbench-core');
+            if ((bool) config('laraslice.scaffold_agent_guide', $defaultGuide)) {
+                try {
+                    \LaraSlice\Support\AgentGuide::write(false);
+                } catch (Throwable) {
+                }
+            }
+        }
+
+        if ($this->wantsJson()) {
+            return $this->emitJson(['success' => $failed < $count, 'created' => $jsonResults], ($failed > 0 && $failed === $count) ? Command::FAILURE : Command::SUCCESS);
         }
 
         if ($failed > 0 && $failed === $count) {

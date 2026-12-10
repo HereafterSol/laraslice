@@ -53,7 +53,7 @@
     ></div>
     {{-- fixed container --}}
     <div
-        class="fixed inset-y-0 z-10 hidden h-svh transition-[left,right,width,transform] duration-200 ease-linear md:flex {{ $isLeft ? 'left-0' : 'right-0' }}"
+        class="fixed inset-y-0 z-10 hidden h-svh transition-[left,right,width,transform] duration-200 ease-linear md:flex {{ $isLeft ? 'start-0' : 'end-0' }}"
         :style="open
             ? 'width: var(--sidebar-width, 18rem)'
             : (@js($collapsible) === 'icon'
@@ -106,7 +106,7 @@
                  (`id`) or would fight the dialog semantics this panel already declares. An
                  `x-data` here is deliberate: this copy of the slot needs its own scope, and
                  only one of the two copies is ever on screen. --}}
-            {{ $attributes->except(['id', 'role', 'aria-modal', 'aria-label', 'tabindex'])->twMerge('bg-sidebar text-sidebar-foreground fixed inset-y-0 '.($isLeft ? 'left-0' : 'right-0').' z-50 flex h-svh w-(--sidebar-width) flex-col') }}
+            {{ $attributes->except(['id', 'role', 'aria-modal', 'aria-label', 'tabindex'])->twMerge('bg-sidebar text-sidebar-foreground fixed inset-y-0 '.($isLeft ? 'start-0' : 'end-0').' z-50 flex h-svh w-(--sidebar-width) flex-col') }}
         >
             {{ $slot }}
         </div>

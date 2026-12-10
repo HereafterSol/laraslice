@@ -13,7 +13,7 @@
     dt { font-size: .7rem; color: #666; }
     dd { margin: .15rem 0 0; font-size: .9rem; }
     table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
-    th, td { border: 1px solid #ccc; padding: .35rem .5rem; font-size: .85rem; text-align: left; }
+    th, td { border: 1px solid #ccc; padding: .35rem .5rem; font-size: .85rem; text-align: start; }
     th { background: #f4f4f5; }
     .child { grid-column: 1 / -1; }
     @media print { .print-btn { display: none; } body { margin: 0; } }

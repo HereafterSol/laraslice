@@ -5,7 +5,6 @@
 <link href="{{ url(request()->path()) }}" rel="canonical" />
 <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport" />
 <meta content="LaraSlice Modular Vertical Slice Enterprise Application" name="description" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
 <!-- Fast Instant Theme Restorer: Prevents Flash of Unstyled Theme before Alpine boots -->
 {{-- Server-saved brand theme (Settings → Theme, Stage C-3):
@@ -54,6 +53,13 @@
         const inputStyle = pick('inputStyle');
         if (inputStyle && inputStyle !== 'outline') {
             document.documentElement.setAttribute('data-input-style', inputStyle);
+        }
+
+        const soul = pick('soul');
+        if (soul && soul !== 'default') {
+            document.documentElement.setAttribute('data-soul', soul);
+        } else {
+            document.documentElement.removeAttribute('data-soul');
         }
     } catch (e) {}
 })();

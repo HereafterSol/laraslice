@@ -30,7 +30,7 @@
         <span>Sort: {{ $lsSortLabel }}</span>
         <x-lucide-chevron-down class="size-3.5 text-muted-foreground" />
     </button>
-    <div x-show="open" x-cloak class="absolute right-0 z-30 mt-1.5 max-h-72 w-52 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-lg">
+    <div x-show="open" x-cloak class="absolute end-0 z-30 mt-1.5 max-h-72 w-52 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-lg">
         @foreach($lsSortOptions as $lsOpt)
             <a href="{{ request()->fullUrlWithQuery(['sortBy' => $lsOpt['name'], 'sortDesc' => in_array($lsOpt['type'], ['date', 'datetime', 'number'], true) || in_array($lsOpt['name'], ['created_at', 'updated_at', 'id'], true) ? '1' : '0']) }}"
                class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium {{ $lsSortBy === $lsOpt['name'] ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground' }}">
@@ -49,7 +49,7 @@
         <span>List View</span>
         <x-lucide-chevron-down class="size-3.5 text-muted-foreground" />
     </button>
-    <div x-show="open" x-cloak class="absolute right-0 z-30 mt-1.5 w-60 rounded-xl border border-border bg-card p-1 shadow-lg">
+    <div x-show="open" x-cloak class="absolute end-0 z-30 mt-1.5 w-60 rounded-xl border border-border bg-card p-1 shadow-lg">
         <a href="{{ request()->url() }}" class="block rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Default view</a>
         @foreach(($listViews ?? []) as $lsView)
             <div class="flex items-center gap-1">

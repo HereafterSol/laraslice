@@ -1,0 +1,8 @@
+# Protected Policy-as-Code & Security Boundaries
+# Runtime admins cannot weaken controls covered by these paths without reviewed commits.
+/policy/studio-policy.yaml @sec-admin @security-team
+/.github/CODEOWNERS @sec-admin @security-team
+/schemas/ @architecture-owners @sec-admin
+/conformance/ @architecture-owners @sec-admin
+/src/Core/Security/ @sec-admin @security-team
+/src/Core/Governance/ @sec-admin @security-team

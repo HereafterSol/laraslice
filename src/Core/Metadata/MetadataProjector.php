@@ -90,6 +90,13 @@ final class MetadataProjector
                 fn (array $row): bool => strcasecmp((string) $row['domain'], $domain) === 0
             ));
         }
+        $q = isset($options['q']) ? strtolower(trim((string) $options['q'])) : '';
+        if ($q !== '') {
+            $rows = array_values(array_filter(
+                $rows,
+                fn (array $row): bool => str_contains(strtolower((string) ($row['id'] ?? '').' '.($row['name'] ?? '').' '.($row['title'] ?? '').' '.($row['domain'] ?? '')), $q)
+            ));
+        }
         $filtered = count($rows);
 
         $perPage = max(1, min(500, (int) ($options['per_page'] ?? 250)));
@@ -126,8 +133,26 @@ final class MetadataProjector
         } else {
             $envelope['slices'] = $pageRows;
         }
+        if (! empty($options['grouped'])) {
+            $byDomain = [];
+            foreach ($pageRows as $row) {
+                $dom = (string) ($row['domain'] ?? 'General');
+                $byDomain[$dom][] = $row;
+            }
+            $envelope['groups'] = $byDomain;
+        }
 
         return $envelope;
+    }
+
+    /** Invalidate cached index state across nodes (paired with SliceManager::clearCache). */
+    public static function invalidateIndex(): void
+    {
+        try {
+            $next = (int) Cache::get(self::CACHE_PREFIX.':version', 1) + 1;
+            Cache::forever(self::CACHE_PREFIX.':version', $next);
+        } catch (\Throwable) {
+        }
     }
 
     /**

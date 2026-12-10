@@ -1,49 +1,27 @@
 <!DOCTYPE html>
-<html class="h-full scroll-smooth" dir="ltr" lang="en">
+<html class="h-full scroll-smooth dark" dir="{{ in_array(app()->getLocale(), ['ar','ur','fa','he','ps','sd'], true) ? 'rtl' : 'ltr' }}" lang="{{ str_replace('_','-',app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>LaraSlice Studio</title>
-    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.4/dist/cdn.min.js" integrity="sha384-5/joNqFnRyVWzXp99bHot6RHG+EksGp+USSgZwPar7T9SD9PKKER37n/8bXBAZGd" crossorigin="anonymous"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        primary: {
-                            DEFAULT: '#f59e0b',
-                            foreground: '#09090b',
-                        },
-                        secondary: {
-                            DEFAULT: '#27272a',
-                            foreground: '#fafafa',
-                        },
-                        background: '#09090b',
-                        foreground: '#fafafa',
-                        card: '#18181b',
-                        border: '#27272a',
-                        muted: {
-                            DEFAULT: '#27272a',
-                            foreground: '#a1a1aa',
-                        },
-                        destructive: {
-                            DEFAULT: '#ef4444',
-                            foreground: '#fafafa',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    {{-- Styling/JS come from the host app's own Vite build — never a third-party
+         CDN: the Studio is the framework's showcase surface and must render on
+         offline and self-hosted installs too. The Studio keeps its dark identity
+         through the host theme's .dark palette (the <html> class above); its
+         amber primary is scoped to this page through the theme variables,
+         replacing the old CDN Tailwind config. --}}
+    @if(file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-        code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+        :root {
+            --primary: oklch(0.769 0.166 70.08); /* Studio amber, formerly #f59e0b */
+            --primary-foreground: oklch(0.145 0 0);
+            --ring: oklch(0.769 0.166 70.08);
+        }
+        [x-cloak] { display: none !important; }
+        code, pre, .font-mono { font-family: var(--font-mono); }
     </style>
 </head>
 <body class="min-h-screen bg-background text-foreground antialiased flex flex-col selection:bg-primary/20 selection:text-primary">

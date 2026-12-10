@@ -27,18 +27,18 @@ class StudioPolishTest extends TestCase
 
     public function test_panel_blades_have_balanced_divs(): void
     {
-        foreach (['wizard-panel.blade.php', 'design-panel.blade.php', 'port-panel.blade.php'] as $panel) {
+        foreach (['wizard-panel.blade.php', 'create-panel.blade.php', 'manage-panel.blade.php', 'wizard-modals.blade.php', 'design-panel.blade.php', 'port-panel.blade.php'] as $panel) {
             $this->assertSame(0, $this->divDepth($this->blade($panel)), $panel.' has unbalanced <div> tags');
         }
     }
 
     public function test_create_wizard_has_no_duplicated_sidebar_wrapper(): void
     {
-        $wizard = $this->blade('wizard-panel.blade.php');
-        $this->assertSame(1, substr_count($wizard, 'hidden md:block col-span-12 md:col-span-5 lg:col-span-4 space-y-6'));
+        $create = $this->blade('create-panel.blade.php');
+        $this->assertSame(1, substr_count($create, 'hidden md:block col-span-12 md:col-span-5 lg:col-span-4 space-y-6'));
         $this->assertStringNotContainsString(
             "hidden md:block col-span-12 md:col-span-5 lg:col-span-4 space-y-6\">\n            <div class=\"col-span-12 md:col-span-5 lg:col-span-4 space-y-6\">",
-            $wizard
+            $create
         );
     }
 
@@ -60,10 +60,10 @@ class StudioPolishTest extends TestCase
 
     public function test_manage_header_groups_destructive_actions_behind_danger_menu(): void
     {
-        $wizard = $this->blade('wizard-panel.blade.php');
-        $this->assertStringContainsString('dangerOpen', $wizard);
-        $this->assertStringContainsString('Wipe data…', $wizard);
-        $this->assertStringContainsString('Remove slice…', $wizard);
+        $manage = $this->blade('manage-panel.blade.php');
+        $this->assertStringContainsString('dangerOpen', $manage);
+        $this->assertStringContainsString('Wipe data…', $manage);
+        $this->assertStringContainsString('Remove slice…', $manage);
     }
 
     public function test_port_panel_header_zone_is_sticky(): void

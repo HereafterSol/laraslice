@@ -30,8 +30,8 @@
                 stroke-dasharray="{{ $arcLength }}" stroke-dashoffset="{{ $arcOffset }}" />
         </svg>
         <span class="absolute bottom-4 inset-x-0 text-center text-[15px] font-semibold text-foreground">{{ $percentText }}%</span>
-        <span class="absolute bottom-0 left-1 text-[10px] text-muted-foreground">0</span>
-        <span class="absolute bottom-0 right-1 text-[10px] text-muted-foreground">{{ $maxText }}</span>
+        <span class="absolute bottom-0 start-1 text-[10px] text-muted-foreground">0</span>
+        <span class="absolute bottom-0 end-1 text-[10px] text-muted-foreground">{{ $maxText }}</span>
     </div>
 </div>
 @else

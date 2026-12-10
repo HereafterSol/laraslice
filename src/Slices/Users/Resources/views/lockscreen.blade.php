@@ -4,24 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Session Locked - LaraSlice Enterprise</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    {{-- Styling/JS come from the host app's own Vite build — never a third-party
+         CDN: the lock screen is a security surface and must render fully styled
+         on offline and self-hosted installs too. The guard keeps the package's
+         own test environment (no host build) rendering instead of throwing. --}}
     @if(file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @else
-        <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.4/dist/cdn.min.js" integrity="sha384-5/joNqFnRyVWzXp99bHot6RHG+EksGp+USSgZwPar7T9SD9PKKER37n/8bXBAZGd" crossorigin="anonymous"></script>
     @endif
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
         [x-cloak] { display: none !important; }
     </style>
 </head>
 <body class="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 relative overflow-y-auto text-slate-100"
       x-data="lockscreenState()">
     <!-- Ambient Backdrop Effects (LaraSlice Purple / Indigo) -->
-    <div class="absolute -top-40 -left-40 w-96 h-96 bg-purple-600/20 rounded-full blur-[128px] pointer-events-none"></div>
+    <div class="absolute -top-40 -left-40 w-96 h-96 bg-slate-600/20 rounded-full blur-[128px] pointer-events-none"></div>
     <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-[128px] pointer-events-none"></div>
 
     @php
@@ -55,19 +52,19 @@
 
     <div class="relative w-full max-w-md my-auto bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-8 shadow-2xl shadow-black/80 flex flex-col items-center text-center">
         <!-- Logo / Brand Badge -->
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-950/60 border border-purple-800/60 text-purple-400 text-xs font-semibold uppercase tracking-wider mb-6">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/60 border border-slate-800/60 text-slate-400 text-xs font-semibold uppercase tracking-wider mb-6">
             <x-lucide-shield-alert class="size-3.5" />
             Security Lockscreen
         </div>
 
         <!-- User Avatar with Status Ring -->
         <div class="relative mb-4">
-            <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 p-1 shadow-lg shadow-purple-900/40">
-                <div class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-2xl font-extrabold text-purple-400">
+            <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-slate-500 to-indigo-500 p-1 shadow-lg shadow-slate-900/40">
+                <div class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-2xl font-extrabold text-slate-400">
                     {{ strtoupper(substr($user->name ?? 'Admin', 0, 2)) }}
                 </div>
             </div>
-            <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-purple-500 border-2 border-slate-900 flex items-center justify-center text-white" title="Active Session">
+            <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-slate-500 border-2 border-slate-900 flex items-center justify-center text-white" title="Active Session">
                 <x-lucide-lock class="size-2.5" />
             </span>
         </div>
@@ -114,16 +111,16 @@
                     type="button" 
                     @click="unlockWithPasskey()" 
                     :disabled="passkeyLoading"
-                    class="w-full py-3 px-4 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:via-indigo-500 hover:to-purple-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-purple-900/30 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+                    class="w-full py-3 px-4 bg-gradient-to-r from-slate-600 via-indigo-600 to-slate-600 hover:from-slate-500 hover:via-indigo-500 hover:to-slate-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-slate-900/30 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
                     <template x-if="!passkeyLoading">
                         <div class="flex items-center gap-2">
-                            <x-lucide-fingerprint class="size-5 text-purple-200" />
+                            <x-lucide-fingerprint class="size-5 text-slate-200" />
                             <span>Unlock with Passkey / Biometrics</span>
                         </div>
                     </template>
                     <template x-if="passkeyLoading">
                         <div class="flex items-center gap-2">
-                            <x-lucide-loader-2 class="size-5 animate-spin text-purple-200" />
+                            <x-lucide-loader-2 class="size-5 animate-spin text-slate-200" />
                             <span>Verifying biometrics...</span>
                         </div>
                     </template>
@@ -143,7 +140,7 @@
             <div class="relative text-left">
                 <label for="password" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Password</label>
                 <div class="relative">
-                    <input type="password" id="password" name="password" required autofocus aria-label="Password" placeholder="Enter password to unlock..." class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all pr-11">
+                    <input type="password" id="password" name="password" required autofocus aria-label="Password" placeholder="Enter password to unlock..." class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent transition-all pr-11">
                     <button type="button" onclick="togglePasswordVisibility()" aria-label="Show or hide password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors">
                         <x-lucide-eye id="eyeIcon" class="size-4" />
                     </button>
@@ -158,7 +155,7 @@
 
         <div class="mt-6 flex items-center justify-between w-full text-xs text-slate-500">
             <span class="flex items-center gap-1.5">
-                <x-lucide-shield-check class="size-3.5 text-purple-500" />
+                <x-lucide-shield-check class="size-3.5 text-slate-500" />
                 Protected by LaraSlice
             </span>
             <a href="{{ route('login') }}" class="text-slate-400 hover:text-white underline underline-offset-4 transition-colors">

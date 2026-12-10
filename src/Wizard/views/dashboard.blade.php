@@ -14,7 +14,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-xl font-bold tracking-tight text-foreground">Welcome {{ auth()->user()->name ?? '' }}</h1>
         <div class="flex items-center gap-4">
-            <div class="text-right" x-data="{ t: '', d: '' }" x-init="const f = () => { const n = new Date(); t = n.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); d = n.toLocaleDateString([], {weekday: 'long'}); }; f(); setInterval(f, 20000)">
+            <div class="text-end" x-data="{ t: '', d: '' }" x-init="const f = () => { const n = new Date(); t = n.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); d = n.toLocaleDateString([], {weekday: 'long'}); }; f(); setInterval(f, 20000)">
                 <p class="text-xl font-semibold leading-none text-foreground" x-text="t">{{ now()->format('g:i a') }}</p>
                 <p class="mt-1 text-xs text-muted-foreground" x-text="d">{{ now()->format('l') }}</p>
             </div>
@@ -22,7 +22,7 @@
             <form method="POST" action="{{ $clockWidget['punch_url'] }}">
                 @csrf
                 <x-ui.button type="submit" size="lg" variant="{{ ($clockWidget['state'] ?? '') === 'in' ? 'outline' : 'default' }}" class="gap-2">
-                    <x-lucide-log-in class="size-4" />
+                    <x-ui.icon name="icon:sign-in" class="size-4" />
                     {{ ($clockWidget['state'] ?? '') === 'in' ? 'Clock Out' : 'Clock In' }}
                 </x-ui.button>
             </form>
@@ -75,7 +75,7 @@
                             </div>
                             @isset($widget['secondary_value'])
                             <div>
-                                <p class="text-[26px] font-bold leading-none {{ ($widget['secondary_tone'] ?? '') === 'danger' ? 'text-rose-600' : 'text-primary' }}">{{ $widget['secondary_value'] }}</p>
+                                <p class="text-[26px] font-bold leading-none {{ ($widget['secondary_tone'] ?? '') === 'danger' ? 'text-destructive' : 'text-primary' }}">{{ $widget['secondary_value'] }}</p>
                                 <p class="mt-1.5 text-xs text-muted-foreground">{{ $widget['secondary_label'] ?? '' }}</p>
                             </div>
                             @endisset
@@ -111,9 +111,9 @@
                             <div class="overflow-x-auto">
                                 <table class="w-full text-[13px]">
                                     <thead>
-                                        <tr class="border-b border-border/70 text-left">
+                                        <tr class="border-b border-border/70 text-start">
                                             @foreach($widget['columns'] as $col)
-                                                <th class="py-2 pr-3 font-medium text-muted-foreground">{{ $col }}</th>
+                                                <th class="py-2 pe-3 font-medium text-muted-foreground">{{ $col }}</th>
                                             @endforeach
                                         </tr>
                                     </thead>
@@ -121,7 +121,7 @@
                                         @foreach($widget['rows'] as $row)
                                             <tr>
                                                 @foreach($row['cells'] as $cell)
-                                                    <td class="py-2 pr-3 text-foreground">{{ $cell }}</td>
+                                                    <td class="py-2 pe-3 text-foreground">{{ $cell }}</td>
                                                 @endforeach
                                             </tr>
                                         @endforeach
@@ -163,7 +163,7 @@
                                             <span class="text-[13px] font-medium text-foreground">{{ $row['label'] }}</span>
                                         @endif
                                         @if(($row['meta'] ?? '') !== '')
-                                            <span class="ml-2 text-xs font-medium text-muted-foreground">{{ $row['meta'] }}</span>
+                                            <span class="ms-2 text-xs font-medium text-muted-foreground">{{ $row['meta'] }}</span>
                                         @endif
                                     </li>
                                 @endforeach
@@ -258,7 +258,7 @@
                                     <span class="text-xs text-muted-foreground">{{ $widget['detail'] }}</span>
                                 @endif
                                 @if (! empty($widget['punch_url']))
-                                    <form method="POST" action="{{ $widget['punch_url'] }}" class="ml-auto">
+                                    <form method="POST" action="{{ $widget['punch_url'] }}" class="ms-auto">
                                         @csrf
                                         <x-ui.button type="submit" size="sm" variant="{{ ($widget['state'] ?? '') === 'in' ? 'outline' : 'default' }}">
                                             {{ ($widget['state'] ?? '') === 'in' ? 'Clock Out' : 'Clock In' }}

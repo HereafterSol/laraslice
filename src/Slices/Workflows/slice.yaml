@@ -30,3 +30,17 @@ permissions:
   - workflows.manage
   - workflows.transition
   - workflows.sla
+ui_benchmark:
+  references:
+    - 'GitHub Actions'
+  pattern_matrix:
+    layout: 'Workflow list + run/approval inbox with status at a glance'
+    search: 'Filter by workflow, state, actor'
+    table_vs_grid: 'Tables: workflows; inbox items; run log'
+    actions: 'Row: approve/reject with remarks, re-run where allowed. Bulk: none'
+    detail: 'Run detail: state timeline with transition preview before applying'
+    create_edit: 'Workflows are declared data (states/transitions); no visual canvas by design'
+    states: 'Empty inbox = positive zero state. SLA breaches badged'
+    settings: 'SLA hours per state in the declaration, admin-overridable within ceilings'
+    mobile: 'Inbox rows stack; timeline vertical'
+  deviations: 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.'

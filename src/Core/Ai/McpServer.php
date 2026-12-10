@@ -59,8 +59,12 @@ class McpServer
 
         $response = $this->handleRpc($payload);
 
-        // Notifications get no JSON-RPC response
-        return $response === null ? response()->json(null, 202) : response()->json($response);
+        // Notifications get no JSON-RPC response. All responses
+        // keep unicode unescaped (Phase 0, R2 defect #21).
+        $json = $response === null ? response()->json(null, 202) : response()->json($response);
+        $json->setEncodingOptions(JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return $json;
     }
 
     /**
@@ -136,14 +140,17 @@ class McpServer
             // follows it never has to discover the flow from a
             // refusal.
             'instructions' => 'Write tools (toggle_slice, seed_slice, scaffold_slice, wipe_slice_data, '
-                .'destroy_slice, prune_audit_logs) are TWO-PHASE. A call without a confirmation_token '
-                .'does not execute: it returns status "requires_confirmation" with a human-readable '
-                .'proposal (spec) and a signed confirmation_token. Show the proposal to the user; only '
-                .'if the user approves, repeat the call with exactly the same arguments plus '
-                .'"confirmation_token". Tokens expire (see ttl_seconds in the proposal), are bound to '
-                .'the exact arguments and the proposing user, and are single-use. Read tools '
-                .'(list_slices, get_slice_schema, query_database_metrics, get_page_context) execute '
-                .'immediately.',
+                .'destroy_slice, prune_audit_logs) are TWO-PHASE with OUT-OF-BAND approval (Decision 13). '
+                .'A call without a proposal_id does not execute: it records a server-side proposal and '
+                .'returns status "requires_confirmation" with the proposal (spec) and its id. Show the '
+                .'proposal to the user. A human approver — a different principal, never you — must '
+                .'approve it out of band (Studio → Operate → Approvals, or `php artisan slice:approve '
+                .'<id>`). Only then repeat the call with exactly the same arguments plus "proposal_id". '
+                .'Proposals expire (see ttl_seconds), are bound to the exact arguments and this '
+                .'environment, and execute at most once; a repeated confirm returns the recorded '
+                .'outcome instead of executing again. There is no confirmation token and no way to '
+                .'approve your own proposal. Read tools (list_slices, get_slice_schema, '
+                .'query_database_metrics, get_page_context) execute immediately.',
         ];
     }
 
@@ -177,7 +184,7 @@ class McpServer
             'laraslice://gates/definitions' => $this->gatesDefinitionsJson(),
             'laraslice://docs/index' => $this->docsIndexText(),
             'laraslice://slices/index' => $this->slicesIndexJson(),
-            'laraslice://commands/index' => (string) json_encode(\LaraSlice\Support\CommandIndex::collect(), JSON_PRETTY_PRINT),
+            'laraslice://commands/index' => (string) json_encode(\LaraSlice\Support\CommandIndex::collect(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             default => '',
         };
 
@@ -223,7 +230,7 @@ class McpServer
                 ['command' => 'slice:conformance', 'json' => 'slice:conformance --format=json', 'shape' => '{pages, conforming, percent, per_page, unrecorded: [{entry, fix}], open: [{entry, fix}], approved, stale, lint_findings}'],
             ],
             'rule' => 'A gate is only as high as its evidence: status equals the lowest UNVERIFIED gate. Findings are fixed at the declaration layer (Mind/Body/Heart), never in generated output.',
-        ], JSON_PRETTY_PRINT);
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     protected function docsIndexText(): string
@@ -250,7 +257,7 @@ class McpServer
     {
         // The projector's index, identical in facts to the
         // list_slices tool and the HTTP endpoint (one ladder).
-        return (string) json_encode($this->projector->index(), JSON_PRETTY_PRINT);
+        return (string) json_encode($this->projector->index(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**
@@ -287,7 +294,10 @@ class McpServer
         return [
             'content' => [[
                 'type' => 'text',
-                'text' => is_string($callResult) ? $callResult : json_encode($callResult, JSON_PRETTY_PRINT),
+                // Phase 0 fix (R2 defect #21): never unicode-escape
+                // tool output — escaped Urdu/Arabic costs ~3x the
+                // tokens for local-model consumers.
+                'text' => is_string($callResult) ? $callResult : json_encode($callResult, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]],
             'isError' => is_array($callResult) && (isset($callResult['error']) || ($callResult['success'] ?? true) === false),
         ];
@@ -332,50 +342,125 @@ class McpServer
             return "The {$name} tool is disabled in production.";
         }
 
+        // Project freeze (Phase 0 kill-switch): no agent writes
+        // on any transport while frozen.
+        if (\LaraSlice\Wizard\StudioPermissions::frozen()) {
+            return "The {$name} tool is refused: this project is frozen.";
+        }
+
         // Over HTTP the caller is a signed-in user; the local stdio server has none
         $user = auth()->user();
-        if ($user && ! Access::allows($user, array_merge($rule['abilities'], ['studio.*']))) {
-            return "You do not have permission to use the {$name} tool.";
+        if ($user) {
+            $allowed = false;
+            foreach ($rule['abilities'] as $ability) {
+                if (\LaraSlice\Wizard\StudioPermissions::allows($user, $ability)) {
+                    $allowed = true;
+                    break;
+                }
+            }
+            if (! $allowed) {
+                return "You do not have permission to use the {$name} tool.";
+            }
         }
 
         return null;
     }
 
     /**
-     * The two-phase gate for a write tool (Proposal #4).
-     * Returns null when the call may execute (verified token);
-     * otherwise the response the caller gets instead: the
-     * proposal payload (no token presented) or the per-issue
-     * rejection (token presented but not valid for this call).
+     * The principal proposing an MCP write: the signed-in user
+     * over HTTP (`user:<id>`), or the configured agent principal
+     * on the user-less stdio channel (`agent:*` — such principals
+     * can propose but can NEVER approve, see WriteApprovalStore).
+     */
+    protected function proposerPrincipal(): string
+    {
+        return auth()->id() !== null
+            ? 'user:'.(int) auth()->id()
+            : (string) config('laraslice.ai.agent_principal', 'agent:mcp-stdio');
+    }
+
+    /** The proposal claimed by the current callTool, if any. */
+    protected ?string $claimedProposalId = null;
+
+    /**
+     * The two-phase gate for a write tool (Decision 13).
+     * Returns null when the call may execute (proposal approved
+     * out of band and claimed); otherwise the response the
+     * caller gets instead: the proposal payload (no proposal_id
+     * presented), the per-issue rejection (not approved / wrong
+     * args / expired), or the recorded outcome of a proposal
+     * that already executed (idempotent replay).
      */
     protected function confirmationGate(string $name, array $args): ?array
     {
         $confirmer = app(WriteConfirmer::class);
-        $userId = auth()->id() !== null ? (int) auth()->id() : null;
+        $proposer = $this->proposerPrincipal();
 
-        $token = $args['confirmation_token'] ?? null;
+        $proposalId = $args['proposal_id'] ?? null;
         $callArgs = $args;
-        unset($callArgs['confirmation_token']);
+        unset($callArgs['proposal_id'], $callArgs['confirmation_token']);
 
-        if (! is_string($token) || $token === '') {
-            return $confirmer->proposeMcp($name, $callArgs, $userId, (bool) (self::WRITE_TOOLS[$name]['destructive'] ?? false));
+        if (! is_string($proposalId) || $proposalId === '') {
+            return $confirmer->proposeMcp($name, $callArgs, $proposer, (bool) (self::WRITE_TOOLS[$name]['destructive'] ?? false));
         }
 
-        $verdict = $confirmer->verifyMcp($token, $name, $callArgs, $userId);
+        $verdict = $confirmer->verifyMcpProposal($proposalId, $name, $callArgs, $proposer);
+        if (($verdict['ok'] ?? false) === true) {
+            $this->claimedProposalId = $proposalId;
 
-        return ($verdict['ok'] ?? false) ? null : $verdict['result'];
+            return null;
+        }
+        if (isset($verdict['already'])) {
+            $outcome = $verdict['already']['outcome'] ?? ['success' => false, 'note' => null];
+
+            return [
+                'success' => (bool) ($outcome['success'] ?? false),
+                'status' => 'already_executed',
+                'proposal_id' => $proposalId,
+                'message' => 'This proposal already executed; the recorded outcome is returned instead of executing again.',
+            ];
+        }
+
+        return $verdict['result'];
     }
 
+    /**
+     * Public tool entry: runs the tool and, when the call
+     * executed under a claimed write proposal, records the
+     * outcome on the proposal (Decision 13 idempotency record).
+     */
     public function callTool(string $name, array $args): mixed
+    {
+        $this->claimedProposalId = null;
+        try {
+            $result = $this->executeTool($name, $args);
+        } catch (\Throwable $e) {
+            if ($this->claimedProposalId !== null) {
+                app(WriteConfirmer::class)->completeMcpExecution($this->claimedProposalId, false, $e->getMessage());
+                $this->claimedProposalId = null;
+            }
+            throw $e;
+        }
+        if ($this->claimedProposalId !== null) {
+            $success = ! (is_array($result) && (($result['success'] ?? true) === false || isset($result['error'])));
+            app(WriteConfirmer::class)->completeMcpExecution($this->claimedProposalId, $success);
+            $this->claimedProposalId = null;
+        }
+
+        return $result;
+    }
+
+    protected function executeTool(string $name, array $args): mixed
     {
         if ($refusal = $this->guardWriteTool($name, $args)) {
             return ['success' => false, 'error' => $refusal];
         }
 
-        // Proposal #4: write tools are two-phase. The ability
-        // and production guards above run in BOTH phases; the
-        // gate below decides whether this call proposes or —
-        // with a verified token — executes.
+        // Decision 13: write tools are two-phase with out-of-band
+        // approval. The ability and production guards above run
+        // in BOTH phases; the gate below decides whether this
+        // call proposes or — with an approved, claimed proposal —
+        // executes.
         if (isset(self::WRITE_TOOLS[$name])) {
             $gate = $this->confirmationGate($name, $args);
             if ($gate !== null) {
@@ -384,6 +469,43 @@ class McpServer
         }
 
         switch ($name) {
+            case 'search_slices':
+                $query = mb_strtolower(trim((string) ($args['query'] ?? '')));
+                $catalog = $this->projector->index(['per_page' => 1000]);
+                $rows = $catalog['data'] ?? $catalog['slices'] ?? [];
+                if ($query !== '') {
+                    $rows = array_values(array_filter($rows, static function (array $row) use ($query): bool {
+                        return str_contains(mb_strtolower(json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: ''), $query);
+                    }));
+                }
+
+                return ['data' => array_slice($rows, 0, 50), 'total' => count($rows)];
+
+            case 'get_slice_history':
+                $needle = '/'.trim((string) ($args['slice'] ?? ''), '/').'/' ;
+                $entries = [];
+                foreach ((new \LaraSlice\Support\DeclarationHistory)->entries() as $entry) {
+                    $changes = array_values(array_filter($entry['changes'] ?? [], static fn (array $change): bool => str_contains('/'.($change['path'] ?? '').'/', $needle)));
+                    if ($changes !== []) {
+                        $entry['changes'] = $changes;
+                        $entries[] = $entry;
+                    }
+                }
+
+                return ['data' => $entries];
+
+            case 'get_slice_diff':
+                $id = (string) ($args['id'] ?? '');
+                if ($id === '' || ! preg_match('/^[A-Za-z0-9-]{1,100}$/', $id)) {
+                    return ['success' => false, 'error' => 'A valid history entry id is required.'];
+                }
+                $history = new \LaraSlice\Support\DeclarationHistory;
+                if (! collect($history->entries())->contains('id', $id)) {
+                    return ['success' => false, 'error' => 'Declaration history entry not found.'];
+                }
+
+                return ['id' => $id, 'diffs' => $history->diff($id)];
+
             case 'list_slices':
                 // Ladder rung 1: the projector's compact index —
                 // the same payload the HTTP endpoint serves
@@ -505,15 +627,60 @@ class McpServer
                 $name = $args['name'] ?? 'Feature';
                 $workflow = (bool) ($args['workflow'] ?? false);
                 $flutter = (bool) ($args['flutter'] ?? false);
+                $domain = isset($args['domain']) && is_string($args['domain']) && trim($args['domain']) !== ''
+                    ? trim($args['domain']) : null;
+
+                // Phase 0 fix (R2 defect #20): the advertised
+                // `domain` / `fields` / `flutter` parameters were
+                // silently dropped — generate() always received an
+                // empty field list and no domain. Honour them, in
+                // the same shapes slice:make accepts (fields as a
+                // comma-separated "name:type" string or a list of
+                // {name, type} maps).
+                $fields = [];
+                if (isset($args['fields']) && is_string($args['fields'])) {
+                    foreach (explode(',', $args['fields']) as $definition) {
+                        $definition = trim($definition);
+                        if ($definition === '') {
+                            continue;
+                        }
+                        [$fieldName, $fieldType] = array_pad(explode(':', $definition, 2), 2, 'string');
+                        $fields[] = ['name' => trim($fieldName), 'type' => trim($fieldType)];
+                    }
+                } elseif (isset($args['fields']) && is_array($args['fields'])) {
+                    foreach ($args['fields'] as $field) {
+                        if (is_array($field) && isset($field['name'])) {
+                            $fields[] = ['name' => (string) $field['name'], 'type' => (string) ($field['type'] ?? 'string')];
+                        }
+                    }
+                }
 
                 $generator = new SliceGenerator;
-                $dir = $generator->generate($name, [], $workflow);
+                $dir = $generator->generate($name, $fields, $workflow, [
+                    'domain' => $domain,
+                ]);
+
+                $flutterDir = null;
+                $flutterError = null;
+                if ($flutter) {
+                    try {
+                        $flutterDir = (new \LaraSlice\Generator\FlutterSliceGenerator)->generate($name, [
+                            'fields' => $fields,
+                        ]);
+                    } catch (\RuntimeException|\InvalidArgumentException $e) {
+                        $flutterError = $e->getMessage();
+                    }
+                }
 
                 return [
                     'success' => true,
                     'slice' => $name,
                     'directory' => $dir,
+                    'domain' => $domain,
+                    'fields' => array_column($fields, 'name'),
                     'workflow' => $workflow,
+                    'flutterPath' => $flutterDir,
+                    'flutterError' => $flutterError,
                 ];
 
             case 'query_database_metrics':

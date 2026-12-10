@@ -11,6 +11,7 @@ use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Slices\Roles\Contracts\RoleFilterBusinessObject;
 use LaraSlice\Slices\Roles\Contracts\RoleFormBusinessObject;
 use LaraSlice\Slices\Roles\Models\Permission;
+use LaraSlice\Slices\Roles\Models\Role;
 use LaraSlice\Slices\Roles\Services\RoleSliceService;
 use LaraSlice\Slices\Users\Services\SecurityPolicyService;
 
@@ -46,6 +47,65 @@ class RoleWebController extends BaseSliceWebController
     protected function getRoutePrefix(): string
     {
         return 'roles.';
+    }
+
+    /**
+     * Index with name search (GitHub pattern): the base list is
+     * post-filtered by ?q= so the surface answers "find a role"
+     * without a second endpoint.
+     */
+    public function index(\Illuminate\Http\Request $request)
+    {
+        $view = parent::index($request);
+        $data = $view->getData();
+        $paged = $data['pagedList'] ?? null;
+        $q = trim((string) $request->query('q', ''));
+        if ($q !== '' && $paged !== null) {
+            $paged->items = collect($paged->items)
+                ->filter(fn ($role) => str_contains(strtolower((string) $role->name), strtolower($q)))
+                ->values()->all();
+        }
+        // Permission-group summary per listed role (the listing
+        // DTO carries counts only).
+        $ids = $paged !== null ? collect($paged->items)->pluck('id')->all() : [];
+        $groups = Role::with('permissions')->whereIn('id', $ids)->get()
+            ->mapWithKeys(fn (Role $role) => [$role->id => $role->permissions->groupBy('group')->keys()->all()]);
+        $view->with('permissionGroups', $groups);
+
+        return $view;
+    }
+
+    /** Clone a role with its permission set (audited). */
+    public function cloneRole(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\RedirectResponse
+    {
+        $this->authorizeSlice('create');
+        $source = Role::with('permissions')->findOrFail($id);
+        $name = $source->name.' copy';
+        $n = 2;
+        while (Role::where('name', $name)->exists()) {
+            $name = $source->name.' copy '.($n++);
+        }
+        $copy = $source->replicate();
+        $copy->name = $name;
+        $slug = Str::slug($name);
+        $baseSlug = $slug;
+        $n = 2;
+        while (Role::where('slug', $slug)->exists()) {
+            $slug = $baseSlug.'-'.($n++);
+        }
+        $copy->slug = $slug;
+        $copy->save();
+        $copy->permissions()->sync($source->permissions->pluck('id'));
+        \LaraSlice\Core\Audit\AuditLogger::record([
+            'slice' => 'roles',
+            'action' => 'roles.role_cloned',
+            'actor_id' => $request->user()?->id,
+            'entity_type' => 'role',
+            'entity_id' => $copy->id,
+            'metadata' => ['source_role_id' => $source->id],
+        ]);
+
+        return redirect()->route('roles.index')->with('success', 'Role cloned as "'.$name.'".');
     }
 
     public function create()

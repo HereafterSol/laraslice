@@ -18,6 +18,13 @@ window.blueprintStudio = ({ initialSource, initialFormat, initialBlueprint, csrf
         savedPresets: [],
         presetLoading: false,
         activeModelIndex: 0,
+        // Persistent-pane selection (Studio completion,
+        // 2026-12-09): the Explorer drives this selection, the
+        // Inspector edits it. -1 = no field selected.
+        selectedFieldIdx: -1,
+        explorerOpen: typeof window !== 'undefined' ? window.innerWidth >= 1536 : false,
+        inspectorOpen: false,
+        previewView: 'index', // live preview: 'index' | 'create'
         blueprintDirty: false,
         _syncReady: false,
         draftAvailable: null,
@@ -265,17 +272,17 @@ window.blueprintStudio = ({ initialSource, initialFormat, initialBlueprint, csrf
                         const imp = res.result.data_import;
                         this.portExecutionLogs.push(`[${new Date().toLocaleTimeString()}] ✓ ETL Data Stream: ${imp.total_rows_imported || 0} records streamed across ${imp.tables_imported || 0} tables.`);
                     }
-                    this.portExecutionLogs.push(`[${new Date().toLocaleTimeString()}] 🚀 100% Usable Porting Completed Successfully!`);
+                    this.portExecutionLogs.push(`[${new Date().toLocaleTimeString()}] 100% Usable Porting Completed Successfully!`);
                     this.portExecutionLogs.push(`[${new Date().toLocaleTimeString()}] Reloading Studio...`);
                     setTimeout(() => window.location.reload(), 1500);
                 } else {
-                    this.portExecutionLogs.push(`[${new Date().toLocaleTimeString()}] ❌ Error: ${res.message || 'Execution failed'}`);
+                    this.portExecutionLogs.push(`[${new Date().toLocaleTimeString()}] Error: ${res.message || 'Execution failed'}`);
                     this.portError = 'Porting execution error: ' + (res.message || 'Unknown error');
                 }
             })
             .catch(e => {
                 this.portExecuting = false;
-                this.portExecutionLogs.push(`[${new Date().toLocaleTimeString()}] ❌ Network Error: ${e.message}`);
+                this.portExecutionLogs.push(`[${new Date().toLocaleTimeString()}] Network Error: ${e.message}`);
                 this.portError = 'Port execution error: ' + e.message;
             });
         },
@@ -734,6 +741,7 @@ window.blueprintStudio = ({ initialSource, initialFormat, initialBlueprint, csrf
                 this.syncToYaml();
             }
             this.activeModelIndex = 0;
+            this.selectedFieldIdx = -1;
             if (targetSlice) {
                 this.notifyCopilotOfSlice(targetSlice);
             }
@@ -1051,6 +1059,52 @@ window.blueprintStudio = ({ initialSource, initialFormat, initialBlueprint, csrf
             return this.installedCatalog?.groups || [];
         },
 
+        // --- Persistent Explorer/Inspector selection ---
+
+        selectModel(idx) {
+            this.activeModelIndex = idx;
+            this.selectedFieldIdx = -1;
+        },
+
+        selectField(modelIdx, fieldIdx) {
+            this.activeModelIndex = modelIdx;
+            this.selectedFieldIdx = fieldIdx;
+            // On wide screens the Inspector is always visible;
+            // this only matters where the pane is toggled.
+            this.inspectorOpen = true;
+        },
+
+        selModel() {
+            return (this.blueprint.models || [])[this.activeModelIndex] || null;
+        },
+
+        selField() {
+            const m = this.selModel();
+            if (!m || this.selectedFieldIdx < 0) return null;
+            return (m.fields || [])[this.selectedFieldIdx] || null;
+        },
+
+        selectionLabel() {
+            const f = this.selField();
+            if (f) return 'Field · ' + (f.label || f.handle || 'field');
+            const m = this.selModel();
+            if (m) return 'Model · ' + (m.handle || 'model');
+            return 'Slice · ' + (this.blueprint.name || 'untitled');
+        },
+
+        // Live preview target for the currently loaded slice:
+        // the server only ships a preview URL when the slice's
+        // own generated routes really exist.
+        currentPreview() {
+            if (!this.currentSliceName) return null;
+            for (const s of this.catalogSlices()) {
+                if (s.n === this.currentSliceName && s.p) {
+                    return { index: s.p, create: s.c || null, name: s.n };
+                }
+            }
+            return null;
+        },
+
         catalogSlices() {
             return (this.installedCatalog?.groups || []).flatMap(g => g.slices || []);
         },
@@ -1272,6 +1326,7 @@ window.blueprintStudio = ({ initialSource, initialFormat, initialBlueprint, csrf
 
         loadParsedBlueprint(data) {
             if (!data || typeof data !== 'object') return;
+            this.selectedFieldIdx = -1;
             this.blueprint.schema_version = data.schema_version || 1;
             this.blueprint.name = data.name || '';
             this.blueprint.handle = this.toSnakeCase(data.handle || data.name || '');
@@ -2551,6 +2606,9 @@ window.blueprintStudio = ({ initialSource, initialFormat, initialBlueprint, csrf
             const m = this.blueprint.models[modelIndex];
             if (!m) return;
             m.fields.splice(fieldIndex, 1);
+            if (modelIndex === this.activeModelIndex && fieldIndex === this.selectedFieldIdx) {
+                this.selectedFieldIdx = -1;
+            }
             this.syncToYaml();
         },
 

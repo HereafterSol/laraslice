@@ -62,10 +62,10 @@ class Seat1RuntimeTest extends TestCase
         // generated ones and drop the manifest cache.
         $path = \LaraSlice\Support\DirectoryUi::class;
         $manifestPath = null;
-        foreach ([config('laraslice.slices_path').'/Widgets/slice.yaml',
+        foreach ([config('laraslice.slices_path').'/Widget/slice.yaml',
                      ...(glob(config('laraslice.slices_path').'/*/*/slice.yaml') ?: []),
                      ...(glob(config('laraslice.slices_path').'/*/*/*/slice.yaml') ?: [])] as $candidate) {
-            if (is_file($candidate) && str_contains((string) file_get_contents($candidate), 'Widgets')) {
+            if (is_file($candidate) && str_contains((string) file_get_contents($candidate), 'Widget')) {
                 $manifestPath = $candidate;
                 break;
             }

@@ -13,38 +13,34 @@
             </select>
 
             <button type="button" @click="showCodePreview = true" 
-                    class="px-3.5 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold flex items-center gap-1.5 transition shadow-xs">
-                <x-lucide-code class="size-4" />
+                    class="min-h-6 min-w-6 px-3.5 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold flex items-center gap-1.5 transition shadow-xs cursor-pointer">
+                <x-ui.icon name="icon:code" class="size-4" />
                 <span>Preview Blueprint</span>
             </button>
 
-            <button type="button" @click="saveAndScaffold()" :disabled="isSaving"
-                    class="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold flex items-center gap-2 transition shadow-md disabled:opacity-50">
-                <template x-if="!isSaving">
-                    <div class="flex items-center gap-1.5">
-                        <x-lucide-save class="size-4" />
-                        <span>Save & Scaffold Slice</span>
-                    </div>
-                </template>
-                <template x-if="isSaving">
-                    <div class="flex items-center gap-1.5">
-                        <span class="size-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-                        <span>Generating...</span>
-                    </div>
-                </template>
-            </button>
+            {{-- Phase 0 (Decision 2): the Schema write path is OFF.
+                 Schema is a read-only view; the editor of record is
+                 Design. This surface no longer scaffolds anything. --}}
+            <span class="px-3 py-2 rounded-xl bg-warning/15 text-warning text-xs font-bold flex items-center gap-1.5">
+                Read-only — Schema no longer saves
+            </span>
+            <a href="{{ route('laraslice.studio') }}?mode=design"
+               class="min-h-6 px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold flex items-center gap-2 transition shadow-md">
+                <x-ui.icon name="icon:edit" class="size-4" />
+                <span>Edit in Design</span>
+            </a>
         </div>
     </div>
 
     <!-- Alert / Status Banner -->
-    <div x-show="statusMessage" x-transition class="p-3.5 rounded-xl border text-xs flex items-center justify-between shadow-xs"
-         :class="statusSuccess ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-destructive/10 border-destructive/30 text-destructive'">
+    <div x-show="statusMessage" x-transition role="status" aria-live="polite" class="p-3.5 rounded-xl border text-xs flex items-center justify-between shadow-xs"
+         :class="statusSuccess ? 'bg-success/10 border-success/30 text-success' : 'bg-destructive/10 border-destructive/30 text-destructive'">
         <div class="flex items-center gap-2">
-            <x-lucide-info class="size-4 shrink-0" />
+            <x-ui.icon name="icon:information" class="size-4 shrink-0" />
             <span x-text="statusMessage"></span>
         </div>
-        <button type="button" @click="statusMessage = ''" class="text-muted-foreground hover:text-foreground">
-            <x-lucide-x class="size-4" />
+        <button type="button" @click="statusMessage = ''" aria-label="Dismiss status message" class="min-h-6 min-w-6 inline-flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer">
+            <x-ui.icon name="icon:close" class="size-4" />
         </button>
     </div>
 
@@ -149,7 +145,7 @@
                                 <input type="text" x-model="sliceForm.icon" placeholder="briefcase"
                                        class="flex-1 px-3 py-1.5 text-xs rounded-xl bg-background border border-input text-foreground font-mono" />
                                 <div class="size-8 rounded-lg bg-muted flex items-center justify-center shrink-0 text-foreground">
-                                    <x-lucide-box class="size-4" />
+                                    <x-ui.icon name="icon:package" class="size-4" />
                                 </div>
                             </div>
                         </div>
@@ -206,7 +202,7 @@
                 <div class="flex items-center justify-between pb-2 border-b border-border/80">
                     <div>
                         <h3 class="text-sm font-bold text-foreground flex items-center gap-1.5">
-                            <x-lucide-lock class="size-3.5 text-muted-foreground" />
+                            <x-ui.icon name="icon:lock" class="size-3.5 text-muted-foreground" />
                             <span>System Fields</span>
                         </h3>
                         <p class="text-[11px] text-muted-foreground">Managed automatically by LaraSlice lifecycle engine</p>
@@ -270,15 +266,15 @@
                 <div class="flex items-center justify-between pb-2 border-b border-border/80">
                     <div>
                         <h3 class="text-sm font-bold text-foreground flex items-center gap-2">
-                            <x-lucide-list class="size-4 text-primary" />
+                            <x-ui.icon name="icon:list" class="size-4 text-primary" />
                             <span>Custom Slice Fields</span>
                         </h3>
                         <p class="text-[11px] text-muted-foreground">Domain model attributes, validation rules, and indexes</p>
                     </div>
 
                     <button type="button" @click="openAddFieldModal()"
-                            class="px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1.5 hover:bg-primary/90 transition shadow-xs">
-                        <x-lucide-plus class="size-3.5" />
+                            class="min-h-6 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1.5 hover:bg-primary/90 transition shadow-xs cursor-pointer">
+                        <x-ui.icon name="icon:add" class="size-3.5" />
                         <span>Add Field</span>
                     </button>
                 </div>
@@ -300,7 +296,7 @@
                                             <span class="px-1.5 py-0.2 rounded bg-destructive/10 text-destructive font-semibold">Required</span>
                                         </template>
                                         <template x-if="field.unique">
-                                            <span class="px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-400 font-semibold">Unique</span>
+                                            <span class="px-1.5 py-0.2 rounded bg-slate-500/10 text-slate-400 font-semibold">Unique</span>
                                         </template>
                                         <template x-if="field.index">
                                             <span class="px-1.5 py-0.2 rounded bg-blue-500/10 text-blue-400 font-semibold">Indexed</span>
@@ -311,11 +307,11 @@
                             </div>
 
                             <div class="flex items-center gap-1">
-                                <button type="button" @click="editField(index)" class="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition">
-                                    <x-lucide-edit-2 class="size-3.5" />
+                                <button type="button" @click="editField(index)" aria-label="Edit field" class="min-h-6 min-w-6 p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition cursor-pointer">
+                                    <x-ui.icon name="icon:edit" class="size-3.5" />
                                 </button>
-                                <button type="button" @click="removeField(index)" class="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10 transition">
-                                    <x-lucide-trash-2 class="size-3.5" />
+                                <button type="button" @click="removeField(index)" aria-label="Remove field" class="min-h-6 min-w-6 p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10 transition cursor-pointer">
+                                    <x-ui.icon name="icon:delete" class="size-3.5" />
                                 </button>
                             </div>
                         </div>
@@ -323,7 +319,7 @@
 
                     <template x-if="sliceForm.fields.length === 0">
                         <div class="p-8 text-center border-2 border-dashed border-border rounded-xl text-muted-foreground text-xs space-y-2">
-                            <x-lucide-layers class="size-6 mx-auto text-muted-foreground/60" />
+                            <x-ui.icon name="icon:layers" class="size-6 mx-auto text-muted-foreground/60" />
                             <p class="font-semibold text-foreground">No custom fields defined yet</p>
                             <p class="text-[11px]">Click "Add Field" to define your domain attributes</p>
                         </div>
@@ -336,15 +332,15 @@
                 <div class="flex items-center justify-between pb-2 border-b border-border/80">
                     <div>
                         <h3 class="text-sm font-bold text-foreground flex items-center gap-2">
-                            <x-lucide-git-branch class="size-4 text-purple-500" />
+                            <x-ui.icon name="icon:branch" class="size-4 text-muted-foreground" />
                             <span>Aggregate Child Tables (1:N Relations)</span>
                         </h3>
                         <p class="text-[11px] text-muted-foreground">Line items, variants, sub-tasks, or nested domain models</p>
                     </div>
 
                     <button type="button" @click="openAddChildTableModal()"
-                            class="px-3 py-1.5 rounded-xl bg-secondary text-secondary-foreground text-xs font-bold flex items-center gap-1.5 hover:bg-secondary/80 transition shadow-xs">
-                        <x-lucide-plus class="size-3.5" />
+                            class="min-h-6 px-3 py-1.5 rounded-xl bg-secondary text-secondary-foreground text-xs font-bold flex items-center gap-1.5 hover:bg-secondary/80 transition shadow-xs cursor-pointer">
+                        <x-ui.icon name="icon:add" class="size-3.5" />
                         <span>Add Child Table</span>
                     </button>
                 </div>
@@ -356,11 +352,11 @@
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
                                     <span class="font-bold text-xs text-foreground font-mono" x-text="ct.name"></span>
-                                    <span class="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-400 font-mono text-[10px]">hasMany</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-mono text-[10px]">hasMany</span>
                                     <span class="text-[10px] text-muted-foreground font-mono" x-text="'FK: ' + (ct.foreignKey || (sliceForm.sliceName.toLowerCase() + '_id'))"></span>
                                 </div>
-                                <button type="button" @click="removeChildTable(cIdx)" class="text-muted-foreground hover:text-destructive p-1 rounded transition">
-                                    <x-lucide-trash-2 class="size-3.5" />
+                                <button type="button" @click="removeChildTable(cIdx)" aria-label="Remove child table" class="min-h-6 min-w-6 text-muted-foreground hover:text-destructive p-1 rounded transition cursor-pointer">
+                                    <x-ui.icon name="icon:delete" class="size-3.5" />
                                 </button>
                             </div>
                             <div class="text-[11px] text-muted-foreground" x-text="ct.fields ? ct.fields.length + ' nested fields defined' : 'No nested fields'"></div>
@@ -380,12 +376,12 @@
     </div>
 
     <!-- ADD FIELD MODAL / DRAWER -->
-    <div x-show="showFieldModal" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div x-show="showFieldModal" x-transition role="dialog" aria-modal="true" aria-label="Edit custom field" x-trap.noscroll.inert="showFieldModal" x-blat-dialog-focus="showFieldModal" @keydown.escape.window="showFieldModal = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
         <div @click.away="showFieldModal = false" class="w-full max-w-lg p-6 rounded-2xl bg-card border border-border shadow-2xl space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-border">
                 <h3 class="text-sm font-bold text-foreground" x-text="editingFieldIndex !== null ? 'Edit Field' : 'Add Custom Field'"></h3>
-                <button type="button" @click="showFieldModal = false" class="text-muted-foreground hover:text-foreground">
-                    <x-lucide-x class="size-4" />
+                <button type="button" @click="showFieldModal = false" aria-label="Close" class="min-h-6 min-w-6 inline-flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer">
+                    <x-ui.icon name="icon:close" class="size-4" />
                 </button>
             </div>
 
@@ -442,16 +438,16 @@
     </div>
 
     <!-- CODE PREVIEW MODAL -->
-    <div x-show="showCodePreview" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div x-show="showCodePreview" x-transition role="dialog" aria-modal="true" aria-label="Declarative Blueprint Preview" x-trap.noscroll.inert="showCodePreview" x-blat-dialog-focus="showCodePreview" @keydown.escape.window="showCodePreview = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
         <div @click.away="showCodePreview = false" class="w-full max-w-2xl p-6 rounded-2xl bg-card border border-border shadow-2xl space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-border">
                 <h3 class="text-sm font-bold text-foreground">Declarative Blueprint Preview</h3>
-                <button type="button" @click="showCodePreview = false" class="text-muted-foreground hover:text-foreground">
-                    <x-lucide-x class="size-4" />
+                <button type="button" @click="showCodePreview = false" aria-label="Close" class="min-h-6 min-w-6 inline-flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer">
+                    <x-ui.icon name="icon:close" class="size-4" />
                 </button>
             </div>
 
-            <pre class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-[60vh]"><code x-text="generateBlueprintYaml()"></code></pre>
+            <pre class="p-4 rounded-xl bg-muted border border-border text-[11px] font-mono text-foreground overflow-x-auto max-h-[60vh]"><code x-text="generateBlueprintYaml()"></code></pre>
 
             <div class="flex justify-end pt-2">
                 <button type="button" @click="showCodePreview = false" class="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold">Close Preview</button>
@@ -618,8 +614,8 @@ function schemaStudio() {
                 case 'string': return 'bg-blue-500/10 text-blue-400';
                 case 'decimal': case 'integer': return 'bg-emerald-500/10 text-emerald-400';
                 case 'boolean': return 'bg-amber-500/10 text-amber-400';
-                case 'date': case 'datetime': return 'bg-purple-500/10 text-purple-400';
-                case 'json': return 'bg-pink-500/10 text-pink-400';
+                case 'date': case 'datetime': return 'bg-slate-500/10 text-slate-400';
+                case 'json': return 'bg-rose-500/10 text-rose-400';
                 default: return 'bg-muted text-muted-foreground';
             }
         },
@@ -648,6 +644,11 @@ fields:
         },
 
         async saveAndScaffold() {
+            // Phase 0 (Decision 2): write path closed — kept as a
+            // guard in case any stale binding still calls it.
+            this.statusSuccess = false;
+            this.statusMessage = ' Schema is read-only. Editing happens in Design.';
+            return;
             this.isSaving = true;
             this.statusMessage = '';
             
@@ -679,14 +680,14 @@ fields:
                 const data = await response.json();
                 if (data.success) {
                     this.statusSuccess = true;
-                    this.statusMessage = `🎉 Slice [${this.sliceForm.sliceName}] successfully created and migrated!`;
+                    this.statusMessage = ` Slice [${this.sliceForm.sliceName}] successfully created and migrated!`;
                 } else {
                     this.statusSuccess = false;
-                    this.statusMessage = `⚠️ Error: ${data.message || 'Generation failed'}`;
+                    this.statusMessage = ` Error: ${data.message || 'Generation failed'}`;
                 }
             } catch (e) {
                 this.statusSuccess = false;
-                this.statusMessage = `⚠️ Server error during slice generation: ${e.message}`;
+                this.statusMessage = ` Server error during slice generation: ${e.message}`;
             } finally {
                 this.isSaving = false;
             }

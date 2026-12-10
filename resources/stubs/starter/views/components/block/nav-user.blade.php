@@ -9,7 +9,7 @@
 <div x-data="{ userMenuOpen: false }" class="relative w-full">
     <button type="button" 
             @click="userMenuOpen = !userMenuOpen"
-            class="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/70 transition text-left cursor-pointer group">
+            class="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/70 transition text-start cursor-pointer group">
         <div class="size-8 rounded-lg bg-primary/15 text-primary font-bold text-xs flex items-center justify-center shrink-0">
             @if ($avatar)
                 <img src="{{ $avatar }}" alt="{{ $name }}" class="size-8 rounded-lg object-cover" />
@@ -34,7 +34,7 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
          x-transition:leave-end="opacity-0 translate-y-1 scale-95"
-         class="absolute bottom-full left-0 mb-2 w-56 bg-card text-card-foreground rounded-2xl border border-border p-1.5 shadow-2xl z-50">
+         class="absolute bottom-full start-0 mb-2 w-56 bg-card text-card-foreground rounded-2xl border border-border p-1.5 shadow-2xl z-50">
         
         <div class="flex items-center gap-2.5 px-3 py-2 border-b border-border/50 mb-1">
             <div class="size-7 rounded-lg bg-primary text-primary-foreground font-black text-xs flex items-center justify-center shrink-0">

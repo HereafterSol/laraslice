@@ -93,7 +93,22 @@ final class Access
     }
 
     /**
-     * True when the user is a super-dev, super-admin, or holds at least one of the abilities.
+     * True when the user holds at least one of the abilities.
+     *
+     * G3 regularisation (9 Dec 2026; C1 rule 6, C7 rule 6, Roles
+     * R6 "super-admin is a policy, never a bypass"): the super
+     * roles no longer short-circuit this method. They are evaluated
+     * as a declared PLATFORM GRANT inside the same pipeline as
+     * every other grant:
+     *   1. a per-person revoke wins over everything (deny
+     *      precedence — it binds platform personas too);
+     *   2. a per-person grant allows;
+     *   3. the platform grant (super-admin / super-dev role)
+     *      allows — except that abilities the host declares
+     *      sensitive (laraslice.access.step_up_abilities) also
+     *      require a fresh step-up (PA-R8); a platform grant that
+     *      decides the outcome is written to the audit trail;
+     *   4. ordinary role permissions.
      *
      * @param  string|array<int, string>  $abilities
      */
@@ -103,23 +118,24 @@ final class Access
             return false;
         }
 
-        if (self::isSuperDev($user)) {
-            return true;
-        }
-
-        if (self::isSuperAdmin($user)) {
-            return true;
-        }
-
         foreach ((array) $abilities as $ability) {
+            $ability = (string) $ability;
             // Per-person overrides (PermissionOverrides): a
-            // revoke wins over the club grant for this ability;
-            // a grant adds to it.
-            if (PermissionOverrides::revokes($user, (string) $ability)) {
+            // revoke wins over every grant for this ability —
+            // including the platform grant; a grant adds to them.
+            if (PermissionOverrides::revokes($user, $ability)) {
                 continue;
             }
-            if (PermissionOverrides::grants($user, (string) $ability)) {
+            if (PermissionOverrides::grants($user, $ability)) {
                 return true;
+            }
+            if (self::isSuperDev($user) || self::isSuperAdmin($user)) {
+                if (self::stepUpSatisfied($ability)) {
+                    self::auditPlatformGrant($user, $ability);
+
+                    return true;
+                }
+                continue;
             }
             if (method_exists($user, 'hasPermission')) {
                 if ($user->hasPermission($ability)) {
@@ -135,6 +151,68 @@ final class Access
     }
 
     /**
+     * Whether the step-up requirement for an ability is satisfied.
+     * Abilities not declared sensitive need no step-up. A declared
+     * sensitive ability requires a step-up marker fresher than
+     * laraslice.access.step_up_freshness_minutes (default 15),
+     * recorded by markStepUp() when the second factor verifies.
+     * Fails closed when no session is available.
+     */
+    public static function stepUpSatisfied(string $ability): bool
+    {
+        $sensitive = (array) config('laraslice.access.step_up_abilities', []);
+        if (! in_array($ability, $sensitive, true)) {
+            return true;
+        }
+
+        try {
+            $at = session('laraslice.step_up_at');
+            if (! is_numeric($at)) {
+                return false;
+            }
+            $freshness = (int) config('laraslice.access.step_up_freshness_minutes', 15);
+
+            return (time() - (int) $at) <= $freshness * 60;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Record a completed step-up (second-factor verification) for
+     * the current session. Host MFA flows call this after the
+     * factor verifies; sensitive abilities then pass
+     * stepUpSatisfied() inside the freshness window.
+     */
+    public static function markStepUp(): void
+    {
+        try {
+            session(['laraslice.step_up_at' => time()]);
+        } catch (\Throwable) {
+            // No session: the step-up simply does not persist.
+        }
+    }
+
+    /**
+     * A platform grant that decides an authorisation is itself
+     * auditable (C7 rule 5 shape). Never allowed to break the check
+     * it annotates.
+     */
+    private static function auditPlatformGrant(mixed $user, string $ability): void
+    {
+        try {
+            \LaraSlice\Core\Audit\AuditLogger::record([
+                'slice' => 'security',
+                'action' => 'access.platform_grant',
+                'actor_id' => $user->id ?? null,
+                'metadata' => ['ability' => $ability, 'via' => 'platform-grant'],
+            ]);
+        } catch (\Throwable) {
+            // Auditing annotates the grant; it must never mask it.
+        }
+    }
+
+    /**
      * The scope layer (Option B): how much of a permission's
      * records the user may reach — 'all', 'both', 'owned',
      * 'added' or 'none'. Mirrors the source systems' model:
@@ -146,8 +224,9 @@ final class Access
      * 'both'. A grant row with no type (NULL, or the scope
      * schema not yet migrated) is a legacy grant and counts
      * as 'all', so pre-scope installs behave as before.
-     * Per-person overrides: a revoke forces 'none', a grant
-     * confers 'all'. Super roles always resolve to 'all'.
+     * Per-person overrides: a revoke forces 'none' (it binds
+     * super roles too — G3 deny precedence), a grant confers
+     * 'all'. Super roles otherwise resolve to 'all'.
      */
     public static function scopeFor(mixed $user, string $ability): string
     {
@@ -155,14 +234,21 @@ final class Access
             return 'none';
         }
 
+        try {
+            // Deny precedence binds platform personas too (G3):
+            // a per-person revoke forces 'none' even for supers.
+            if (PermissionOverrides::revokes($user, $ability)) {
+                return 'none';
+            }
+        } catch (\Throwable) {
+            // No override store: fall through to the grant layers.
+        }
+
         if (self::isSuperDev($user) || self::isSuperAdmin($user)) {
             return 'all';
         }
 
         try {
-            if (PermissionOverrides::revokes($user, $ability)) {
-                return 'none';
-            }
             if (PermissionOverrides::grants($user, $ability)) {
                 return 'all';
             }

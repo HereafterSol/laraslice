@@ -33,7 +33,10 @@ return [
     'audit' => [
         // false stops writing audit records
         'enabled' => (bool) env('LARASLICE_AUDIT_ENABLED', true),
-        'retention_days' => (int) env('LARASLICE_AUDIT_RETENTION_DAYS', 90),
+        // Retention is DECLARED policy (audit spec R5): null = not
+        // declared, and pruning under an undeclared retention is
+        // rejected. Set LARASLICE_AUDIT_RETENTION_DAYS to declare.
+        'retention_days' => env('LARASLICE_AUDIT_RETENTION_DAYS') !== null ? (int) env('LARASLICE_AUDIT_RETENTION_DAYS') : null,
         // true schedules `laraslice:audit:prune --force` daily (requires the Laravel scheduler)
         'auto_prune' => (bool) env('LARASLICE_AUDIT_AUTO_PRUNE', false),
     ],
@@ -104,6 +107,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Record Attachment Uploads (audit V2/B2)
+    |--------------------------------------------------------------------------
+    |
+    | Attachments uploaded on record pages are stored on a NON-public disk
+    | and served only through the authorised download route. Only the
+    | allowlisted extensions are accepted; the sniffed MIME type must agree
+    | with the extension. Never add executable types (php, exe, sh, js…)
+    | to this list.
+    */
+    'uploads' => [
+        'disk' => env('LARASLICE_UPLOADS_DISK', 'local'),
+        'allowed_extensions' => ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'csv', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip'],
+        'max_kilobytes' => (int) env('LARASLICE_UPLOADS_MAX_KB', 10240),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Authentication
     |--------------------------------------------------------------------------
     |
@@ -116,9 +136,79 @@ return [
         // Default true — never disable in production.
         'mfa_enabled' => (bool) env('LARASLICE_MFA_ENABLED', true),
         'api_registration' => (bool) env('LARASLICE_API_REGISTRATION', false),
+        // Lifetime of the email-verification code issued at API registration (audit V7/B10).
+        'email_verification_ttl_minutes' => (int) env('LARASLICE_EMAIL_VERIFICATION_TTL_MINUTES', 60),
         'passkey_user_verification' => env('LARASLICE_PASSKEY_USER_VERIFICATION', 'preferred'),
         'passkey_require_user_verification' => (bool) env('LARASLICE_PASSKEY_REQUIRE_UV', false),
         'passkey_enforce_signature_counter' => (bool) env('LARASLICE_PASSKEY_ENFORCE_SIGNATURE_COUNTER', false),
+        // API token hygiene (audit V4/B4): issued Sanctum tokens carry these
+        // scoped abilities by default — never the wildcard — and expire.
+        // A wildcard token can only be minted when explicitly requested by
+        // a platform (super-admin / super-dev) account.
+        'api_token_abilities' => ['api.access'],
+        'api_token_expiry_minutes' => (int) env('LARASLICE_API_TOKEN_EXPIRY_MINUTES', 43200),
+        'oidc' => [
+            'enabled' => (bool) env('LARASLICE_OIDC_ENABLED', false),
+            'auto_provision' => (bool) env('LARASLICE_OIDC_AUTO_PROVISION', true),
+            'default_role' => env('LARASLICE_OIDC_DEFAULT_ROLE', 'viewer'),
+            'providers' => [],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Security Response Headers (audit B14)
+    |--------------------------------------------------------------------------
+    |
+    | The SecurityHeaders middleware is pushed onto the `web` middleware
+    | group by default and sets HSTS (HTTPS only), X-Content-Type-Options,
+    | X-Frame-Options, Referrer-Policy and a Content-Security-Policy, and
+    | strips X-Powered-By from responses. All keys are read with code
+    | defaults, so a stale published config without this section behaves
+    | exactly like the defaults below.
+    |
+    | CSP mode: the BlatUI/Alpine UI evaluates inline expressions and
+    | uses inline styles, so the policy ships as `report-only` — it is
+    | sent (and violations are visible/reportable) without breaking the
+    | UI. Set LARASLICE_CSP_MODE=enforce to send it as an enforcing
+    | Content-Security-Policy once your app has cleared its violations,
+    | or `off` to send no CSP header. The default policy's script/style
+    | allowances ('unsafe-inline', plus 'unsafe-eval' for Alpine's
+    | expression compiler) are the minimum the stack needs today.
+    */
+    'security' => [
+        'enabled' => (bool) env('LARASLICE_SECURITY_HEADERS_ENABLED', true),
+        'remove_powered_by' => true,
+        'hsts' => [
+            'enabled' => true,
+            'max_age' => (int) env('LARASLICE_HSTS_MAX_AGE', 31536000),
+            'include_subdomains' => true,
+            'preload' => false,
+        ],
+        'content_type_options' => 'nosniff',
+        'frame_options' => 'SAMEORIGIN',
+        'referrer_policy' => 'strict-origin-when-cross-origin',
+        'csp' => [
+            'mode' => env('LARASLICE_CSP_MODE', 'report-only'),
+            'report_uri' => env('LARASLICE_CSP_REPORT_URI'),
+            // A full policy string here overrides `directives` below.
+            'policy' => env('LARASLICE_CSP_POLICY'),
+            'directives' => [
+                'default-src' => ["'self'"],
+                'base-uri' => ["'self'"],
+                'form-action' => ["'self'"],
+                'frame-ancestors' => ["'self'"],
+                'object-src' => ["'none'"],
+                'img-src' => ["'self'", 'data:', 'blob:'],
+                'media-src' => ["'self'", 'data:', 'blob:'],
+                'font-src' => ["'self'", 'data:'],
+                'style-src' => ["'self'", "'unsafe-inline'"],
+                'script-src' => ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+                'connect-src' => ["'self'"],
+                'worker-src' => ["'self'", 'blob:'],
+                'manifest-src' => ["'self'"],
+            ],
+        ],
     ],
 
     /*
@@ -136,6 +226,59 @@ return [
         'enabled' => (bool) env('LARASLICE_WIZARD_ENABLED', false),
         'allow_in_production' => (bool) env('LARASLICE_WIZARD_ALLOW_IN_PRODUCTION', false),
         'middleware' => ['web', 'auth'],
+        // Phase 0 (Decision 14): Studio routes register ONLY in
+        // these environments — an allowlist, not the old implicit
+        // "anything except production" posture. Override per host.
+        'allowed_environments' => array_values(array_filter(array_map('trim', explode(',', (string) env('LARASLICE_WIZARD_ALLOWED_ENVIRONMENTS', 'local,development,testing'))))),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dev Studio — security posture (Phase 0)
+    |--------------------------------------------------------------------------
+    |
+    | enforced:         when true, the literal `studio.*` wildcard
+    |                   permission no longer satisfies Studio gates
+    |                   (named permissions or the platform personas
+    |                   still do — Decision 16 separation of duties).
+    | production_hosts: DB hosts that ARE production. If the default
+    |                   connection points at one of them, Studio
+    |                   refuses to boot (routes never register).
+    | frozen:           project freeze (Decision 13/16 kill-switch
+    |                   tier 2) — every Studio write surface refuses
+    |                   while frozen. A `FROZEN` file in
+    |                   storage/app/laraslice/ has the same effect
+    |                   and can be dropped without touching config.
+    |
+    */
+    'studio' => [
+        'enforced' => (bool) env('LARASLICE_STUDIO_ENFORCED', false),
+        'team_mode' => (bool) env('LARASLICE_STUDIO_TEAM_MODE', false),
+        'production_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('LARASLICE_STUDIO_PRODUCTION_HOSTS', ''))))),
+        'frozen' => (bool) env('LARASLICE_STUDIO_FROZEN', false),
+        'ci_status_path' => env('LARASLICE_CI_STATUS_PATH'),
+        'compare_env_path' => env('LARASLICE_COMPARE_ENV_PATH'),
+        'rbac' => [
+            'matrix' => [],
+        ],
+        // Role skeleton (Phase 0 item 6; Decision 15): the Studio's
+        // server-side roles and the permission each requires.
+        // Promote is NOT a Studio role — promotion is git + CI.
+        // 'approve' (fix pass, Decision 13/16) is the HUMAN
+        // out-of-band approver of agent write proposals: it exists
+        // only on the Studio UI / CLI approval channels. No MCP
+        // tool maps to it and agent principals can never hold it —
+        // WriteApprovalStore refuses `agent:*` approvers outright.
+        // SecAdmin / Auditor are defined by the Studio Security
+        // Baseline (Decision 17), not here.
+        'roles' => [
+            'view' => 'studio.access',
+            'draft' => 'studio.blueprint',
+            'generate' => 'studio.create',
+            'apply' => 'studio.blueprint',
+            'operate' => 'studio.migrate',
+            'approve' => 'studio.approve',
+        ],
     ],
 
     /*
@@ -150,7 +293,27 @@ return [
     | - Semantic Vector Search & Embeddings
     |
     */
+    'governance' => [
+        'policy_path' => env('LARASLICE_POLICY_PATH'),
+    ],
+
     'ai' => [
+        // CLI seat-as-provider (Phase 2 Item 8): invokes local CLI agent binaries in
+        // non-interactive mode (claude / codex / agy) with automatic HTTP provider fallback.
+        'cli_seats' => [
+            'default_fallback_http' => env('LARASLICE_AI_CLI_FALLBACK', true),
+            // Seconds one seat call may take (agent CLIs are slower than APIs).
+            'timeout' => (int) env('LARASLICE_AI_CLI_TIMEOUT', 180),
+            // Home directory the seat CLIs resolve auth/config from. Web
+            // workers often lack HOME in $_SERVER; set this when the seat
+            // login lives under a different account than the web worker.
+            'home' => env('LARASLICE_AI_CLI_HOME'),
+            // Args are the seat's non-interactive, read-only invocation. The
+            // engine appends the prompt channel per seat (stdin / --print).
+            'claude' => ['command' => env('LARASLICE_CLI_CLAUDE', 'claude'), 'args' => ['-p', '--output-format', 'text']],
+            'codex' => ['command' => env('LARASLICE_CLI_CODEX', 'codex'), 'args' => ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '--color', 'never']],
+            'agy' => ['command' => env('LARASLICE_CLI_AGY', 'agy'), 'args' => ['--mode', 'plan', '--sandbox']],
+        ],
         // Outbound provider requests: seconds before giving up, and retries on connection errors, 429 and 5xx
         'http' => [
             'timeout' => (int) env('LARASLICE_AI_TIMEOUT', 60),
@@ -185,18 +348,25 @@ return [
             ],
         ],
 
-        // Two-phase confirmation for AI writes (Proposal #4):
-        // an AI-initiated write never executes in one step. The
-        // first call on a gated surface returns a proposal with
-        // a signed confirmation token; only a repeat call
-        // carrying that token — same surface, same arguments,
-        // same user, before expiry, never used before —
-        // executes. The TTL is server-side configuration, never
-        // a model choice (300 s matches the ServiceStack MCP
-        // reference design verified in the R&D hands-on).
+        // Two-phase confirmation for AI writes (Proposal #4;
+        // Decision 13 as closed by the fix pass): an AI-initiated
+        // write never executes in one step. On MCP the first call
+        // records a server-side proposal and returns only its ID —
+        // approval happens OUT OF BAND by a different principal
+        // (Studio → Operate → Approvals, or `slice:approve`), and
+        // only a repeat call carrying the proposal ID — same
+        // arguments, same environment, before expiry — executes,
+        // at most once. (The Explorer seat, a signed-in human's
+        // own browser, keeps its signed-token flow.) The TTL is
+        // server-side configuration, never a model choice.
         'confirmation' => [
             'ttl_seconds' => (int) env('LARASLICE_AI_CONFIRMATION_TTL', 300),
         ],
+
+        // The principal name recorded as proposer for MCP writes
+        // on the user-less stdio channel. `agent:*` principals
+        // may propose but can never approve (WriteApprovalStore).
+        'agent_principal' => env('LARASLICE_AI_AGENT_PRINCIPAL', 'agent:mcp-stdio'),
 
         // Tables the copilot may never read rows from or insert into.
         'protected_tables' => [
@@ -255,6 +425,239 @@ return [
     'tenancy' => [
         'enabled' => (bool) env('LARASLICE_TENANCY_ENABLED', false),
         'tenant_key' => env('LARASLICE_TENANT_KEY', 'company_id'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Access Policy (G3)
+    |--------------------------------------------------------------------------
+    |
+    | The platform grant (super-admin / super-dev) is a policy, not a
+    | bypass: per-person revokes bind it, and the abilities listed
+    | here additionally require a fresh MFA step-up before the grant
+    | allows them (Access::markStepUp records the step-up). Hosts
+    | with older published configs simply get the defaults (no
+    | step-up abilities) — the keys are read with defaults.
+    */
+    'access' => [
+        'step_up_abilities' => array_values(array_filter(array_map('trim', explode(',', (string) env('LARASLICE_STEP_UP_ABILITIES', ''))))),
+        'step_up_freshness_minutes' => (int) env('LARASLICE_STEP_UP_FRESHNESS_MINUTES', 15),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Party Domain (SliceContract Party slice, declaration 0.1.0)
+    |--------------------------------------------------------------------------
+    |
+    | The Party slice ships inert: its tables and models exist, but
+    | no behaviour attaches to Users until the domain is enabled —
+    | normally by the declared activation step (`slice:party-activate`,
+    | which persists the flag in settings and wins over this key).
+    | Hosts with older published configs are unaffected: the gate
+    | falls back to LARASLICE_PARTY_ENABLED when this key is absent.
+    */
+    'party' => [
+        'enabled' => (bool) env('LARASLICE_PARTY_ENABLED', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Webhooks (SliceContract Webhooks slice, declaration 0.1.0)
+    |--------------------------------------------------------------------------
+    |
+    | The slice's HTTP surface ships inert behind the gate
+    | (LARASLICE_WEBHOOKS_ENABLED, default false). Delivery uses
+    | the backoff schedule 60s/300s/1500s (capped) and dead-letters
+    | after max_attempts. http URLs are rejected unless
+    | allow_insecure_local is true AND the host is loopback.
+    */
+    'webhooks' => [
+        'enabled' => (bool) env('LARASLICE_WEBHOOKS_ENABLED', false),
+        'max_attempts' => (int) env('LARASLICE_WEBHOOKS_MAX_ATTEMPTS', 5),
+        'allow_insecure_local' => (bool) env('LARASLICE_WEBHOOKS_ALLOW_INSECURE_LOCAL', false),
+        'replay_window_seconds' => (int) env('LARASLICE_WEBHOOKS_REPLAY_WINDOW_SECONDS', 300),
+        // Declared retry schedule (seconds between attempts).
+        // The Settings workspace (Webhooks section) may override
+        // each step within the resolver's ceilings — this array
+        // is the declaration those overrides fall back to.
+        'backoff' => [60, 300, 1500],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Users (SliceContract Users slice, declaration 0.1.0)
+    |--------------------------------------------------------------------------
+    |
+    | Purge retention (R7): whether an anonymised principal may
+    | be purged at all. FAIL CLOSED — with no declaration, purge
+    | is always rejected. Declare ONE of:
+    |   - ['min_anonymised_days' => 30] — purge once a principal
+    |     has been anonymised for at least that many days;
+    |   - a Closure(User): bool — the application's own policy
+    |     hook (outranks every other layer).
+    | The Settings workspace (Users section) can also set the
+    | day count operationally, within the resolver's ceiling;
+    | it never overrides a declared Closure.
+    */
+    'users' => [
+        'purge_retention' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notifications (SliceContract Notifications slice, declaration 0.1.0)
+    |--------------------------------------------------------------------------
+    |
+    | The slice's HTTP surface ships inert behind the gate
+    | (LARASLICE_NOTIFICATIONS_ENABLED, default false). Types are
+    | declared DATA (registry): name → allowed channels (inapp /
+    | mail only), template key, optional default preferences.
+    | Templates are DATA too: subject/body with {placeholder}
+    | substitution; a row in notification_templates overrides the
+    | config template of the same key. Per-user preferences and
+    | digest delivery are stored per user (NT-R4/R6).
+    */
+    'notifications' => [
+        'enabled' => (bool) env('LARASLICE_NOTIFICATIONS_ENABLED', false),
+        'types' => [
+            'welcome' => ['channels' => ['inapp', 'mail'], 'template' => 'welcome'],
+            'security.alert' => ['channels' => ['inapp', 'mail'], 'template' => 'security_alert'],
+            'announcement' => ['channels' => ['inapp', 'mail'], 'template' => 'announcement'],
+            'inapp.only' => ['channels' => ['inapp'], 'template' => 'inapp_only'],
+        ],
+        'templates' => [
+            'welcome' => ['subject' => 'Welcome, {name}!', 'body' => 'Hello {name}, welcome aboard.'],
+            'security_alert' => ['subject' => 'Security alert', 'body' => 'Alert: {detail}'],
+            'announcement' => ['subject' => 'Announcement: {title}', 'body' => '{title}: {body}'],
+            'inapp_only' => ['subject' => '{title}', 'body' => '{body}'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | File/Media (SliceContract File/Media slice, declaration 0.1.0)
+    |--------------------------------------------------------------------------
+    |
+    | The slice's HTTP surface ships inert behind the gate
+    | (LARASLICE_MEDIA_ENABLED, default false). Upload posture is
+    | the B2 posture: extension allowlist + sniffed-MIME match
+    | (mime_map), size cap, NON-public disk only ('public' config
+    | is refused and falls back to local), generated stored
+    | filenames, per-owner quotas (0 = unlimited), sha256
+    | checksums, authorised-only download — no public URLs.
+    | require_scan: when true and no real VirusScanner is bound
+    | (the shipped NoOpVirusScanner is a NO-OP allow that performs
+    | NO scanning), uploads are rejected fail-closed.
+    */
+    'media' => [
+        'enabled' => (bool) env('LARASLICE_MEDIA_ENABLED', false),
+        'disk' => env('LARASLICE_MEDIA_DISK', 'local'),
+        'mime_map' => [
+            'pdf' => 'application/pdf',
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            'txt' => 'text/plain',
+            'csv' => 'text/csv',
+            'zip' => 'application/zip',
+        ],
+        'max_file_bytes' => (int) env('LARASLICE_MEDIA_MAX_BYTES', 10485760),
+        'quota_bytes' => (int) env('LARASLICE_MEDIA_QUOTA_BYTES', 0),
+        'quota_files' => (int) env('LARASLICE_MEDIA_QUOTA_FILES', 0),
+        'require_scan' => (bool) env('LARASLICE_MEDIA_REQUIRE_SCAN', false),
+        // Declaration 0.2.0 (FM-R4/R7/R10/R11): quotas count
+        // ORIGINALS only — variants never consume quota.
+        // Variants are generated by the GD generator, queued:
+        // kind => max edge px. Decode-bomb guards below.
+        'auto_variant' => (bool) env('LARASLICE_MEDIA_AUTO_VARIANT', true),
+        'variant_kinds' => ['thumb' => 320],
+        'variant_max_pixels' => (int) env('LARASLICE_MEDIA_VARIANT_MAX_PIXELS', 40000000),
+        'variant_max_dimension' => (int) env('LARASLICE_MEDIA_VARIANT_MAX_DIMENSION', 12000),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Queues/Jobs (SliceContract Queues/Jobs slice, declaration 0.1.0)
+    |--------------------------------------------------------------------------
+    |
+    | Governance over Laravel's OWN queue tables (jobs /
+    | failed_jobs) — no parallel store. The documented default
+    | queue driver is DATABASE (QUEUE_CONNECTION=database in the
+    | host app); no Redis or broker is required.
+    |
+    | Run a worker for the governed queues:
+    |   php artisan queue:work --queue=notifications,webhooks,reports,default
+    |
+    | The slice's HTTP surface ships inert behind the gate
+    | (LARASLICE_QUEUES_ENABLED, default false). While the gate
+    | is on, the Notifications NT-R7 dispatch port is rebound to
+    | the queue-backed QJ dispatcher. The registry is policy AS
+    | DATA: name / job class / queue / max attempts / timeout
+    | seconds / backoff seconds. Jobs with no entry dispatch
+    | under default_policy and are flagged unregistered.
+    */
+    'queues' => [
+        'enabled' => (bool) env('LARASLICE_QUEUES_ENABLED', false),
+        'default_policy' => ['queue' => 'default', 'attempts' => 3, 'timeout' => 60, 'backoff' => [10, 60, 300]],
+        'registry' => [
+            ['name' => 'notifications.digest.flush', 'job' => \LaraSlice\Slices\Notifications\Jobs\FlushNotificationDigest::class, 'queue' => 'notifications', 'attempts' => 3, 'timeout' => 120, 'backoff' => [10, 60]],
+            ['name' => 'webhooks.delivery.deliver', 'job' => \LaraSlice\Slices\Webhooks\Jobs\DeliverWebhookDelivery::class, 'queue' => 'webhooks', 'attempts' => 5, 'timeout' => 60, 'backoff' => [60, 300, 1500]],
+            ['name' => 'reports.generate', 'job' => 'GenerateReport', 'queue' => 'reports', 'attempts' => 2, 'timeout' => 300, 'backoff' => [30]],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Data Import (SliceContract Data Import slice, declaration 0.1.0)
+    |--------------------------------------------------------------------------
+    |
+    | Tabular imports (CSV + XLSX) under DEFINITIONS AS DATA:
+    | target slice, field list, mapping (source column => target
+    | field + declared transform: trim / lower / int / date /
+    | hash-verifier), natural key, duplicate mode (skip|update),
+    | required fields and verifier fields. Every cell passes the
+    | B9 formula sanitiser on the way in; verifier columns route
+    | through the B15 hash floor (below-floor → quarantined row).
+    | Files live on a NON-public disk under a size cap. The
+    | slice's HTTP surface ships inert behind the gate
+    | (LARASLICE_DATAIMPORT_ENABLED, default false).
+    */
+    'dataimport' => [
+        'enabled' => (bool) env('LARASLICE_DATAIMPORT_ENABLED', false),
+        'disk' => env('LARASLICE_DATAIMPORT_DISK', 'local'),
+        'max_file_bytes' => (int) env('LARASLICE_DATAIMPORT_MAX_BYTES', 5242880),
+        'definitions' => [
+            'users_import' => [
+                'target' => 'users',
+                'fields' => ['name', 'email', 'password', 'status'],
+                'mapping' => [
+                    'Name' => ['field' => 'name', 'transform' => 'trim'],
+                    'Email' => ['field' => 'email', 'transform' => 'lower'],
+                    'Password' => ['field' => 'password', 'transform' => 'hash-verifier'],
+                    'Status' => ['field' => 'status', 'transform' => 'trim'],
+                ],
+                'natural_key' => ['email'],
+                'mode' => 'skip',
+                'required' => ['name', 'email'],
+                'verifier_fields' => ['password'],
+            ],
+            'users_update_import' => [
+                'target' => 'users',
+                'fields' => ['name', 'email', 'password', 'status'],
+                'mapping' => [
+                    'Name' => ['field' => 'name', 'transform' => 'trim'],
+                    'Email' => ['field' => 'email', 'transform' => 'lower'],
+                    'Password' => ['field' => 'password', 'transform' => 'hash-verifier'],
+                    'Status' => ['field' => 'status', 'transform' => 'trim'],
+                ],
+                'natural_key' => ['email'],
+                'mode' => 'update',
+                'required' => ['name', 'email'],
+                'verifier_fields' => ['password'],
+            ],
+        ],
     ],
 
     'porting' => [

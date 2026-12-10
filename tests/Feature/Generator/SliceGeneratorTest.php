@@ -121,7 +121,7 @@ class SliceGeneratorTest extends TestCase
         $this->assertSame('QA Team', $manifest['author']);
         $this->assertFileDoesNotExist($path.'/Controllers/AuditRecordApiController.php');
         $this->assertFileDoesNotExist($path.'/Routes/api.php');
-        $this->assertStringContainsString('namespace Example\\Features\\AuditRecords', file_get_contents($path.'/Models/AuditRecord.php'));
+        $this->assertStringContainsString('namespace Example\\Features\\AuditRecord', file_get_contents($path.'/Models/AuditRecord.php'));
     }
 
     public function test_invalid_namespace_is_rejected_without_creating_the_slices_directory(): void
@@ -133,7 +133,7 @@ class SliceGeneratorTest extends TestCase
 
     public function test_it_refuses_to_overwrite_an_existing_slice(): void
     {
-        $path = $this->slicesPath.DIRECTORY_SEPARATOR.'Products';
+        $path = $this->slicesPath.DIRECTORY_SEPARATOR.'Product';
         mkdir($path, 0755, true);
         file_put_contents($path.'/keep.txt', 'user content');
 
@@ -159,10 +159,10 @@ class SliceGeneratorTest extends TestCase
         $apiRoutes = file_get_contents($path.'/Routes/api.php');
 
         // Directory and namespace assertions
-        $this->assertStringEndsWith('ECommerce'.DIRECTORY_SEPARATOR.'Orders', $path);
-        $this->assertSame('App\\Slices\\ECommerce\\Orders', $manifest['namespace']);
-        $this->assertStringContainsString('namespace App\\Slices\\ECommerce\\Orders\\Models;', file_get_contents($path.'/Models/Order.php'));
-        $this->assertStringContainsString('use App\\Slices\\ECommerce\\Orders\\Controllers\\OrderWebController;', $webRoutes);
+        $this->assertStringEndsWith('ECommerce'.DIRECTORY_SEPARATOR.'Order', $path);
+        $this->assertSame('App\\Slices\\ECommerce\\Order', $manifest['namespace']);
+        $this->assertStringContainsString('namespace App\\Slices\\ECommerce\\Order\\Models;', file_get_contents($path.'/Models/Order.php'));
+        $this->assertStringContainsString('use App\\Slices\\ECommerce\\Order\\Controllers\\OrderWebController;', $webRoutes);
 
         // Manifest assertions
         $this->assertSame('E-Commerce', $manifest['domain']);
@@ -266,8 +266,8 @@ class SliceGeneratorTest extends TestCase
         $this->assertDirectoryExists($companyPath);
         $this->assertDirectoryExists($contactPath);
 
-        $this->assertStringContainsString('CRM'.DIRECTORY_SEPARATOR.'Companies', $companyPath);
-        $this->assertStringContainsString('CRM'.DIRECTORY_SEPARATOR.'Contacts', $contactPath);
+        $this->assertStringContainsString('CRM'.DIRECTORY_SEPARATOR.'Company', $companyPath);
+        $this->assertStringContainsString('CRM'.DIRECTORY_SEPARATOR.'Contact', $contactPath);
 
         $companyWebRoutes = file_get_contents($companyPath.'/Routes/web.php');
         $contactWebRoutes = file_get_contents($contactPath.'/Routes/web.php');

@@ -170,11 +170,14 @@ class ArtefactRegenerator
     {
         $full = trim((string) $manifest->getNamespace(), '\\');
         $segments = $full === '' ? [] : explode('\\', $full);
-        $plural = Str::studly(Str::plural(SliceName::canonical($manifest->name)));
-        if ($segments === [] || end($segments) !== $plural) {
+        if ($segments === []) {
             return ['base' => null, 'options' => []];
         }
-        array_pop($segments);
+        // Decision 3 grandfathering: the module segment is
+        // whatever the existing slice actually declares (legacy
+        // plural or new canonical) — staging must reproduce it
+        // verbatim, never re-derive it.
+        $moduleSegment = array_pop($segments);
         $bases = array_unique(array_filter([
             trim((string) config('laraslice.slices_namespace', 'App\\Slices'), '\\'),
             'App\\Slices',
@@ -188,7 +191,7 @@ class ArtefactRegenerator
             if (count($tiers) > 3) {
                 return ['base' => null, 'options' => []];
             }
-            $options = ['super_domain' => null, 'app' => null, 'domain' => null];
+            $options = ['super_domain' => null, 'app' => null, 'domain' => null, 'module_segment' => $moduleSegment];
             if (count($tiers) === 3) {
                 $options = ['super_domain' => $tiers[0], 'app' => $tiers[1], 'domain' => $tiers[2]];
             } elseif (count($tiers) === 2) {

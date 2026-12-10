@@ -92,10 +92,38 @@ class WizardController extends Controller
             'includeApi' => 'nullable|boolean',
             'flutter' => 'nullable|boolean',
             'runMigration' => 'nullable|boolean',
+            'progress_id' => ['nullable', 'string', 'regex:/^[A-Za-z0-9-]{8,64}$/'],
         ]);
         $includeApi = (bool) ($validated['includeApi'] ?? true);
 
+        // Phase 1 item 5: staged progress — the client polls
+        // generate-progress with the id it sent, so a ≥10s
+        // generation shows which stage it is in instead of an
+        // opaque spinner.
+        $progressId = $validated['progress_id'] ?? null;
+        $stage = static function (string $stageName, string $label) use ($progressId): void {
+            if ($progressId === null) {
+                return;
+            }
+            \Illuminate\Support\Facades\Cache::put(
+                'laraslice:generate-progress:'.$progressId,
+                ['stage' => $stageName, 'label' => $label, 'at' => date('c')],
+                600
+            );
+        };
+        $stage('validating', 'Validating the request…');
+
+        // Phase 0 item 7: generate lock — two generates never race.
+        $generateLock = \Illuminate\Support\Facades\Cache::lock('laraslice:studio:generate', 180);
+        if (! $generateLock->acquire()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Another slice generation is already in progress. Wait for it to finish and try again.',
+            ], 409);
+        }
+
         try {
+            $stage('generating', 'Scaffolding the slice (models, views, routes, migrations)…');
             $generator = new SliceGenerator(null, $validated['namespace'] ?? null);
             $sliceDir = $generator->generate(
                 $validated['projectName'],
@@ -116,6 +144,7 @@ class WizardController extends Controller
             $childErrors = [];
             // Scaffold child tables and aggregate relationships if defined
             if (! empty($validated['childTables'])) {
+                $stage('children', 'Adding child tables…');
                 $modifier = new SliceModifier(
                     dirname($sliceDir),
                     $validated['namespace'] ?? null
@@ -136,18 +165,27 @@ class WizardController extends Controller
                 }
             }
         } catch (SliceExistsException $exception) {
+            $stage('failed', $exception->getMessage());
+            $generateLock->release();
+
             return response()->json([
                 'success' => false,
                 'message' => $exception->getMessage(),
                 'errors' => ['projectName' => [$exception->getMessage()]],
             ], 409);
         } catch (SliceFieldDefinitionException $exception) {
+            $stage('failed', $exception->getMessage());
+            $generateLock->release();
+
             return response()->json([
                 'success' => false,
                 'message' => $exception->getMessage(),
                 'errors' => ['fields' => [$exception->getMessage()]],
             ], 422);
         } catch (InvalidArgumentException $exception) {
+            $stage('failed', $exception->getMessage());
+            $generateLock->release();
+
             return response()->json([
                 'success' => false,
                 'message' => $exception->getMessage(),
@@ -158,6 +196,7 @@ class WizardController extends Controller
         $flutterDir = null;
         $flutterError = null;
         if (! empty($validated['flutter'])) {
+            $stage('flutter', 'Exporting the Flutter slice…');
             try {
                 $flutterDir = (new FlutterSliceGenerator)->generate($validated['projectName'], [
                     'fields' => $validated['fields'] ?? [],
@@ -171,14 +210,29 @@ class WizardController extends Controller
         $migrated = false;
         $migrationOutput = null;
         if (! empty($validated['runMigration'])) {
-            [$migrated, $migrationOutput] = $this->executeMigrations();
+            $stage('migrating', 'Running the new slice\'s migrations…');
+            // Phase 0 item 7: targeted migrate — generate runs ONLY
+            // the migrations of the slice it just created, never a
+            // global migrate and never other slices' migrations.
+            [$migrated, $migrationOutput] = $this->executeMigrations($sliceDir);
         }
+        $pendingWarning = $this->pendingMigrationsWarning($sliceDir);
 
         $singular = strtolower(Str::snake($validated['projectName']));
         $plural = strtolower(Str::snake(Str::plural($validated['projectName'])));
 
+        \LaraSlice\Wizard\StudioActionLog::record(
+            'generate', $validated['projectName'], null,
+            \LaraSlice\Wizard\StudioActionLog::manifestHash($sliceDir),
+            $request->user() ? (int) $request->user()->getAuthIdentifier() : null
+        );
+        $stage('done', 'Done.');
+        $generateLock->release();
+
         return response()->json([
             'success' => true,
+            'design_url' => route('laraslice.studio').'?mode=design&slice='.urlencode(basename($sliceDir)),
+            'pending_migrations_warning' => $pendingWarning,
             'message' => $childErrors === []
                 ? "Slice '{$validated['projectName']}' generated successfully!"
                 : "Slice '{$validated['projectName']}' generated, but ".count($childErrors).' child table(s) could not be added: '.implode(', ', array_keys($childErrors)).'.',
@@ -192,6 +246,21 @@ class WizardController extends Controller
             'migrated' => $migrated,
             'migrationOutput' => $migrationOutput,
         ]);
+    }
+
+    /**
+     * Phase 1 item 5: poll endpoint for staged generate
+     * progress (see generate()).
+     */
+    public function generateProgress(Request $request)
+    {
+        $id = (string) $request->query('id', '');
+        if (! preg_match('/^[A-Za-z0-9-]{8,64}$/', $id)) {
+            return response()->json(['stage' => 'unknown', 'label' => ''], 422);
+        }
+        $data = \Illuminate\Support\Facades\Cache::get('laraslice:generate-progress:'.$id);
+
+        return response()->json(is_array($data) ? $data : ['stage' => 'unknown', 'label' => '']);
     }
 
     public function runMigration(Request $request)
@@ -213,10 +282,43 @@ class WizardController extends Controller
      */
     protected function mayRunMigrations(): bool
     {
-        return Access::allows(auth()->user(), ['studio.migrate', 'studio.*']);
+        return \LaraSlice\Wizard\StudioPermissions::allows(auth()->user(), 'studio.migrate');
     }
 
-    protected function executeMigrations(): array
+    /**
+     * Phase 0 item 7: pre-flight warning — count migrations that
+     * are pending OUTSIDE the slice just generated, so the user
+     * knows a targeted generate did not silently skip them.
+     */
+    protected function pendingMigrationsWarning(?string $exceptSliceDir): ?string
+    {
+        try {
+            $ran = \Illuminate\Support\Facades\DB::table('migrations')->pluck('migration')->all();
+            $pending = 0;
+            $manager = app(SliceManager::class);
+            foreach ($manager->getActiveSlices() as $slice) {
+                $mp = $slice->getMigrationsPath();
+                if (! $mp || ! is_dir($mp)) {
+                    continue;
+                }
+                if ($exceptSliceDir !== null && str_starts_with(str_replace('\\', '/', $mp), str_replace('\\', '/', $exceptSliceDir))) {
+                    continue;
+                }
+                foreach (glob($mp.'/*.php') ?: [] as $file) {
+                    $name = preg_replace('/^\d{4}_\d{2}_\d{2}_\d{6}_/', '', basename($file, '.php'));
+                    if (! in_array($name, $ran, true)) {
+                        $pending++;
+                    }
+                }
+            }
+
+            return $pending > 0 ? "{$pending} migration(s) from other slices are still pending — generate did not run them." : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    protected function executeMigrations(?string $onlySliceDir = null): array
     {
         if (! $this->mayRunMigrations()) {
             return [false, 'Migrations were not run: running migrations requires the studio.migrate permission.'];
@@ -229,6 +331,58 @@ class WizardController extends Controller
             // Re-discover slices to include newly created ones
             $manager = app(SliceManager::class);
             $manager->discover();
+
+            // Targeted mode (generate): run ONLY migration
+            // directories physically inside the slice just
+            // created, addressed by real path. Registering every
+            // slice path with the migrator and then calling a
+            // plain/relative migrate can leak other slices'
+            // pending migrations into a generate.
+            if ($onlySliceDir !== null) {
+                $targetPaths = [];
+                foreach ($manager->getActiveSlices() as $slice) {
+                    $slicePath = str_replace('\\', '/', (string) $slice->path);
+                    if (! str_starts_with($slicePath, str_replace('\\', '/', $onlySliceDir))) {
+                        continue;
+                    }
+                    $mp = $slice->getMigrationsPath();
+                    if ($mp && is_dir($mp)) {
+                        $targetPaths[] = $mp;
+                    }
+                }
+                if (is_dir($onlySliceDir)) {
+                    $rdi = new \RecursiveDirectoryIterator($onlySliceDir, \RecursiveDirectoryIterator::SKIP_DOTS);
+                    $rii = new \RecursiveIteratorIterator($rdi, \RecursiveIteratorIterator::SELF_FIRST);
+                    foreach ($rii as $item) {
+                        if ($item->isDir() && strtolower($item->getFilename()) === 'migrations') {
+                            $rp = $item->getRealPath();
+                            if ($rp) {
+                                $targetPaths[] = $rp;
+                            }
+                        }
+                    }
+                }
+                $targetPaths = array_values(array_unique($targetPaths));
+                if ($targetPaths === []) {
+                    return [false, 'No migration directory was found inside the generated slice.'];
+                }
+                foreach ($targetPaths as $mp) {
+                    $code = Artisan::call('migrate', [
+                        '--force' => true,
+                        '--realpath' => true,
+                        '--path' => $mp,
+                    ]);
+                    $out = trim(Artisan::output());
+                    if ((int) $code !== 0) {
+                        return [false, $out !== '' ? $out : 'Targeted migration failed for path: '.$mp];
+                    }
+                    if ($out !== '' && ! str_contains($out, 'Nothing to migrate')) {
+                        $outputs[] = $out;
+                    }
+                }
+
+                return [true, $outputs === [] ? 'All database tables created and verified successfully.' : implode("\n", array_unique($outputs))];
+            }
 
             $migrationPaths = [];
             if (app()->bound('migrator')) {
@@ -261,11 +415,18 @@ class WizardController extends Controller
                 }
             }
 
-            // 1. Run standard migrate
-            Artisan::call('migrate', ['--force' => true]);
-            $defaultOut = trim(Artisan::output());
-            if ($defaultOut) {
-                $outputs[] = $defaultOut;
+            // 1. Run standard migrate — ONLY for the explicit
+            // manual migrate action. In targeted mode (generate)
+            // a global migrate is forbidden: it would run other
+            // slices' pending migrations as a side effect.
+            if ($onlySliceDir === null) {
+                Artisan::call('migrate', ['--force' => true]);
+                $defaultOut = trim(Artisan::output());
+                if ($defaultOut) {
+                    $outputs[] = $defaultOut;
+                }
+            } else {
+                $migrationPaths = array_values(array_filter($migrationPaths, fn ($mp) => str_starts_with(str_replace('\\', '/', (string) $mp), str_replace('\\', '/', $onlySliceDir))));
             }
 
             // 2. Explicitly migrate each discovered slice migration folder
@@ -310,15 +471,37 @@ class WizardController extends Controller
         return [$migrated, $finalOutput];
     }
 
-    public function listSlices()
+    public function listSlices(?Request $request = null)
     {
+        $request ??= request();
         $manager = app(SliceManager::class);
+        $discovered = $manager->discoveredSlices();
+        $useSummary = $request->boolean('summary')
+            || $request->filled('q')
+            || $request->filled('domain')
+            || $request->filled('page')
+            || $request->filled('per_page')
+            || (count($discovered) > 25 && ! $request->boolean('full'));
+
+        if ($useSummary) {
+            $query = \LaraSlice\Support\SliceCatalogIndex::query([
+                'q' => (string) $request->query('q', ''),
+                'domain' => (string) $request->query('domain', ''),
+                'page' => (int) $request->query('page', 1),
+                'per_page' => (int) $request->query('per_page', 100),
+                'grouped' => $request->boolean('grouped', true),
+            ], $manager);
+
+            return response()->json([
+                'success' => true,
+            ] + $query);
+        }
+
         $slices = [];
         // Discovery, not the name-keyed index: two slices may
         // share a name across domains (Settings does), and the
         // name-keyed map silently hides one of them — the
         // Studio listed 163 slices while 164 were installed.
-        $discovered = $manager->discoveredSlices();
         $nameCounts = array_count_values(array_map(fn ($s) => $s->name, $discovered));
         foreach ($discovered as $slice) {
             $manifestFile = $slice->path.'/slice.yaml';
@@ -444,6 +627,13 @@ class WizardController extends Controller
             // tools): names can collide across domains.
             $raw['path'] = $slice->path;
             $raw['name_collision'] = ($nameCounts[$slice->name] ?? 0) > 1;
+            // Phase 0 (Decision 7): core package slices are
+            // locked read-only in the Studio — the UI uses this
+            // flag to disable edit controls instead of letting
+            // the user discover the lock via a failed save.
+            $packageRoot = str_replace('\\', '/', (string) realpath(dirname(__DIR__).'/Slices'));
+            $raw['is_core'] = $packageRoot !== '' && str_starts_with($normPath, $packageRoot);
+            $raw['locked'] = $raw['is_core'];
 
             $raw['tables_data'] = $tablesData;
             $slices[] = $raw;
@@ -451,7 +641,142 @@ class WizardController extends Controller
 
         return response()->json([
             'success' => true,
+            'total_installed' => count($slices),
+            'total' => count($slices),
             'data' => $slices,
+        ]);
+    }
+
+    /**
+     * Lazy per-slice detail endpoint for large catalogs (Item 2).
+     * Introspects DB tables for ONE slice on demand + returns relation impact.
+     */
+    public function showSlice(Request $request, string $slice)
+    {
+        $manager = app(SliceManager::class);
+        $targetPath = trim((string) $request->query('path', ''));
+        $normTarget = $targetPath !== '' ? rtrim(str_replace('\\', '/', $targetPath), '/') : null;
+
+        $discovered = $manager->discoveredSlices();
+        $nameCounts = array_count_values(array_map(fn ($s) => $s->name, $discovered));
+        $match = null;
+        foreach ($discovered as $candidate) {
+            $candPath = rtrim(str_replace('\\', '/', (string) $candidate->path), '/');
+            if ($normTarget !== null && $candPath !== $normTarget) {
+                continue;
+            }
+            $handle = strtolower((string) ($candidate->raw['handle'] ?? $candidate->name));
+            if (strcasecmp($candidate->name, $slice) === 0 || $handle === strtolower($slice)) {
+                $match = $candidate;
+                break;
+            }
+        }
+
+        if ($match === null) {
+            return response()->json(['success' => false, 'message' => "Slice '{$slice}' not found."], 404);
+        }
+
+        $manifestFile = $match->path.'/slice.yaml';
+        $raw = file_exists($manifestFile)
+            ? ManifestRepository::read($manifestFile)
+            : ManifestRepository::normalize($match->toArray());
+
+        $primaryTable = Str::plural(Str::snake($match->name));
+        $tableNames = [$primaryTable];
+        $modelFiles = glob($match->path.'/Models/*.php') ?: [];
+        $models = [];
+        foreach ($modelFiles as $mf) {
+            $mContent = (string) file_get_contents($mf);
+            $mClass = basename($mf, '.php');
+            $mTable = preg_match('/protected\s+\$table\s*=\s*[\'"]([^\'"]+)[\'"]/', $mContent, $mMatches)
+                ? $mMatches[1]
+                : Str::plural(Str::snake($mClass));
+            if (! in_array($mTable, $tableNames, true)) {
+                $tableNames[] = $mTable;
+            }
+            $models[] = [
+                'class' => $mClass,
+                'handle' => Str::snake($mClass),
+                'table' => $mTable,
+                'root' => ($mTable === $primaryTable) || str_contains($mClass, Str::studly(Str::singular($match->name))),
+            ];
+        }
+        foreach (array_merge((array) ($raw['child_tables'] ?? []), (array) ($raw['tables'] ?? [])) as $t) {
+            if (is_string($t) && ! in_array($t, $tableNames, true)) {
+                $tableNames[] = $t;
+            }
+        }
+
+        $tablesData = [];
+        foreach ($tableNames as $t) {
+            $cols = [];
+            if (Schema::hasTable($t)) {
+                foreach (Schema::getColumnListing($t) as $col) {
+                    $cols[] = [
+                        'name' => $col,
+                        'type' => Schema::getColumnType($t, $col),
+                        'nullable' => true,
+                    ];
+                }
+            }
+            $tablesData[] = [
+                'name' => $t,
+                'is_primary' => ($t === $primaryTable),
+                'foreign_key' => Str::singular($primaryTable).'_id',
+                'columns' => $cols,
+            ];
+        }
+
+        $normPath = str_replace('\\', '/', (string) $match->path);
+        $packageRoot = str_replace('\\', '/', (string) realpath(dirname(__DIR__).'/Slices'));
+        $raw['models'] = $models;
+        $raw['relations'] = $raw['relations'] ?? [];
+        $raw['tables_data'] = $tablesData;
+        $raw['path'] = $match->path;
+        $raw['name_collision'] = ($nameCounts[$match->name] ?? 0) > 1;
+        $raw['is_core'] = $packageRoot !== '' && str_starts_with($normPath, $packageRoot);
+        $raw['locked'] = $raw['is_core'];
+
+        return response()->json([
+            'success' => true,
+            'data' => $raw,
+            'impact' => \LaraSlice\Support\SliceRelationGraph::impactFor($match->name, $manager),
+        ]);
+    }
+
+    /** Relation graph & "what breaks if I change this slice" endpoint (Item 2). */
+    public function sliceImpact(Request $request)
+    {
+        $manager = app(SliceManager::class);
+        $slice = trim((string) $request->query('slice', ''));
+        if ($request->boolean('full') && $slice === '') {
+            return response()->json([
+                'success' => true,
+                'graph' => \LaraSlice\Support\SliceRelationGraph::build($manager),
+            ]);
+        }
+
+        $impact = $slice !== '' ? \LaraSlice\Support\SliceRelationGraph::impactFor($slice, $manager) : null;
+        $graph = $request->boolean('full') ? \LaraSlice\Support\SliceRelationGraph::build($manager) : null;
+
+        return response()->json([
+            'success' => true,
+            'impact' => $impact,
+            'graph' => $graph,
+        ]);
+    }
+
+    /** Serve shared wizard component factory JS cleanly (cacheable like design-factory.js). */
+    public function wizardFactory()
+    {
+        $path = dirname(__DIR__, 2).'/resources/assets/wizard-factory.js';
+        if (! is_file($path)) {
+            abort(404);
+        }
+
+        return response(file_get_contents($path), 200, [
+            'Content-Type' => 'application/javascript; charset=utf-8',
+            'Cache-Control' => 'public, max-age=3600',
         ]);
     }
 
@@ -499,7 +824,92 @@ class WizardController extends Controller
             throw new \InvalidArgumentException("'{$sliceName}' matches ".count($sameName).' installed slices. Editing by name alone could change the wrong one — reopen the slice from the Studio list so its exact path is used.');
         }
 
+        // Phase 0 (Decision 7): the no-path branch must not slip
+        // past the core lock — a lone core slice is refused here
+        // exactly as in the path branch.
+        if (count($sameName) === 1) {
+            $packageSlices = str_replace('\\', '/', (string) realpath(dirname(__DIR__).'/Slices'));
+            $onlyPath = str_replace('\\', '/', (string) $sameName[0]->path);
+            if ($packageSlices !== '' && str_starts_with($onlyPath, $packageSlices)) {
+                throw new \InvalidArgumentException("[{$sliceName}] is a core LaraSlice slice inside the package and cannot be modified from the studio.");
+            }
+        }
+
+        // Phase 0 item 8: stale-write protection. A caller that
+        // loaded the manifest may present the hash it saw; if the
+        // file changed since, refuse instead of overwriting.
+        $expectedHash = trim((string) $request->input('expected_manifest_hash', ''));
+        if ($expectedHash !== '' && count($sameName) === 1) {
+            $manifestFile = rtrim((string) $sameName[0]->path, '/').'/slice.yaml';
+            $currentHash = is_file($manifestFile) ? (string) hash_file('sha256', $manifestFile) : '';
+            if ($currentHash !== '' && ! hash_equals($currentHash, $expectedHash)) {
+                throw new \InvalidArgumentException("The slice '{$sliceName}' changed since you loaded it (stale copy). Reload the slice and re-apply your edit.");
+            }
+        }
+
         return new SliceModifier;
+    }
+
+    /** Phase 0 item 9: locate a slice dir for action logging. */
+    private function sliceDirForLog(Request $request, string $sliceName): ?string
+    {
+        $path = trim((string) $request->input('path', ''));
+        if ($path !== '') {
+            return $path;
+        }
+        $manager = app(SliceManager::class);
+        foreach ($manager->discoveredSlices() as $s) {
+            if ($s->name === $sliceName) {
+                return (string) $s->path;
+            }
+        }
+
+        return null;
+    }
+
+    private function logStudioAction(Request $request, string $action, string $sliceName, ?string $beforeHash): void
+    {
+        \LaraSlice\Wizard\StudioActionLog::record(
+            $action,
+            $sliceName,
+            $beforeHash,
+            \LaraSlice\Wizard\StudioActionLog::manifestHash($this->sliceDirForLog($request, $sliceName)),
+            $request->user() ? (int) $request->user()->getAuthIdentifier() : null
+        );
+    }
+
+    /**
+     * Phase 0 (Decision 7): refuse Studio mutations aimed at a
+     * core package slice with a clean 403. Returns the response
+     * to send, or null when the name does not resolve to a
+     * core-only slice.
+     */
+    private function coreSliceRefusal(string $sliceName): ?\Illuminate\Http\JsonResponse
+    {
+        $manager = app(SliceManager::class);
+        $matches = array_values(array_filter(
+            $manager->discoveredSlices(),
+            fn ($s) => $s->name === $sliceName
+        ));
+        if ($matches === []) {
+            return null;
+        }
+        $packageRoot = str_replace('\\', '/', (string) realpath(dirname(__DIR__).'/Slices'));
+        $hasAppSlice = false;
+        foreach ($matches as $match) {
+            $path = str_replace('\\', '/', (string) $match->path);
+            if ($packageRoot === '' || ! str_starts_with($path, $packageRoot)) {
+                $hasAppSlice = true;
+            }
+        }
+        if ($hasAppSlice) {
+            return null;
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => "[{$sliceName}] is a core LaraSlice slice and is read-only in the Studio. Extend it from an app slice instead.",
+        ], 403);
     }
 
     public function addField(Request $request)
@@ -509,6 +919,7 @@ class WizardController extends Controller
             'nullable' => 'nullable|boolean', 'migrate' => 'nullable|boolean',
         ]);
 
+        $logBefore = \LaraSlice\Wizard\StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
         try {
             $modifier = $this->modifierFor($request, $validated['slice']);
             $result = $modifier->addField(
@@ -521,6 +932,8 @@ class WizardController extends Controller
         } catch (InvalidArgumentException|\RuntimeException $exception) {
             return response()->json(['success' => false, 'message' => $exception->getMessage()], 422);
         }
+
+        $this->logStudioAction($request, 'add_field', $validated['slice'], $logBefore);
 
         return response()->json([
             'success' => true,
@@ -540,6 +953,7 @@ class WizardController extends Controller
             'migrate' => 'nullable|boolean', 'note' => 'nullable|string',
         ]);
 
+        $logBefore = \LaraSlice\Wizard\StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
         try {
             $modifier = $this->modifierFor($request, $validated['slice']);
             $result = $modifier->addFieldsBatch(
@@ -552,6 +966,8 @@ class WizardController extends Controller
         } catch (InvalidArgumentException|\RuntimeException $exception) {
             return response()->json(['success' => false, 'message' => $exception->getMessage()], 422);
         }
+
+        $this->logStudioAction($request, 'add_fields_batch', $validated['slice'], $logBefore);
 
         return response()->json([
             'success' => true,
@@ -650,7 +1066,76 @@ class WizardController extends Controller
             }
         }
 
-        return response()->json(['data' => array_slice($matches, 0, 20)]);
+        return response()->json(['data' => $matches]);
+    }
+
+    /** Return the immutable declaration diff for one history entry. */
+    public function declarationHistoryDiff(Request $request)
+    {
+        $id = trim((string) $request->query('id', ''));
+        if ($id === '' || ! preg_match('/^[A-Za-z0-9-]{1,100}$/', $id)) {
+            return response()->json(['message' => 'A valid declaration history id is required.'], 422);
+        }
+
+        $history = new \LaraSlice\Support\DeclarationHistory;
+        $entry = collect($history->entries())->firstWhere('id', $id);
+        if ($entry === null) {
+            return response()->json(['message' => 'Declaration history entry not found.'], 404);
+        }
+
+        return response()->json(['id' => $id, 'diffs' => $history->diff($id)]);
+    }
+
+    /**
+     * Phase 1 item 3 (Decision 9): the revert plan for a
+     * history entry — what restoring it would change, plus
+     * the down-migration consequences (reported, not run).
+     */
+    public function declarationHistoryRevertPlan(Request $request)
+    {
+        $id = trim((string) $request->query('id', ''));
+        if ($id === '' || ! preg_match('/^[A-Za-z0-9-]{1,100}$/', $id)) {
+            return response()->json(['message' => 'A valid declaration history id is required.'], 422);
+        }
+        $plan = (new \LaraSlice\Support\DeclarationHistory)->revertPlan($id);
+        if ($plan === null) {
+            return response()->json(['message' => 'Declaration history entry not found.'], 404);
+        }
+
+        return response()->json($plan);
+    }
+
+    /**
+     * Execute a history revert (declaration files only;
+     * migrations are never run by a revert). A write-class
+     * action: requires the studio.apply permission and is
+     * recorded in the action log; the revert itself becomes
+     * a new history entry.
+     */
+    public function declarationHistoryRevert(Request $request)
+    {
+        if (! \LaraSlice\Wizard\StudioPermissions::allows($request->user(), 'studio.apply')) {
+            return response()->json(['message' => 'Reverting declarations requires the studio.apply permission.'], 403);
+        }
+        $id = trim((string) $request->input('id', ''));
+        if ($id === '' || ! preg_match('/^[A-Za-z0-9-]{1,100}$/', $id)) {
+            return response()->json(['message' => 'A valid declaration history id is required.'], 422);
+        }
+        $history = new \LaraSlice\Support\DeclarationHistory;
+        try {
+            $result = $history->revert($id, 'studio-history-revert', \LaraSlice\Support\DeclarationHistory::currentPerson());
+        } catch (\Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+        if ($result === null) {
+            return response()->json(['message' => 'Declaration history entry not found.'], 404);
+        }
+        \LaraSlice\Wizard\StudioActionLog::record(
+            'history_revert', $id, null, null,
+            $request->user() ? (int) $request->user()->getAuthIdentifier() : null
+        );
+
+        return response()->json(['reverted' => true] + $result);
     }
 
     public function rollbackVersion(Request $request)
@@ -688,6 +1173,7 @@ class WizardController extends Controller
             'migrate' => 'nullable|boolean',
         ]);
 
+        $logBefore = \LaraSlice\Wizard\StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
         try {
             $modifier = $this->modifierFor($request, $validated['slice']);
             $result = $modifier->syncFields(
@@ -702,6 +1188,8 @@ class WizardController extends Controller
             $migrationResult = (! empty($validated['migrate']) && ! empty($result['migration']))
                 ? $this->runGeneratedMigration($result['migration'])
                 : ['success' => null, 'message' => 'Migration was generated but not run.'];
+
+            $this->logStudioAction($request, 'sync_fields', $validated['slice'], $logBefore);
 
             return response()->json([
                 'success' => true,
@@ -1164,7 +1652,24 @@ class WizardController extends Controller
             'includeApi' => 'nullable|boolean',
             'flutter' => 'nullable|boolean',
             'runMigration' => 'nullable|boolean',
+            'progress_id' => ['nullable', 'string', 'regex:/^[A-Za-z0-9-]{8,64}$/'],
         ]);
+
+        // B5 remainder: staged progress for domain-suite generate,
+        // same pattern as single-generate — the client polls
+        // generate-progress with the id it sent.
+        $progressId = $validated['progress_id'] ?? null;
+        $stage = static function (string $stageName, string $label) use ($progressId): void {
+            if ($progressId === null) {
+                return;
+            }
+            \Illuminate\Support\Facades\Cache::put(
+                'laraslice:generate-progress:'.$progressId,
+                ['stage' => $stageName, 'label' => $label, 'at' => date('c')],
+                600
+            );
+        };
+        $stage('validating', 'Validating the domain suite…');
 
         $domain = trim($validated['domain']);
         $sliceNames = array_unique(array_filter(array_map('trim', $validated['slices'])));
@@ -1175,7 +1680,11 @@ class WizardController extends Controller
         $created = [];
         $errors = [];
 
+        $sliceTotal = count($sliceNames);
+        $sliceIndex = 0;
         foreach ($sliceNames as $sliceName) {
+            $sliceIndex++;
+            $stage('generating', "Generating slice {$sliceIndex} of {$sliceTotal}: {$sliceName}…");
             try {
                 $sliceFields = $schemas[$sliceName]['fields'] ?? [];
                 $sliceDir = $generator->generate(
@@ -1194,6 +1703,7 @@ class WizardController extends Controller
 
                 $childTables = $schemas[$sliceName]['childTables'] ?? [];
                 if (! empty($childTables)) {
+                    $stage('children', "Adding child tables to {$sliceName}…");
                     $modifier = new SliceModifier(
                         dirname($sliceDir),
                         $validated['namespace'] ?? null
@@ -1213,6 +1723,7 @@ class WizardController extends Controller
                 }
 
                 if ($flutterGen) {
+                    $stage('flutter', "Exporting the Flutter slice for {$sliceName}…");
                     try {
                         $flutterGen->generate($sliceName);
                     } catch (\Throwable $e) {
@@ -1232,6 +1743,7 @@ class WizardController extends Controller
         $migrated = false;
         $migrationOutput = null;
         if (! empty($validated['runMigration']) && count($created) > 0) {
+            $stage('migrating', 'Running the new slices\' migrations…');
             [$migrated, $migrationOutput] = $this->executeMigrations();
         }
 
@@ -1257,6 +1769,8 @@ class WizardController extends Controller
         foreach ($errors as $failedSlice => $error) {
             $message .= " [{$failedSlice}] failed: {$error}";
         }
+
+        $stage(count($created) > 0 ? 'done' : 'failed', $message);
 
         return response()->json([
             'success' => count($errors) === 0,
@@ -1294,6 +1808,10 @@ class WizardController extends Controller
             'slice' => 'required|string',
             'active' => 'nullable|boolean',
         ]);
+
+        if ($refusal = $this->coreSliceRefusal($validated['slice'])) {
+            return $refusal;
+        }
 
         try {
             $this->authorizeWizardAction(['system.slices.toggle', 'slice.disable', 'slice.toggle', 'slice.manage']);
@@ -1346,6 +1864,10 @@ class WizardController extends Controller
             'count' => 'nullable|integer|min:1|max:50',
         ]);
 
+        if ($refusal = $this->coreSliceRefusal($validated['slice'])) {
+            return $refusal;
+        }
+
         try {
             $sliceSlug = strtolower(Str::snake($validated['slice']));
             $this->authorizeWizardAction(['system.slices.seed', 'slice.seed', "{$sliceSlug}.seed"]);
@@ -1397,6 +1919,10 @@ class WizardController extends Controller
             'slice' => 'required|string',
         ]);
 
+        if ($refusal = $this->coreSliceRefusal($validated['slice'])) {
+            return $refusal;
+        }
+
         try {
             $sliceSlug = strtolower(Str::snake($validated['slice']));
             $this->authorizeWizardAction(['system.slices.wipe', 'slice.wipe', 'slice.delete', 'system.slices.delete']);
@@ -1439,6 +1965,10 @@ class WizardController extends Controller
             'slice' => 'required|string',
             'mode' => 'nullable|string|in:complete,code_only,db_only,wipe_data',
         ]);
+
+        if ($refusal = $this->coreSliceRefusal($validated['slice'])) {
+            return $refusal;
+        }
 
         try {
             $sliceSlug = strtolower(Str::snake($validated['slice']));

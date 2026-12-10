@@ -3,12 +3,13 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Commands\Concerns\PromptsSafely;
 use LaraSlice\Generator\SliceModifier;
 
 class SliceFieldCommand extends Command
 {
-    use PromptsSafely;
+    use JsonOutput, PromptsSafely;
     protected $signature = 'slice:field 
                             {slice : The target slice name (e.g. Product, User, Invoice)}
                             {field? : Field column name or comma-separated list (e.g. price, "sku:string,stock:integer:default=0")}
@@ -16,12 +17,15 @@ class SliceFieldCommand extends Command
                             {--nullable : Make the field nullable (the default; kept for compatibility)}
                             {--required : Make the field NOT NULL}
                             {--batch : Interactively define multiple fields in a single consolidated migration}
+                            {--fields-json= : Non-interactive batch input: JSON array of {name, type, nullable, default}}
+                            {--format=text : Output format: text or json}
                             {--migrate : Automatically run migrations after adding the field}';
 
     protected $description = 'Enhance an existing slice with new field(s) in a single consolidated migration (October CMS Builder style)';
 
     public function handle(): int
     {
+        $this->beginJson();
         $slice = $this->argument('slice');
         $field = $this->argument('field');
         $type = $this->argument('type');
@@ -29,8 +33,30 @@ class SliceFieldCommand extends Command
 
         $fieldsToAdd = [];
 
+        // 0. Non-interactive batch input (Track B): --fields-json
+        $fieldsJson = $this->option('fields-json');
+        if (is_string($fieldsJson) && trim($fieldsJson) !== '') {
+            $decoded = json_decode($fieldsJson, true);
+            if (! is_array($decoded)) {
+                return $this->codedError('E_INPUT_INVALID', '--fields-json must be a JSON array of field definitions.');
+            }
+            foreach ($decoded as $def) {
+                if (! is_array($def) || empty($def['name'])) {
+                    return $this->codedError('E_INPUT_INVALID', 'Each --fields-json entry needs a name.');
+                }
+                $fieldsToAdd[] = [
+                    'name' => (string) $def['name'],
+                    'type' => (string) ($def['type'] ?? 'string'),
+                    'nullable' => (bool) ($def['nullable'] ?? true),
+                    'default' => $this->castDefault($def['default'] ?? null, (string) ($def['type'] ?? 'string')),
+                ];
+            }
+        }
         // 1. Batch interactive mode
-        if ($batch) {
+        elseif ($batch) {
+            if (! $this->promptable()) {
+                return $this->codedError('E_INPUT_REQUIRED', '--batch needs an interactive terminal. Non-interactive callers: pass fields as arguments or use --fields-json.');
+            }
             $this->info("🛠️ Batch Schema Builder for Slice [{$slice}] (October CMS Builder Style)");
             $this->line("Add as many columns as you want. When finished, ONE consolidated migration will be generated.\n");
 
@@ -94,11 +120,18 @@ class SliceFieldCommand extends Command
         }
         // 3. Single field mode
         else {
+            if (empty($field) && ! $this->promptable()) {
+                return $this->codedError('E_INPUT_REQUIRED', 'A field name argument is required in non-interactive mode.');
+            }
             if (empty($field)) {
                 $field = $this->ask("What field name would you like to add to [{$slice}]? (e.g. price, sku, category)");
                 while (empty($field)) {
                     $field = $this->ask('Field name is required');
                 }
+            }
+
+            if (empty($type) && ! $this->promptable()) {
+                $type = 'string';
             }
 
             if (empty($type)) {
@@ -136,14 +169,16 @@ class SliceFieldCommand extends Command
                 $this->comment("Reminder: Run 'php artisan migrate' to apply changes to the database.");
             }
 
+            if ($this->wantsJson()) {
+                return $this->emitJson(['success' => true, 'slice' => $slice, 'fields' => $fieldsToAdd, 'migration' => basename($result['migration']), 'version' => $result['version']]);
+            }
+
             $this->newLine();
             $this->info("🎉 [{$slice}] slice enhanced with {$fieldCount} field(s) in a single migration!");
 
             return Command::SUCCESS;
         } catch (\Throwable $e) {
-            $this->error('Failed to add field(s): '.$e->getMessage());
-
-            return Command::FAILURE;
+            return $this->codedError('E_FIELD_FAILED', 'Failed to add field(s): '.$e->getMessage(), Command::FAILURE);
         }
     }
 

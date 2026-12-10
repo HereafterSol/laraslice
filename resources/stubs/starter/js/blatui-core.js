@@ -1092,6 +1092,40 @@ function blatLabelledByDirective(el, { expression }, { evaluate, cleanup }) {
     );
 }
 
+// x-blat-dialog-focus="open"
+//   Moves keyboard focus inside a modal/drawer/sheet on open (to [autofocus],
+//   the first interactive control, or the container itself) and deterministically
+//   restores focus to the triggering element on close.
+function blatDialogFocusDirective(el, { expression }, { evaluate, effect, cleanup }) {
+    let returnTarget = null;
+    let wasOpen = false;
+    const focusableSelector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    effect(() => {
+        const isOpen = !!evaluate(expression || 'open');
+        if (isOpen && !wasOpen) {
+            returnTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            requestAnimationFrame(() => {
+                const target = el.querySelector('[autofocus]') || el.querySelector(focusableSelector) || el;
+                if (target && typeof target.focus === 'function') {
+                    target.focus({ preventScroll: true });
+                }
+            });
+        } else if (!isOpen && wasOpen && returnTarget) {
+            const target = returnTarget;
+            returnTarget = null;
+            requestAnimationFrame(() => {
+                if (target.isConnected && typeof target.focus === 'function') {
+                    target.focus({ preventScroll: true });
+                }
+            });
+        }
+        wasOpen = isOpen;
+    });
+
+    cleanup(() => { returnTarget = null; });
+}
+
 // x-blat-dialog-layer — put a teleported popover in the right stacking layer. When its
 // home (the <template x-teleport> Alpine left behind, `el._x_teleportBack`) sits inside a
 // native <dialog> — e.g. a Flux <flux:modal>, opened with showModal() — move the popover
@@ -1875,6 +1909,7 @@ export function registerBlatUI(Alpine, options = {}) {
     Alpine.data('blatCommand', blatCommand);
     Alpine.directive('blat-trigger', blatTriggerDirective);
     Alpine.directive('blat-labelledby', blatLabelledByDirective);
+    Alpine.directive('blat-dialog-focus', blatDialogFocusDirective);
     Alpine.directive('blat-anchor', blatAnchorDirective);
     Alpine.directive('blat-dialog-layer', blatDialogLayerDirective);
     Alpine.directive('blat-field', blatFieldDirective);

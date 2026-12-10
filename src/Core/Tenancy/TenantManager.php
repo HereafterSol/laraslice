@@ -90,6 +90,76 @@ class TenantManager
     }
 
     /**
+     * Membership check for client-supplied scope (G2, 9 Dec 2026;
+     * C7 rule 2 + rule 6): a caller may establish tenant context for
+     * a tenant only when they actually belong to it. Belonging means:
+     *  - the caller holds a platform role (super-admin / super-dev —
+     *    the declared platform-admin exception), or
+     *  - the caller's own tenant attribute (the configured tenant
+     *    key, then company_id / tenant_id) equals the tenant, or
+     *  - the caller has a `companies` or `tenants` relation (host
+     *    apps with pivot membership) containing the tenant.
+     * Anything else — including an anonymous caller — may not act in
+     * the tenant.
+     */
+    public static function userMayActInTenant(mixed $user, int $tenantId): bool
+    {
+        if (! is_object($user)) {
+            return false;
+        }
+
+        try {
+            if (\LaraSlice\Core\Security\Access::isSuperAdmin($user)
+                || \LaraSlice\Core\Security\Access::isSuperDev($user)) {
+                return true;
+            }
+        } catch (\Throwable) {
+            // Fall through to attribute / relation membership.
+        }
+
+        $tenantKey = Config::get('laraslice.tenancy.tenant_key', 'company_id');
+        foreach (array_unique([$tenantKey, 'company_id', 'tenant_id']) as $attr) {
+            if (isset($user->{$attr}) && (int) $user->{$attr} === $tenantId) {
+                return true;
+            }
+        }
+
+        foreach (['companies', 'tenants'] as $relation) {
+            if (! method_exists($user, $relation)) {
+                continue;
+            }
+            try {
+                $items = $user->{$relation};
+                if ($items === null && method_exists($user, $relation)) {
+                    $items = $user->{$relation}();
+                    $items = method_exists($items, 'get') ? $items->get() : null;
+                }
+                foreach ($items ?? [] as $item) {
+                    if (! is_object($item)) {
+                        continue;
+                    }
+                    $candidates = [];
+                    if (method_exists($item, 'getKey')) {
+                        $candidates[] = $item->getKey();
+                    }
+                    foreach (['id', 'company_id', 'tenant_id'] as $attr) {
+                        if (isset($item->{$attr})) {
+                            $candidates[] = $item->{$attr};
+                        }
+                    }
+                    if (in_array($tenantId, array_map('intval', $candidates), true)) {
+                        return true;
+                    }
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Set the current tenant context.
      */
     public static function setTenant(?int $tenantId): void

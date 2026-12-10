@@ -8,6 +8,8 @@ namespace LaraSlice\Support;
  * for directory exports that open in Excel/Sheets/Numbers
  * and parse with any standard reader — the format the
  * source systems export, replacing client-side CSV.
+ * String cells are formula-injection neutralised via
+ * CsvFormulaSanitizer (audit B9).
  */
 final class XlsxWriter
 {
@@ -71,6 +73,12 @@ final class XlsxWriter
         $cells = '';
         foreach ($values as $i => $value) {
             $ref = self::columnLetter($i + 1).$index;
+            // Formula-injection neutralisation (audit B9): a
+            // string cell starting with =, +, -, @ (or a tab/CR
+            // prefix) must never reach a spreadsheet as a live
+            // formula. Typed numbers pass through untouched and
+            // still write as native numeric cells below.
+            $value = CsvFormulaSanitizer::sanitize($value);
             if (! $isHeader && is_numeric($value) && ! is_bool($value)) {
                 $cells .= '<c r="'.$ref.'"><v>'.$value.'</v></c>';
                 continue;

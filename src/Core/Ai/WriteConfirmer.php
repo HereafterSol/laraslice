@@ -9,33 +9,32 @@ use Illuminate\Support\Str;
 use LaraSlice\Core\Metadata\MetadataIssues;
 
 /**
- * Proposal #4's state machine: two-phase confirmation for
- * AI-initiated writes.
+ * Two-phase confirmation for initiated writes — two different
+ * mechanisms for two different seats:
  *
- *   PROPOSE   a gated surface describes a write (surface +
- *             operation + exact arguments) and receives a
- *             confirmation token — it does NOT execute.
- *   CONFIRM   a human approves the proposal as presented
- *             (rendered from an ApprovalSpec).
- *   EXECUTE   the surface repeats the call with the token;
- *             this service verifies it and only then may the
- *             surface perform exactly the proposed write.
+ * MCP (agents) — Decision 13, closed in the fix pass:
+ *   PROPOSE   the agent's call records a server-side proposal
+ *             (WriteApprovalStore) and returns only its ID —
+ *             no token ever enters the agent's context.
+ *   APPROVE   a different principal approves OUT OF BAND
+ *             (Studio UI or `slice:approve` CLI); agents can
+ *             never approve, and nobody approves their own
+ *             proposal (Decision 16).
+ *   EXECUTE   the agent repeats the call with the proposal ID;
+ *             the store verifies approval + exact args + env +
+ *             expiry and claims the proposal atomically, so it
+ *             executes at most once; the outcome is recorded
+ *             and replayed idempotently on a retried confirm.
  *
- * The token is a compact HMAC-SHA256-signed claim set
- * (header.payload.signature, base64url — the ServiceStack
- * MCP reference design's shape, adapted): it binds the
- * surface, the operation, a SHA-256 hash of the canonicalised
- * exact arguments, and the proposing user (sub; null on the
- * user-less stdio channel, where a token is bound to that
- * channel instead). TTL is server-side configuration
- * (`laraslice.ai.confirmation.ttl_seconds`, default 300 —
- * the reference design's value), never a model choice.
- *
- * Single-use is the one piece of server-side state: a
- * verified token's jti is consumed into the cache (atomic
- * add) immediately before execution, so a token executes at
- * most once even if the write itself then fails — a failed
- * write starts a fresh proposal, never a token retry.
+ * Explorer (a signed-in human's own browser) — unchanged:
+ *   The token is a compact HMAC-SHA256-signed claim set
+ *   (header.payload.signature, base64url): it binds the
+ *   surface, the operation, a SHA-256 hash of the canonicalised
+ *   exact arguments, and the proposing user. TTL is server-side
+ *   configuration (`laraslice.ai.confirmation.ttl_seconds`,
+ *   default 300), never a model choice. A verified token's jti
+ *   is consumed into the cache (atomic add) immediately before
+ *   execution, so a token executes at most once.
  *
  * Every rejection is the ladder's per-issue envelope
  * (MetadataIssues): which field, what the problem is, what
@@ -59,16 +58,16 @@ final class WriteConfirmer
     }
 
     /**
-     * Phase 1 for an MCP write tool: build the proposal
-     * payload (nothing executed). The payload carries the
-     * token, a human-readable summary, the ApprovalSpec for
-     * rendering the confirmation, and the instruction that
-     * teaches the protocol to the calling client.
+     * Phase 1 for an MCP write tool: record a server-side
+     * proposal (nothing executed, NOTHING approvable returned).
+     * The payload carries the proposal ID, a human-readable
+     * summary, the ApprovalSpec for rendering the confirmation,
+     * and the instruction that teaches the protocol.
      *
-     * @param  array<string, mixed>  $args  the tool arguments, WITHOUT any confirmation_token
+     * @param  array<string, mixed>  $args  the tool arguments, WITHOUT any proposal_id
      * @return array<string, mixed>
      */
-    public function proposeMcp(string $tool, array $args, ?int $userId, bool $destructive): array
+    public function proposeMcp(string $tool, array $args, string $proposer, bool $destructive): array
     {
         $ttl = $this->ttlSeconds();
         $expiresAt = time() + $ttl;
@@ -76,16 +75,12 @@ final class WriteConfirmer
         $spec = ApprovalSpec::forMcpTool($tool, $args, $destructive, $expiresAt, $ttl);
         $specIssues = ApprovalSpec::validate($spec);
         if ($specIssues !== []) {
-            // Fail closed: never issue a token behind a spec
+            // Fail closed: never record a proposal behind a spec
             // no renderer could present faithfully.
             return ['success' => false, 'issues' => $specIssues];
         }
 
-        $token = $this->issue([
-            'surface' => self::SURFACE_MCP,
-            'tool' => $tool,
-            'args_hash' => self::argsHash($args),
-        ], $userId, $expiresAt);
+        $proposal = $this->approvals()->create($tool, $args, $proposer, $destructive, $ttl);
 
         $pairs = [];
         foreach ($args as $name => $value) {
@@ -96,20 +91,59 @@ final class WriteConfirmer
         return [
             'success' => false,
             'status' => 'requires_confirmation',
-            'message' => 'Not executed: this write requires human confirmation first.',
+            'message' => 'Not executed: this write requires out-of-band approval by a different principal first.',
             'summary' => $summary,
-            'instruction' => 'Show this proposal (the spec) to the user. Only if the user approves, call '
-                .$tool.' again with exactly the same arguments plus "confirmation_token" set to the token '
-                .'below. The token expires in '.$ttl.' seconds, is bound to these arguments and to the '
-                .'proposing user, and can be used once.',
-            'confirmation' => [
-                'token' => $token,
-                'expires_at' => gmdate('Y-m-d\TH:i:s\Z', $expiresAt),
+            'instruction' => 'Show this proposal (the spec) to the user. A human approver — never you, '
+                .'and never the proposer — must approve it OUT OF BAND: in the Studio under '
+                .'Operate → Approvals, or with `php artisan slice:approve '.$proposal['id'].'`. '
+                .'Only after that approval, call '.$tool.' again with exactly the same arguments plus '
+                .'"proposal_id" set to "'.$proposal['id'].'". The proposal expires in '.$ttl.' seconds, '
+                .'is bound to these exact arguments and this environment, and executes at most once. '
+                .'There is no confirmation token and no way for you to approve it yourself.',
+            'proposal' => [
+                'id' => $proposal['id'],
+                'tool' => $tool,
+                'arguments' => $args,
+                'proposer' => $proposer,
+                'expires_at' => gmdate('Y-m-d\TH:i:s\Z', (int) $proposal['expires_at']),
                 'ttl_seconds' => $ttl,
             ],
-            'proposal' => ['tool' => $tool, 'arguments' => $args],
             'spec' => $spec,
         ];
+    }
+
+    /**
+     * Phase 3 for MCP: verify a proposal_id presented by the
+     * proposing agent. Returns ok=true with the claimed proposal
+     * when execution may proceed; ok=false + 'already' when the
+     * proposal already executed (the caller replays the recorded
+     * outcome); otherwise a per-issue rejection.
+     *
+     * @param  array<string, mixed>  $args  the tool arguments, WITHOUT any proposal_id
+     * @return array{ok: bool, proposal?: array<string, mixed>, already?: array<string, mixed>, result?: array<string, mixed>}
+     */
+    public function verifyMcpProposal(string $proposalId, string $tool, array $args, string $proposer): array
+    {
+        $verdict = $this->approvals()->claimForExecution($proposalId, $tool, $args, $proposer);
+        if (($verdict['ok'] ?? false) === true) {
+            return ['ok' => true, 'proposal' => $verdict['proposal']];
+        }
+        if (isset($verdict['already'])) {
+            return ['ok' => false, 'already' => $verdict['already']];
+        }
+
+        return $this->fail('proposal_id', (string) ($verdict['problem'] ?? 'The proposal cannot be executed.'), 'A proposal approved out of band by a different principal, repeated with exactly the proposed arguments.');
+    }
+
+    /** Record the outcome of an MCP execution claimed above. */
+    public function completeMcpExecution(string $proposalId, bool $success, ?string $note = null): void
+    {
+        $this->approvals()->completeExecution($proposalId, $success, $note);
+    }
+
+    public function approvals(): WriteApprovalStore
+    {
+        return app(WriteApprovalStore::class);
     }
 
     /**
@@ -137,31 +171,6 @@ final class WriteConfirmer
         ], $userId, $expiresAt);
 
         return ['token' => $token, 'expires_at' => $expiresAt, 'ttl_seconds' => $ttl];
-    }
-
-    /**
-     * Phase 3 for MCP: verify a presented token against the
-     * tool + arguments + user of THIS call. On success the
-     * token is consumed (single-use) and the caller executes.
-     *
-     * @param  array<string, mixed>  $args  the tool arguments, WITHOUT any confirmation_token
-     * @return array{ok: bool, result?: array<string, mixed>}
-     */
-    public function verifyMcp(string $token, string $tool, array $args, ?int $userId): array
-    {
-        $claims = $this->authenticatedClaims($token);
-        if (($claims['ok'] ?? true) === false) {
-            return $claims; // already the failure verdict
-        }
-
-        if (($claims['surface'] ?? null) !== self::SURFACE_MCP) {
-            return $this->fail('confirmation_token', 'This confirmation token was not issued for the MCP surface.', 'A token from an MCP write proposal (call the tool once without a token to receive one).');
-        }
-        if (($claims['tool'] ?? null) !== $tool) {
-            return $this->fail('tool', "This confirmation token was issued for a different tool ('".(string) ($claims['tool'] ?? '')."').", "A token proposed for {$tool} — approvals never transfer between operations.");
-        }
-
-        return $this->verifyBinding($claims, $args, $userId);
     }
 
     /**
@@ -211,6 +220,10 @@ final class WriteConfirmer
      */
     private function verifyBinding(array $claims, array $args, ?int $userId): array
     {
+        if (($claims['env'] ?? null) !== app()->environment()) {
+            return $this->fail('confirmation_token', 'This confirmation token was issued in a different environment.', 'A fresh proposal in this environment — approvals never cross environments.');
+        }
+
         if (($claims['sub'] ?? null) !== $userId) {
             return $this->fail('user', 'This confirmation token was issued to a different user.', 'The user who received the proposal must be the user who executes it.');
         }
@@ -288,6 +301,10 @@ final class WriteConfirmer
             'v' => 1,
             'jti' => (string) Str::uuid(),
             'sub' => $userId,
+            // Phase 0 (Decision 13 binding): an approval is bound
+            // to the environment it was granted in — a token
+            // minted in dev never verifies in staging/production.
+            'env' => app()->environment(),
             'iat' => time(),
             'exp' => $expiresAt,
         ]);
@@ -300,9 +317,15 @@ final class WriteConfirmer
     }
 
     /**
-     * The token's integrity inherits the application's key —
-     * the same secret Laravel's encrypter and signed URLs
-     * trust (APP_KEY management is the host's standing duty).
+     * The token's signing key is DERIVED from the application's
+     * key, never the key itself (Phase 0, R3 security gap:
+     * APP_KEY previously doubled as the confirmation-token
+     * signing key and the provider-key encryption key). HKDF
+     * with a purpose-bound info string gives the confirmer its
+     * own key: rotating or leaking one purpose's key material
+     * no longer compromises the other. Tokens minted before
+     * this change fail verification (TTL is 300s, so the blast
+     * radius is one proposal round).
      */
     private function key(): string
     {
@@ -310,11 +333,14 @@ final class WriteConfirmer
         if (str_starts_with($key, 'base64:')) {
             $decoded = base64_decode(substr($key, 7), true);
             if (is_string($decoded) && $decoded !== '') {
-                return $decoded;
+                $key = $decoded;
             }
         }
+        if ($key === '') {
+            return '';
+        }
 
-        return $key;
+        return hash_hkdf('sha256', $key, 32, 'laraslice:write-confirmation:v1');
     }
 
     /**

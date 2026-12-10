@@ -1,0 +1,293 @@
+{
+  "profile": "C10 UI Profile v0.1",
+  "note": "ONE exceptions file (C10 governance). Every entry: rule, scope, human owner, expiry. Expired entries fail the build. Seats propose via proposals.json; only the owner merges here.",
+  "exceptions": [
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Auth/Resources/views/login.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Auth/Resources/views/mfa-challenge.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Auth/Resources/views/mfa-enroll.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Roles/Resources/views/form.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Settings/Resources/views/smtp.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Settings/Resources/views/theme.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Users/Resources/views/lockscreen.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Users/Resources/views/mfa.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Users/Resources/views/settings.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Users/Resources/views/form.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Workflows/Resources/views/index.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Workflows/Resources/views/show.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Workflows/Resources/views/components/action-tray.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Workflows/Resources/views/components/bulk-bar.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Workflows/Resources/views/components/forward-modal.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/ApiTokens/Resources/views/index.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Webhooks/Resources/views/index.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Notifications/Resources/views/preferences.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/DataImport/Resources/views/index.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Legacy hand-written form elements; migrate to blessed primitives per file. FileMedia removed from this list in Step 4 (pilot rebuild)."
+    },
+    {
+      "rule": "livewire-bridge-in-components",
+      "scope": "resources/stubs/starter/views/components/ui",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Blessed form components passively forward a consumer's wire:model (inert without Livewire) and teleport templates carry wire:ignore. No behavioural wire: directives exist. Owner to decide whether Livewire compatibility remains a supported bridge or is stripped."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Auth/Resources/views/login.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Auth/Resources/views/mfa-challenge.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Auth/Resources/views/mfa-enroll.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Roles/Resources/views/form.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Settings/Resources/views/smtp.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Users/Resources/views/devices.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Users/Resources/views/index.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Users/Resources/views/lockscreen.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Users/Resources/views/metrics.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Users/Resources/views/mfa.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Users/Resources/views/security_logs.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Users/Resources/views/settings.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Users/Resources/views/form.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Workflows/Resources/views/show.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Workflows/Resources/views/components/action-tray.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Workflows/Resources/views/components/bulk-bar.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Workflows/Resources/views/components/forward-modal.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Workflows/Resources/views/components/stepper.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Workflows/Resources/views/components/timeline.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "logical-properties",
+      "scope": "src/Slices/Notifications/Resources/views/inbox.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Physical-direction Tailwind classes; convert to logical (ms/me/ps/pe/start/end/text-start) per file."
+    },
+    {
+      "rule": "no-raw-form-elements",
+      "scope": "src/Slices/Party/Resources/views/index.blade.php",
+      "owner": "standard-owner",
+      "expires": "2027-03-31",
+      "reason": "Native <select> elements in the GET filter bar only (kind/status facets). No blessed plain-select primitive exists; a native select is the accessible pattern for 2-5 option facets. All other elements use blessed primitives."
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\ManifestRepository;
 use LaraSlice\Core\Discovery\SliceManager;
 use Symfony\Component\Yaml\Yaml;
@@ -13,20 +14,20 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class SliceDiffCommand extends Command
 {
+    use JsonOutput;
     protected $signature = 'slice:diff
                             {slice : Slice name}
-                            {--against= : Optional YAML/JSON file to diff against the current manifest}';
+                            {--against= : Optional YAML/JSON file to diff against the current manifest} {--format=text : Output format: text or json}';
 
     protected $description = 'Print a unified YAML diff for a slice. Writes nothing.';
 
     public function handle(SliceManager $manager): int
     {
+        $this->beginJson();
         $manager->discover(true); // entry point: operate on the slices as they are on disk now, not a boot-time registry
         $slice = $manager->getSlice($this->argument('slice'));
         if (! $slice) {
-            $this->error('Slice not found: '.$this->argument('slice'));
-
-            return self::FAILURE;
+            return $this->codedError('E_SLICE_NOT_FOUND', 'Slice not found: '.$this->argument('slice'), self::FAILURE);
         }
 
         $current = ManifestRepository::readFromSliceDir($slice->path);
@@ -43,6 +44,9 @@ final class SliceDiffCommand extends Command
         } else {
             $json = $slice->path.'/slice.json';
             if (! is_file($json)) {
+                if ($this->wantsJson()) {
+                    return $this->emitJson(['success' => true, 'slice' => $slice->name, 'changed' => false, 'diff' => '']);
+                }
                 $this->info('(no changes) — YAML only, nothing to diff against.');
 
                 return self::SUCCESS;
@@ -53,6 +57,9 @@ final class SliceDiffCommand extends Command
         }
 
         $diff = ManifestRepository::unifiedDiff($currentYaml, $otherYaml, 'slice.yaml', $label);
+        if ($this->wantsJson()) {
+            return $this->emitJson(['success' => true, 'slice' => $slice->name, 'against' => $label, 'changed' => trim($diff) !== '', 'diff' => $diff]);
+        }
         $this->line($diff);
 
         return self::SUCCESS;

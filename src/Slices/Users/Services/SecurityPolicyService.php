@@ -88,6 +88,15 @@ class SecurityPolicyService
             return false;
         }
 
+        // PA-R3 floor (Platform Admin profile): a principal holding a
+        // privileged role must always complete a second factor. The
+        // enforcement policy may widen the mandate (optional / all),
+        // but it can never narrow it away for a privileged principal —
+        // setting the policy to "off" or "optional" does not exempt them.
+        if (self::isRolePrivileged($user)) {
+            return true;
+        }
+
         $policy = self::get('security.mfa_enforcement', self::MFA_PRIVILEGED);
 
         return match ($policy) {
@@ -114,9 +123,13 @@ class SecurityPolicyService
     }
 
     /**
-     * Check if user is an administrator, security officer, or holds a privileged role.
+     * Check if a principal holds a privileged role: the super-admin
+     * role or any role configured as privileged. Unlike
+     * isPrivilegedUser(), merely having MFA enrolled does NOT make a
+     * principal role-privileged — this is the test the PA-R3 mandate
+     * floor and the admin-surface guard key on.
      */
-    public static function isPrivilegedUser(User|Authenticatable $user): bool
+    public static function isRolePrivileged(User|Authenticatable $user): bool
     {
         // 1. Super Admin universal check
         if (Access::isSuperAdmin($user)) {
@@ -143,6 +156,18 @@ class SecurityPolicyService
                     return true;
                 }
             }
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if user is an administrator, security officer, or holds a privileged role.
+     */
+    public static function isPrivilegedUser(User|Authenticatable $user): bool
+    {
+        if (self::isRolePrivileged($user)) {
+            return true;
         }
 
         // 4. If user explicitly enabled TOTP / passkeys on their account

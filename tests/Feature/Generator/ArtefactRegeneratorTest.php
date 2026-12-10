@@ -418,7 +418,7 @@ PHP;
         // autoloading, so it must be refused outright.
         $model = (string) file_get_contents($paths['model']);
         $model = str_replace(
-            'namespace App\\Slices\\Sandbox\\Testing\\ArtefactWidgets\\Models;',
+            'namespace App\\Slices\\Sandbox\\Testing\\ArtefactWidget\\Models;',
             'namespace App\\Slices\\Elsewhere\\Models;',
             $model
         );

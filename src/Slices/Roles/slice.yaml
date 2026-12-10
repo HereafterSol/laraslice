@@ -13,3 +13,17 @@ permissions:
   - roles.delete
 navigation:
   group: Operations
+ui_benchmark:
+  references:
+    - 'GitHub roles'
+  pattern_matrix:
+    layout: 'Role list with readable permission summaries and member counts'
+    search: 'Search roles and permissions'
+    table_vs_grid: 'Table/cards hybrid: role name, permission summary, members, actions'
+    actions: 'Primary: new role. Row: edit, clone, delete (guarded). Bulk: none'
+    detail: 'Role editor: grouped permission checkboxes with diff against current'
+    create_edit: 'Form: name + grouped permissions; system roles visibly locked'
+    states: 'Empty: seed-role explainer. Delete blocked state explained for in-use roles'
+    settings: 'Role policy (super-role guards) in declaration, not UI'
+    mobile: 'Cards stack; permission groups become accordions'
+  deviations: 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.'

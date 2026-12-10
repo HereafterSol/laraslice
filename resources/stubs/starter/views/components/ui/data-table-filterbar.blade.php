@@ -17,7 +17,7 @@
     /* The Filters button (emitted into the quick-filters slot by
        the generator) closes the strip at its right edge, as in the
        source composition. */
-    [data-ls-filterbar] [data-ls-filters-btn] { margin-left: auto; }
+    [data-ls-filterbar] [data-ls-filters-btn] { margin-inline-start: auto; }
 </style>
 <div data-ls-filterbar x-data="{ qv: '', fcount: 0, scount: 0 }"
      @table-filters-count.window="fcount = $event.detail"
@@ -38,14 +38,14 @@
 
         @if ($searchable)
             <div class="relative min-w-[9rem] flex-1 sm:max-w-xs">
-                <x-lucide-search class="size-3.5 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
+                <x-lucide-search class="size-3.5 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
                 <input type="text" x-model="qv" @input="$dispatch('table-search', qv)"
                     placeholder="{{ $searchPlaceholder }}"
-                    class="w-full rounded-xl border border-border/80 bg-background py-1.5 pl-8.5 pr-7 text-xs shadow-2xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                    class="w-full rounded-xl border border-border/80 bg-background py-1.5 ps-8.5 pe-7 text-xs shadow-2xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
                 <button type="button" x-show="qv" x-cloak
                     @click="qv = ''; $dispatch('table-search', '')"
-                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
-                    title="Clear search">
+                    class="min-h-6 min-w-6 absolute end-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                    title="Clear search" aria-label="Clear search">
                     <x-lucide-x class="size-3" />
                 </button>
             </div>

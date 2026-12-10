@@ -17,10 +17,12 @@ class UserDetail extends Model
         'cnic',
         'dob',
         'address',
+        'revision',
     ];
 
     protected $casts = [
         'dob' => 'date',
+        'revision' => 'integer',
     ];
 
     public function user(): BelongsTo

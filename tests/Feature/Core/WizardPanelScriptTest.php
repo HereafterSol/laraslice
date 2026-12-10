@@ -18,14 +18,14 @@ class WizardPanelScriptTest extends TestCase
 {
     public function test_wizard_init_body_is_not_orphaned(): void
     {
-        $blade = (string) file_get_contents(dirname(__DIR__, 3).'/src/Wizard/views/partials/wizard-panel.blade.php');
+        $factory = (string) file_get_contents(dirname(__DIR__, 3).'/resources/assets/wizard-factory.js');
 
-        $initPos = strpos($blade, 'init() {');
+        $initPos = strpos($factory, 'init() {');
         $this->assertNotFalse($initPos, 'wizard init() not found');
-        $segment = substr($blade, (int) $initPos, 800);
+        $segment = substr($factory, (int) $initPos, 800);
 
         $this->assertStringContainsString('const urlParams', $segment);
-        $this->assertStringContainsString('this.loadSlices()', substr($blade, (int) $initPos, 1200));
+        $this->assertStringContainsString('this.loadSlices()', substr($factory, (int) $initPos, 1200));
         // The broken shape: a method-level closing brace on
         // its own line, a blank line, then the orphaned body.
         $this->assertDoesNotMatchRegularExpression('/\n        \}\n\n            const urlParams/', $segment);

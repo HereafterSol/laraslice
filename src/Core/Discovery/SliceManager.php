@@ -1491,6 +1491,12 @@ BLADE;
         // must rescan instead of returning the memoized pass.
         $this->discovered = false;
         $this->manifestDataCache = null;
+        if (class_exists(\LaraSlice\Support\SliceCatalogIndex::class)) {
+            \LaraSlice\Support\SliceCatalogIndex::invalidate();
+        }
+        if (class_exists(\LaraSlice\Core\Metadata\MetadataProjector::class)) {
+            \LaraSlice\Core\Metadata\MetadataProjector::invalidateIndex();
+        }
         $dataPath = $this->getManifestDataCachePath();
         if (file_exists($dataPath)) {
             @unlink($dataPath);
@@ -4280,6 +4286,11 @@ BLADE;
         }
 
         $nav = array_merge($nav, $reportNav);
+
+        // Duplicate slices (same label + URL leaf under
+        // different prefixes) never render twice, whichever
+        // layout consumes this list.
+        $nav = \LaraSlice\Support\NavStructure::dedupeSlices($nav);
 
         usort($nav, fn ($a, $b) => $a['order'] <=> $b['order']);
 

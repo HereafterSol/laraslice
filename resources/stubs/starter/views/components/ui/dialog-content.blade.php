@@ -14,15 +14,15 @@
 
 @php
     $positions = [
-        'center' => 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
-        'top' => 'top-4 left-1/2 -translate-x-1/2',
-        'bottom' => 'bottom-4 left-1/2 -translate-x-1/2',
-        'left' => 'top-1/2 left-4 -translate-y-1/2',
-        'right' => 'top-1/2 right-4 -translate-y-1/2',
-        'top-left' => 'top-4 left-4',
-        'top-right' => 'top-4 right-4',
-        'bottom-left' => 'bottom-4 left-4',
-        'bottom-right' => 'bottom-4 right-4',
+        'center' => 'top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2',
+        'top' => 'top-4 start-1/2 -translate-x-1/2',
+        'bottom' => 'bottom-4 start-1/2 -translate-x-1/2',
+        'left' => 'top-1/2 start-4 -translate-y-1/2',
+        'right' => 'top-1/2 end-4 -translate-y-1/2',
+        'top-left' => 'top-4 start-4',
+        'top-right' => 'top-4 end-4',
+        'bottom-left' => 'bottom-4 start-4',
+        'bottom-right' => 'bottom-4 end-4',
     ];
     $pos = $positions[$position] ?? $positions['center'];
 
@@ -51,6 +51,7 @@
         <div
             x-show="open"
             x-trap.noscroll.inert="open"
+            x-blat-dialog-focus="open"
             @keydown.escape.window="open = false"
             :id="$id('blat-dialog')"
             x-blat-labelledby="{ label: '[data-slot=dialog-title]', description: '[data-slot=dialog-description]' }"
@@ -83,9 +84,10 @@
                     type="button"
                     @click="open = false"
                     data-slot="dialog-close"
-                    class="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+                    aria-label="{{ __('Close') }}"
+                    class="min-h-6 min-w-6 inline-flex items-center justify-center ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-6"
                 >
-                    <x-lucide-x />
+                    <x-ui.icon name="icon:close" class="size-4" />
                     <span class="sr-only">{{ __('Close') }}</span>
                 </button>
             @endif

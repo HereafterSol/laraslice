@@ -74,14 +74,14 @@
     </div>
     <div class="grid grid-cols-7">
         @for($b = 0; $b < $leadBlanks; $b++)
-            <div class="min-h-[76px] border-b border-r border-border/40 bg-muted/20"></div>
+            <div class="min-h-[76px] border-b border-e border-border/40 bg-muted/20"></div>
         @endfor
         @for($d = 1; $d <= $daysInMonth; $d++)
             @php
                 $dateStr = $month->copy()->day($d)->format('Y-m-d');
                 $events = $byDay[$dateStr] ?? [];
             @endphp
-            <div class="min-h-[76px] border-b border-r border-border/40 p-1.5 {{ $dateStr === $todayStr ? 'bg-primary/5' : '' }}">
+            <div class="min-h-[76px] border-b border-e border-border/40 p-1.5 {{ $dateStr === $todayStr ? 'bg-primary/5' : '' }}">
                 <div class="text-[11px] font-semibold {{ $dateStr === $todayStr ? 'text-primary' : 'text-muted-foreground' }}">{{ $d }}</div>
                 @foreach($events as $ev)
                     <div class="mt-1 truncate rounded px-1.5 py-0.5 text-[11px] font-medium text-white" style="background:{{ $ev['color'] !== '' ? $ev['color'] : '#64748b' }}" title="{{ $ev['title'] }}">{{ $ev['short'] }}</div>

@@ -73,7 +73,7 @@ final class BlueprintApplierTest extends TestCase
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('tickets', $exception->getMessage());
         }
-        $this->assertDirectoryDoesNotExist($this->temporaryDirectory.'/Slices/ServiceDesks');
+        $this->assertDirectoryDoesNotExist($this->temporaryDirectory.'/Slices/ServiceDesk');
     }
 
     public function test_apply_rejects_relationship_shapes_it_cannot_generate(): void
@@ -134,15 +134,15 @@ final class BlueprintApplierTest extends TestCase
         $target = $applier->apply($blueprint, $plan, $this->temporaryDirectory.'/Slices', 'App\\Slices');
 
         $this->assertDirectoryExists($target);
-        $this->assertStringEndsWith('ECommerce'.DIRECTORY_SEPARATOR.'ShopProducts', $target);
+        $this->assertStringEndsWith('ECommerce'.DIRECTORY_SEPARATOR.'ShopProduct', $target);
         $this->assertFileExists($target.'/Models/ShopProduct.php');
         $this->assertFileExists($target.'/Models/ShopVariant.php');
         $this->assertFileExists($target.'/slice.yaml');
         // Phase 4: manifests are YAML-only — no JSON twin is written.
         $this->assertFileDoesNotExist($target.'/slice.json');
 
-        $this->assertStringContainsString('namespace App\\Slices\\ECommerce\\ShopProducts\\Models;', file_get_contents($target.'/Models/ShopProduct.php'));
-        $this->assertStringContainsString('namespace App\\Slices\\ECommerce\\ShopProducts\\Models;', file_get_contents($target.'/Models/ShopVariant.php'));
+        $this->assertStringContainsString('namespace App\\Slices\\ECommerce\\ShopProduct\\Models;', file_get_contents($target.'/Models/ShopProduct.php'));
+        $this->assertStringContainsString('namespace App\\Slices\\ECommerce\\ShopProduct\\Models;', file_get_contents($target.'/Models/ShopVariant.php'));
 
         $manifest = \LaraSlice\Core\Discovery\ManifestRepository::read($target.'/slice.yaml');
         $this->assertSame('E-Commerce', $manifest['domain']);

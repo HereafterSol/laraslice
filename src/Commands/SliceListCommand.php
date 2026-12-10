@@ -3,16 +3,19 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 
 class SliceListCommand extends Command
 {
-    protected $signature = 'slice:list {--domain= : Filter slices by domain group}';
+    use JsonOutput;
+    protected $signature = 'slice:list {--domain= : Filter slices by domain group} {--format=text : Output format: text or json}';
 
     protected $description = 'List all discovered modular vertical slices in the application (Domain-grouped)';
 
     public function handle(SliceManager $manager): int
     {
+        $this->beginJson();
         $domainFilter = $this->option('domain');
         // Discovery, not the name-keyed index: two slices may share
         // a name across domains (Settings does), and the name-keyed
@@ -22,6 +25,9 @@ class SliceListCommand extends Command
         $slices = $manager->discoveredSlices();
 
         if (empty($slices)) {
+            if ($this->wantsJson()) {
+                return $this->emitJson(['success' => true, 'slices' => []]);
+            }
             $this->warn("No slices found. Run 'php artisan slice:make {Name}' to create one.");
 
             return Command::SUCCESS;
@@ -35,6 +41,9 @@ class SliceListCommand extends Command
             });
 
             if (empty($slices)) {
+                if ($this->wantsJson()) {
+                    return $this->emitJson(['success' => true, 'slices' => []]);
+                }
                 $this->warn("No slices found in domain [{$domainFilter}].");
 
                 return Command::SUCCESS;
@@ -55,6 +64,23 @@ class SliceListCommand extends Command
                 $models,
                 $slice->path,
             ];
+        }
+
+        if ($this->wantsJson()) {
+            $jsonRows = [];
+            foreach ($slices as $slice) {
+                $jsonRows[] = [
+                    'name' => $slice->name,
+                    'domain' => $slice->domain ?: ($slice->navigation['group'] ?? 'General / Core'),
+                    'title' => $slice->title,
+                    'version' => $slice->version ?: '1.0.0',
+                    'active' => (bool) $slice->active,
+                    'models' => array_values((array) ($slice->models ?? [])),
+                    'path' => $slice->path,
+                ];
+            }
+
+            return $this->emitJson(['success' => true, 'slices' => $jsonRows]);
         }
 
         $this->table(['Slice Name', 'Domain', 'Title', 'Version', 'Status', 'Models', 'Location'], $rows);

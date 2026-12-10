@@ -37,7 +37,7 @@ class WizardGenerateTest extends TestCase
             ],
         ];
 
-        $response = $this->actingAs($this->makeSuperAdmin())->postJson('/laraslice/wizard/generate', $payload);
+        $response = $this->actingAs($this->makeSuperAdmin())->withSession(['mfa_verified_at' => now()->timestamp])->postJson('/laraslice/wizard/generate', $payload);
 
         $response->assertOk()->assertJsonPath('success', true)->assertJsonMissingPath('childErrors.ticket_replies');
         $migration = glob(config('laraslice.slices_path').'/**/Ticket/Migrations/*_create_tickets_table.php')

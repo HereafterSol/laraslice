@@ -1,12 +1,12 @@
 @if (app(\LaraSlice\Core\Ai\AiEngine::class)->copilotBubbleVisible())
 @php($copilotStatus = app(\LaraSlice\Core\Ai\AiEngine::class)->copilotStatus())
-<div id="laraslice-copilot-container" class="fixed bottom-24 right-4 z-[5] font-sans sm:bottom-6 sm:right-6" :style="(typeof posLeft !== 'undefined' && posLeft !== null) ? 'left: ' + posLeft + 'px; top: ' + posTop + 'px; bottom: auto; right: auto;' : ''" x-data="larasliceCopilot()" x-cloak>
+<div id="laraslice-copilot-container" class="fixed bottom-24 end-4 z-[5] font-sans sm:bottom-6 sm:end-6" :style="(typeof posLeft !== 'undefined' && posLeft !== null) ? 'inset-inline-start: ' + posLeft + 'px; top: ' + posTop + 'px; bottom: auto; inset-inline-end: auto;' : ''" x-data="larasliceCopilot()" x-cloak>
     <!-- Collapsed restore chip (mobile) -->
     <button
         x-show="collapsed && !isOpen"
         @click="collapsed = false"
         type="button"
-        class="fixed bottom-[4.5rem] right-4 z-50 flex size-10 items-center justify-center rounded-lg bg-slate-900 text-white shadow-md border border-slate-700 sm:hidden"
+        class="fixed bottom-[4.5rem] end-4 z-50 flex size-10 items-center justify-center rounded-lg bg-slate-900 text-white shadow-md border border-slate-700 sm:hidden"
         aria-label="Show AI Copilot">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
     </button>
@@ -20,10 +20,10 @@
             title="AI Copilot — {{ $copilotStatus['connected'] ? $copilotStatus['name'] : 'Built-in answers' }}"
             class="relative flex items-center justify-center p-2.5 rounded-full bg-slate-900 text-white shadow-md border border-slate-700 hover:bg-slate-800 transition-colors duration-200">
             <div class="relative flex items-center justify-center w-7 h-7 rounded-md bg-slate-700 text-white font-bold text-xs">
-                <svg class="w-4 h-4 animate-spin-slow" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-                <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full {{ $copilotStatus['connected'] ? 'bg-emerald-400' : 'bg-slate-400' }} border-2 border-slate-900"></span>
+                <span class="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full {{ $copilotStatus['connected'] ? 'bg-emerald-400' : 'bg-slate-400' }} border-2 border-slate-900"></span>
             </div>
         </button>
     </div>
@@ -42,11 +42,11 @@
         <!-- Header -->
         <div class="flex items-center justify-between px-4 py-3 bg-slate-950/80 border-b border-slate-800/80 cursor-grab active:cursor-grabbing select-none" @mousedown="startDrag($event)" @touchstart="startDrag($event)">
             <div class="flex items-center gap-2.5">
-                <div class="relative flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-bold text-xs shadow-md">
+                <div class="relative flex items-center justify-center w-8 h-8 rounded-xl bg-slate-700 text-white font-bold text-xs shadow-md">
                     <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
-                    <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-slate-950"></span>
+                    <span class="absolute -bottom-0.5 -end-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-slate-950"></span>
                 </div>
                 <div>
                     <div class="text-xs font-bold text-white flex items-center gap-1.5">
@@ -72,19 +72,17 @@
                     </svg>
                 </a>
                 @endif
-                <button 
-                    @click="clearHistory()" 
+                <button @click="clearHistory()" 
                     title="Clear Chat History" 
                     type="button" 
-                    class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">
+                    class="min-h-6 min-w-6 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition" aria-label="Clear Chat History">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                 </button>
-                <button 
-                    @click="toggleChat()" 
+                <button @click="toggleChat()" 
                     type="button" 
-                    class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">
+                    class="min-h-6 min-w-6 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition" aria-label="Close">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -109,7 +107,7 @@
                         <button 
                             type="button" 
                             @click="sendQuickPrompt(sug)" 
-                            class="text-[10px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-indigo-600 text-slate-200 hover:text-white border border-slate-700/80 transition active:scale-95 text-left flex items-center gap-1">
+                            class="text-[10px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-indigo-600 text-slate-200 hover:text-white border border-slate-700/80 transition active:scale-95 text-start flex items-center gap-1">
                             <span x-text="sug"></span>
                         </button>
                     </template>
@@ -123,18 +121,18 @@
                 </div>
                 <div class="bg-slate-800/90 border border-slate-700/60 rounded-2xl rounded-tl-sm p-3.5 text-slate-200 shadow-md max-w-[88%] leading-relaxed">
                     <p class="font-semibold text-white mb-1">Hello! I am your LaraSlice Copilot.</p>
-                    <p class="text-slate-300 mb-2">@if ($copilotStatus['connected'])Powered by <strong class="text-indigo-300">{{ $copilotStatus['name'] }}</strong>.@else Answering from <strong class="text-indigo-300">LaraSlice's built-in rules</strong>; add an API key in AI settings for full AI answers.@endif I am fully aware of this page (<span class="font-mono text-[10px] text-pink-300" x-text="currentPath"></span>), live MySQL schemas, and relations.</p>
+                    <p class="text-slate-300 mb-2">@if ($copilotStatus['connected'])Open questions go to <strong class="text-indigo-300">{{ $copilotStatus['name'] }}</strong>; exact counts and slice facts are answered instantly from live data by built-in rules — each reply is labelled with its source.@else Answering from <strong class="text-indigo-300">LaraSlice's built-in rules</strong> (live counts and slice facts); connect a provider in AI settings for open-ended answers.@endif You are on <span class="font-mono text-[10px] text-pink-300" x-text="currentPath"></span>.</p>
                     <div class="text-[11px] text-slate-400">Ask questions, query counts, or type <code class="text-indigo-300 font-mono bg-slate-900 px-1 py-0.5 rounded">/</code> for slash commands:</div>
                 </div>
             </div>
 
             <!-- Page-Relevant Suggestions Chips (Dynamic & strictly page-aware) -->
-            <div class="flex flex-wrap gap-1.5 pl-8" x-show="messages.length <= 1">
+            <div class="flex flex-wrap gap-1.5 ps-8" x-show="messages.length <= 1">
                 <template x-for="sug in (pageOverview?.suggestions || ['📊 Live Count Telemetry', '🛠️ What tools are available?', '💡 /help'])" :key="sug">
                     <button 
                         type="button" 
                         @click="sendQuickPrompt(sug)" 
-                        class="px-2.5 py-1.5 rounded-lg bg-indigo-950/60 hover:bg-indigo-900/80 text-indigo-200 border border-indigo-500/30 text-[11px] font-medium transition active:scale-95 text-left flex items-center gap-1.5">
+                        class="px-2.5 py-1.5 rounded-lg bg-indigo-950/60 hover:bg-indigo-900/80 text-indigo-200 border border-indigo-500/30 text-[11px] font-medium transition active:scale-95 text-start flex items-center gap-1.5">
                         <span x-text="sug"></span>
                     </button>
                 </template>
@@ -153,11 +151,24 @@
                     <!-- Bubble -->
                     <div 
                         :class="msg.role === 'user' 
-                            ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl rounded-tr-sm p-3 max-w-[85%] shadow-md' 
+                            ? 'bg-slate-700 text-white rounded-2xl rounded-tr-sm p-3 max-w-[85%] shadow-md' 
                             : 'bg-slate-800/90 border border-slate-700/60 text-slate-100 rounded-2xl rounded-tl-sm p-3.5 max-w-[92%] shadow-md leading-relaxed overflow-x-auto w-full'">
                         
                         <!-- Content Text / Markdown -->
                         <div class="prose prose-invert prose-xs" x-html="msg.htmlContent || formatMarkdown(msg.content)"></div>
+
+                        <!-- Answer source: built-in fact vs provider reply -->
+                        <template x-if="msg.role === 'assistant' && msg.source">
+                            <div class="mt-2 flex items-center gap-1.5">
+                                <span
+                                    class="text-[9px] font-mono px-1.5 py-0.5 rounded-full border"
+                                    :class="msg.source === 'provider'
+                                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                        : 'bg-slate-500/15 text-slate-300 border-slate-500/30'"
+                                    x-text="sourceLabel(msg)"
+                                    :title="msg.source === 'provider' ? 'Answered by the connected AI provider' : 'Answered instantly from live system facts, no provider call'"></span>
+                            </div>
+                        </template>
 
                         <!-- Interactive Form & Dual Options (When msg.type === 'interactive_form') -->
                         <template x-if="msg.type === 'interactive_form'">
@@ -170,7 +181,7 @@
                                         type="button" 
                                         @click="insertOnBehalf(msg)" 
                                         :disabled="msg.status === 'submitting'"
-                                        class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium text-[11px] shadow-md hover:shadow-indigo-500/25 transition active:scale-95 disabled:opacity-50">
+                                        class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-medium text-[11px] shadow-md transition active:scale-95 disabled:opacity-50">
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                                         </svg>
@@ -417,7 +428,7 @@
                                                 <span>💡 Enterprise Field Ideas for <code class="text-indigo-300" x-text="msg.table"></code>:</span>
                                                 <span class="text-[9px] text-slate-500">Click to select</span>
                                             </div>
-                                            <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                                            <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pe-1">
                                                 <template x-for="rec in msg.recommendations" :key="rec.name">
                                                     <button 
                                                         type="button"
@@ -450,7 +461,7 @@
                                             type="button" 
                                             @click="applyFieldMigration(msg)" 
                                             :disabled="!msg.field || msg.status === 'migrating'"
-                                            class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-xs shadow-lg transition active:scale-95 disabled:opacity-50">
+                                            class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs shadow-md transition active:scale-95 disabled:opacity-50">
                                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                                             </svg>
@@ -517,7 +528,7 @@
                     <span class="w-2 h-2 rounded-full bg-indigo-400 animate-bounce"></span>
                     <span class="w-2 h-2 rounded-full bg-purple-400 animate-bounce [animation-delay:0.2s]"></span>
                     <span class="w-2 h-2 rounded-full bg-pink-400 animate-bounce [animation-delay:0.4s]"></span>
-                    <span class="text-[11px] text-slate-400 ml-2">Reasoning with LaraSlice Engine...</span>
+                    <span class="text-[11px] text-slate-400 ms-2">Reasoning with LaraSlice Engine...</span>
                 </div>
             </div>
         </div>
@@ -537,7 +548,7 @@
                     <button 
                         type="button" 
                         @click="executeSlashCommand(cmd)"
-                        class="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-indigo-600/30 text-slate-200 hover:text-white flex items-center justify-between group transition">
+                        class="w-full text-start px-2.5 py-1.5 rounded-xl hover:bg-indigo-600/30 text-slate-200 hover:text-white flex items-center justify-between group transition">
                         <div class="flex items-center gap-2">
                             <span class="text-sm" x-text="cmd.icon"></span>
                             <span class="font-mono font-semibold text-indigo-300 group-hover:text-indigo-200" x-text="cmd.label"></span>
@@ -561,10 +572,9 @@
                     :disabled="isLoading"
                     class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 transition"
                 />
-                <button 
-                    type="submit" 
+                <button type="submit" 
                     :disabled="isLoading || !inputQuery.trim()" 
-                    class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-40 text-white text-xs font-semibold flex items-center justify-center transition shadow-md active:scale-95">
+                    class="min-h-6 min-w-6 px-3.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold flex items-center justify-center transition shadow-md active:scale-95" aria-label="Submit">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                     </svg>
@@ -801,6 +811,13 @@ function larasliceCopilot() {
             this.sendMessage();
         },
 
+        sourceLabel(msg) {
+            if (msg.source !== 'provider') return 'Built-in · live facts';
+            const names = { agy: 'Antigravity CLI', codex: 'Codex CLI', claude: 'Claude CLI' };
+            const name = names[msg.providerName] || msg.providerName;
+            return 'Provider' + (name ? ' · ' + name : '');
+        },
+
         async sendMessage() {
             const query = this.inputQuery.trim();
             if (!query || this.isLoading) return;
@@ -856,6 +873,9 @@ function larasliceCopilot() {
                 this.messages.push({
                     role: 'assistant',
                     content: replyText,
+                    source: data.source || null,
+                    providerName: data.provider || null,
+                    model: data.model || null,
                     type: data.type || 'text',
                     slice: data.slice || null,
                     table: data.table || null,
@@ -1036,7 +1056,7 @@ function larasliceCopilot() {
             if (html.includes('|')) {
                 const lines = html.split('\n');
                 let inTable = false;
-                let tableHtml = '<div class="overflow-x-auto my-2"><table class="w-full text-left border-collapse border border-slate-700 text-[11px]">';
+                let tableHtml = '<div class="overflow-x-auto my-2"><table class="w-full text-start border-collapse border border-slate-700 text-[11px]">';
                 let newLines = [];
 
                 for (let i = 0; i < lines.length; i++) {
@@ -1060,7 +1080,7 @@ function larasliceCopilot() {
                         if (inTable) {
                             tableHtml += '</tbody></table></div>';
                             newLines.push(tableHtml);
-                            tableHtml = '<div class="overflow-x-auto my-2"><table class="w-full text-left border-collapse border border-slate-700 text-[11px]">';
+                            tableHtml = '<div class="overflow-x-auto my-2"><table class="w-full text-start border-collapse border border-slate-700 text-[11px]">';
                             inTable = false;
                         }
                         newLines.push(line);
@@ -1088,7 +1108,7 @@ function larasliceCopilot() {
             html = html.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-pink-300 font-mono text-[10px]">$1</code>');
 
             // Bullet Lists
-            html = html.replace(/^\s*[-*•]\s+(.*$)/gim, '<li class="ml-3 text-slate-300 list-disc">$1</li>');
+            html = html.replace(/^\s*[-*•]\s+(.*$)/gim, '<li class="ms-3 text-slate-300 list-disc">$1</li>');
 
             // Newlines to <br> for remaining loose lines
             html = html.replace(/\n\n/g, '<div class="h-2"></div>');

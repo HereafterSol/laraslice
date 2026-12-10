@@ -84,8 +84,9 @@ class AgentGuide
         ## Happy paths (one per audience)
 
         - **New slice:** `php artisan slice:make {Name}` → declare fields in its `slice.yaml` → `php artisan slice:cache`. New project? The `laraslice-start` skill: pre-build dossier (§28) → Mind → first slice.
+        - **Verify project:** `php artisan slice:verify` (validates manifests, Mind↔Heart drift, routes, audit hash chain, and policy-as-code in one command).
         - **Port an existing system:** the `laraslice-port` skill — analyze → compose → port (`slice:port`) → prove with the five gates.
-        - **Operate:** the `laraslice-operate` skill + `php artisan slice:operate health`.
+        - **Operate:** the `laraslice-operations` skill (or `laraslice-operate`) + `php artisan slice:operate health`.
 
         ## The five gates (porting/replica work)
 

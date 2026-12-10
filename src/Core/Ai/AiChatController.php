@@ -65,7 +65,7 @@ class AiChatController
         $this->authorizeAi(['ai.settings.edit', 'settings.edit']);
 
         $validated = $request->validate([
-            'default_provider' => 'required|string|in:opencode,openai,gemini,anthropic,openrouter,ollama',
+            'default_provider' => 'required|string|in:opencode,openai,gemini,anthropic,openrouter,ollama,codex,agy',
             'opencode_api_key' => 'nullable|string|max:500',
             'opencode_model' => 'nullable|string|max:150',
             'openai_api_key' => 'nullable|string|max:500',
@@ -178,7 +178,7 @@ class AiChatController
     public function updateConfig(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'provider' => 'required|string|in:opencode,openai,gemini,anthropic,openrouter,ollama',
+            'provider' => 'required|string|in:opencode,openai,gemini,anthropic,openrouter,ollama,codex,agy',
             'api_key' => 'nullable|string|max:500',
         ]);
         $provider = $validated['provider'];

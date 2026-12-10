@@ -18,19 +18,22 @@ use Symfony\Component\Yaml\Yaml;
  * Pins, on the Ledger fixture (the Phase B pattern: a slice
  * planted in the app slices path with generated-style named
  * routes registered for real):
- *  - the token state machine (WriteConfirmer): a proposal
- *    issues a signed, args-bound, user-bound, expiring,
- *    single-use token; verification accepts exactly the
- *    proposed call once and rejects — per-issue — altered
- *    arguments, expiry, another user, another tool, a
- *    tampered signature, and replay;
+ *  - the MCP approval state machine (WriteConfirmer +
+ *    WriteApprovalStore, Decision 13 as closed by the fix pass):
+ *    a proposal records the exact call server-side and returns
+ *    only its ID (no token ever reaches the agent); execution
+ *    requires an out-of-band approval by a different principal
+ *    and is rejected — per-issue — when unapproved, altered,
+ *    expired, foreign, or replayed (a replay returns the
+ *    recorded outcome instead of executing twice);
  *  - the approval catalog (ApprovalSpec): built specs
  *    validate clean; a malformed spec yields one readable
  *    issue per defect;
- *  - the MCP gate: a write tool without a token returns the
- *    proposal and executes NOTHING (the fixture Heart is the
- *    witness); with the token it executes; read tools are
- *    not gated; permission refusal precedes any proposal;
+ *  - the MCP gate: a write tool without a proposal_id returns
+ *    the proposal and executes NOTHING (the fixture Heart is
+ *    the witness); with an approved proposal_id it executes;
+ *    read tools are not gated; permission refusal precedes
+ *    any proposal;
  *  - the Explorer seat: propose returns a token + valid spec
  *    without executing; execute dispatches exactly the
  *    confirmed write through the slice's own route; altered
@@ -191,114 +194,113 @@ PHP);
         return $yaml['active'] ?? null;
     }
 
-    // ---- The token state machine (WriteConfirmer)
+    // ---- The MCP approval state machine (Decision 13)
 
-    public function test_propose_returns_requires_confirmation_with_a_valid_spec(): void
+    public function test_propose_returns_requires_confirmation_with_a_valid_spec_and_no_token(): void
     {
-        $proposal = $this->confirmer()->proposeMcp('seed_slice', ['slice' => 'Ledger', 'count' => 3], 5, false);
+        $proposal = $this->confirmer()->proposeMcp('seed_slice', ['slice' => 'Ledger', 'count' => 3], 'user:5', false);
 
         $this->assertFalse($proposal['success']);
         $this->assertSame('requires_confirmation', $proposal['status']);
-        $this->assertSame(300, $proposal['confirmation']['ttl_seconds']);
-        $this->assertSame(2, substr_count($proposal['confirmation']['token'], '.'));
+        $this->assertSame(300, $proposal['proposal']['ttl_seconds']);
+        $this->assertNotEmpty($proposal['proposal']['id']);
+        // Decision 13: nothing approvable ever reaches the agent.
+        $this->assertArrayNotHasKey('confirmation', $proposal);
+        $this->assertStringNotContainsString('confirmation_token', (string) json_encode($proposal));
         $this->assertSame([], ApprovalSpec::validate($proposal['spec']));
         $this->assertStringContainsString('seed_slice', $proposal['summary']);
         $this->assertSame(['slice' => 'Ledger', 'count' => 3], $proposal['proposal']['arguments']);
+        $this->assertSame('user:5', $proposal['proposal']['proposer']);
     }
 
-    public function test_verify_accepts_the_exact_proposal_once_then_rejects_replay(): void
+    public function test_confirm_without_out_of_band_approval_fails(): void
     {
         $args = ['slice' => 'Ledger', 'count' => 3];
-        $token = $this->confirmer()->proposeMcp('seed_slice', $args, 5, false)['confirmation']['token'];
+        $id = $this->confirmer()->proposeMcp('seed_slice', $args, 'agent:mcp-stdio', false)['proposal']['id'];
 
-        $first = $this->confirmer()->verifyMcp($token, 'seed_slice', $args, 5);
+        // The agent attempts to confirm its own proposal with no
+        // approval artifact: this MUST fail (Phase 0 §F1f closure).
+        $verdict = $this->confirmer()->verifyMcpProposal($id, 'seed_slice', $args, 'agent:mcp-stdio');
+        $this->assertFalse($verdict['ok']);
+        $this->assertStringContainsString('has not been approved yet', $verdict['result']['issues'][0]['problem']);
+    }
+
+    public function test_verify_accepts_an_approved_proposal_once_then_replays_the_outcome(): void
+    {
+        $args = ['slice' => 'Ledger', 'count' => 3];
+        $id = $this->confirmer()->proposeMcp('seed_slice', $args, 'agent:mcp-stdio', false)['proposal']['id'];
+        $this->assertNull($this->confirmer()->approvals()->decide($id, 'cli:human', true));
+
+        $first = $this->confirmer()->verifyMcpProposal($id, 'seed_slice', $args, 'agent:mcp-stdio');
         $this->assertTrue($first['ok']);
+        $this->confirmer()->completeMcpExecution($id, true);
 
-        $replay = $this->confirmer()->verifyMcp($token, 'seed_slice', $args, 5);
+        $replay = $this->confirmer()->verifyMcpProposal($id, 'seed_slice', $args, 'agent:mcp-stdio');
         $this->assertFalse($replay['ok']);
-        $this->assertSame('confirmation_token', $replay['result']['issues'][0]['field']);
-        $this->assertStringContainsString('already been used', $replay['result']['issues'][0]['problem']);
+        $this->assertArrayHasKey('already', $replay);
+        $this->assertTrue($replay['already']['outcome']['success']);
     }
 
     public function test_verify_rejects_altered_arguments(): void
     {
-        $token = $this->confirmer()->proposeMcp('seed_slice', ['slice' => 'Ledger', 'count' => 3], 5, false)['confirmation']['token'];
+        $id = $this->confirmer()->proposeMcp('seed_slice', ['slice' => 'Ledger', 'count' => 3], 'agent:mcp-stdio', false)['proposal']['id'];
+        $this->confirmer()->approvals()->decide($id, 'user:9', true);
 
-        $verdict = $this->confirmer()->verifyMcp($token, 'seed_slice', ['slice' => 'Ledger', 'count' => 4], 5);
+        $verdict = $this->confirmer()->verifyMcpProposal($id, 'seed_slice', ['slice' => 'Ledger', 'count' => 4], 'agent:mcp-stdio');
         $this->assertFalse($verdict['ok']);
-        $this->assertSame('arguments', $verdict['result']['issues'][0]['field']);
+        $this->assertSame('proposal_id', $verdict['result']['issues'][0]['field']);
         $this->assertStringContainsString('differ from the approved proposal', $verdict['result']['issues'][0]['problem']);
     }
 
-    public function test_verify_rejects_an_expired_token(): void
+    public function test_verify_rejects_an_expired_proposal(): void
     {
-        // Test-scale TTL: a zero-second token is born expired.
+        // Test-scale TTL: a zero-second proposal is born expired.
         config(['laraslice.ai.confirmation.ttl_seconds' => 0]);
-        $token = $this->confirmer()->proposeMcp('seed_slice', ['slice' => 'Ledger'], null, false)['confirmation']['token'];
+        $id = $this->confirmer()->proposeMcp('seed_slice', ['slice' => 'Ledger'], 'agent:mcp-stdio', false)['proposal']['id'];
+        $this->confirmer()->approvals()->decide($id, 'cli:human', true);
 
-        $verdict = $this->confirmer()->verifyMcp($token, 'seed_slice', ['slice' => 'Ledger'], null);
+        $verdict = $this->confirmer()->verifyMcpProposal($id, 'seed_slice', ['slice' => 'Ledger'], 'agent:mcp-stdio');
         $this->assertFalse($verdict['ok']);
         $this->assertStringContainsString('expired', $verdict['result']['issues'][0]['problem']);
     }
 
-    public function test_verify_rejects_a_token_presented_by_another_user(): void
+    public function test_verify_rejects_a_proposal_presented_by_another_proposer(): void
     {
         $args = ['slice' => 'Ledger'];
-        $token = $this->confirmer()->proposeMcp('seed_slice', $args, 5, false)['confirmation']['token'];
+        $id = $this->confirmer()->proposeMcp('seed_slice', $args, 'user:5', false)['proposal']['id'];
+        $this->confirmer()->approvals()->decide($id, 'cli:human', true);
 
-        $verdict = $this->confirmer()->verifyMcp($token, 'seed_slice', $args, 6);
+        $verdict = $this->confirmer()->verifyMcpProposal($id, 'seed_slice', $args, 'user:6');
         $this->assertFalse($verdict['ok']);
-        $this->assertSame('user', $verdict['result']['issues'][0]['field']);
+        $this->assertStringContainsString('different proposer', $verdict['result']['issues'][0]['problem']);
     }
 
-    public function test_verify_rejects_a_tampered_signature(): void
+    public function test_verify_rejects_a_proposal_for_a_different_tool_and_unknown_ids(): void
     {
         $args = ['slice' => 'Ledger'];
-        $token = $this->confirmer()->proposeMcp('seed_slice', $args, 5, false)['confirmation']['token'];
-        // Tamper a character in the MIDDLE of the signature
-        // segment: the final base64url character of a 32-byte
-        // HMAC carries only 4 significant bits, so flipping it
-        // can decode to the identical signature (a no-op tamper
-        // for tokens ending in A–D). A middle character carries
-        // full entropy — the tamper always lands.
-        $parts = explode('.', $token);
-        $sig = $parts[2];
-        $mid = intdiv(strlen($sig), 2);
-        $sig[$mid] = $sig[$mid] === 'A' ? 'B' : 'A';
-        $tampered = $parts[0].'.'.$parts[1].'.'.$sig;
+        $id = $this->confirmer()->proposeMcp('seed_slice', $args, 'agent:mcp-stdio', false)['proposal']['id'];
+        $this->confirmer()->approvals()->decide($id, 'cli:human', true);
 
-        $verdict = $this->confirmer()->verifyMcp($tampered, 'seed_slice', $args, 5);
+        $verdict = $this->confirmer()->verifyMcpProposal($id, 'wipe_slice_data', $args, 'agent:mcp-stdio');
         $this->assertFalse($verdict['ok']);
-        $this->assertSame('confirmation_token', $verdict['result']['issues'][0]['field']);
-        $this->assertStringContainsString('signature does not verify', $verdict['result']['issues'][0]['problem']);
+        $this->assertStringContainsString('different tool', $verdict['result']['issues'][0]['problem']);
+
+        $unknown = $this->confirmer()->verifyMcpProposal('00000000-0000-0000-0000-000000000000', 'seed_slice', $args, 'agent:mcp-stdio');
+        $this->assertFalse($unknown['ok']);
+        $this->assertStringContainsString('No proposal with that id', $unknown['result']['issues'][0]['problem']);
     }
 
-    public function test_an_absent_app_key_fails_closed(): void
+    public function test_an_absent_app_key_fails_closed_for_explorer_tokens(): void
     {
-        $args = ['slice' => 'Ledger'];
-        $token = $this->confirmer()->proposeMcp('seed_slice', $args, 5, false)['confirmation']['token'];
-
+        // The Explorer seat's signed tokens still fail closed
+        // with no APP_KEY (an empty-key HMAC would be forgeable).
         config(['app.key' => '']);
-
-        // Nothing verifies against an empty key (an empty-key
-        // HMAC would be forgeable by anyone)…
-        $verdict = $this->confirmer()->verifyMcp($token, 'seed_slice', $args, 5);
-        $this->assertFalse($verdict['ok']);
-        $this->assertSame('confirmation_token', $verdict['result']['issues'][0]['field']);
-
-        // …and nothing is issued under one.
         $this->expectException(\RuntimeException::class);
-        $this->confirmer()->proposeMcp('seed_slice', $args, 5, false);
-    }
-
-    public function test_verify_rejects_a_token_issued_for_a_different_tool(): void
-    {
-        $args = ['slice' => 'Ledger'];
-        $token = $this->confirmer()->proposeMcp('seed_slice', $args, 5, false)['confirmation']['token'];
-
-        $verdict = $this->confirmer()->verifyMcp($token, 'wipe_slice_data', $args, 5);
-        $this->assertFalse($verdict['ok']);
-        $this->assertSame('tool', $verdict['result']['issues'][0]['field']);
+        $this->confirmer()->issueExplorerToken(
+            ['slice' => 'Ledger', 'operation' => 'ledger.store', 'method' => 'POST', 'uri' => '/ledger-entries', 'kind' => 'create'],
+            ['memo' => 'x'],
+            5
+        );
     }
 
     public function test_args_hash_is_key_order_insensitive_but_value_sensitive(): void
@@ -369,30 +371,45 @@ PHP);
         $result = $this->mcp()->callTool('toggle_slice', ['slice' => 'Ledger', 'action' => 'disable']);
 
         $this->assertSame('requires_confirmation', $result['status']);
-        $this->assertArrayHasKey('confirmation', $result);
+        $this->assertArrayHasKey('proposal', $result);
+        $this->assertArrayNotHasKey('confirmation', $result);
         // Nothing executed: the fixture Heart carries no
         // disabled flag (toggle would have written active=false).
         $this->assertNotSame(false, $this->heartActiveFlag());
     }
 
-    public function test_mcp_write_tool_executes_with_the_token_and_rejects_replay(): void
+    public function test_mcp_write_tool_executes_after_out_of_band_approval_and_replays_outcome(): void
     {
-        $this->actingAs($this->makeSuperAdmin());
+        $admin = $this->makeSuperAdmin();
+        $this->actingAs($admin);
         $args = ['slice' => 'Ledger', 'action' => 'disable'];
 
-        $token = $this->mcp()->callTool('toggle_slice', $args)['confirmation']['token'];
-        $executed = $this->mcp()->callTool('toggle_slice', $args + ['confirmation_token' => $token]);
+        // Unapproved confirm attempt fails and executes nothing.
+        $id = $this->mcp()->callTool('toggle_slice', $args)['proposal']['id'];
+        $refused = $this->mcp()->callTool('toggle_slice', $args + ['proposal_id' => $id]);
+        $this->assertFalse($refused['success']);
+        $this->assertNotSame(false, $this->heartActiveFlag());
+
+        // A different principal approves out of band; execution
+        // proceeds. (Approver is the terminal human, not the
+        // acting admin who proposed.)
+        $this->assertNull(app(\LaraSlice\Core\Ai\WriteApprovalStore::class)->decide($id, 'cli:human', true));
+        $executed = $this->mcp()->callTool('toggle_slice', $args + ['proposal_id' => $id]);
         $this->assertTrue($executed['success']);
         $this->assertSame(false, $this->heartActiveFlag());
 
-        $replay = $this->mcp()->callTool('toggle_slice', $args + ['confirmation_token' => $token]);
-        $this->assertFalse($replay['success']);
-        $this->assertStringContainsString('already been used', $replay['issues'][0]['problem']);
+        // Replay: recorded outcome, no second execution (the flag
+        // would have toggled back if it had executed again).
+        $replay = $this->mcp()->callTool('toggle_slice', $args + ['proposal_id' => $id]);
+        $this->assertSame('already_executed', $replay['status']);
+        $this->assertTrue($replay['success']);
+        $this->assertSame(false, $this->heartActiveFlag());
 
-        // Restore the fixture through a fresh proposal.
+        // Restore the fixture through a fresh approved proposal.
         $enable = ['slice' => 'Ledger', 'action' => 'enable'];
-        $token2 = $this->mcp()->callTool('toggle_slice', $enable)['confirmation']['token'];
-        $this->assertTrue($this->mcp()->callTool('toggle_slice', $enable + ['confirmation_token' => $token2])['success']);
+        $id2 = $this->mcp()->callTool('toggle_slice', $enable)['proposal']['id'];
+        app(\LaraSlice\Core\Ai\WriteApprovalStore::class)->decide($id2, 'cli:human', true);
+        $this->assertTrue($this->mcp()->callTool('toggle_slice', $enable + ['proposal_id' => $id2])['success']);
         $this->assertSame(true, $this->heartActiveFlag());
     }
 
@@ -426,7 +443,7 @@ PHP);
 
     public function test_explorer_propose_returns_a_token_and_valid_spec_without_executing(): void
     {
-        $response = $this->actingAs($this->makeSuperAdmin())
+        $response = $this->actingAs($this->makeSuperAdmin())->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload())
             ->assertOk();
 
@@ -441,11 +458,11 @@ PHP);
     public function test_explorer_execute_dispatches_the_confirmed_write(): void
     {
         $admin = $this->makeSuperAdmin();
-        $token = $this->actingAs($admin)
+        $token = $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload())
             ->json('confirmation.token');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_execute'), [
                 'confirmation_token' => $token,
                 'slice' => 'Ledger',
@@ -469,11 +486,11 @@ PHP);
             'uri' => '/ledger-entries/7',
             'args' => ['memo' => 'Updated memo'],
         ];
-        $token = $this->actingAs($admin)
+        $token = $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $payload)
             ->json('confirmation.token');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_execute'), ['confirmation_token' => $token] + $payload)
             ->assertOk()
             ->assertJsonPath('executed', true)
@@ -485,11 +502,11 @@ PHP);
     public function test_explorer_execute_rejects_altered_arguments(): void
     {
         $admin = $this->makeSuperAdmin();
-        $token = $this->actingAs($admin)
+        $token = $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload())
             ->json('confirmation.token');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_execute'), [
                 'confirmation_token' => $token,
                 'slice' => 'Ledger',
@@ -504,7 +521,7 @@ PHP);
     public function test_explorer_execute_rejects_replay(): void
     {
         $admin = $this->makeSuperAdmin();
-        $token = $this->actingAs($admin)
+        $token = $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload())
             ->json('confirmation.token');
         $execute = [
@@ -515,8 +532,8 @@ PHP);
             'args' => ['memo' => 'Phase C proof', 'state' => 'open', 'amount_cents' => '500'],
         ];
 
-        $this->actingAs($admin)->postJson(route('laraslice.studio.confirm_execute'), $execute)->assertOk();
-        $this->actingAs($admin)
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])->postJson(route('laraslice.studio.confirm_execute'), $execute)->assertOk();
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_execute'), $execute)
             ->assertStatus(422)
             ->assertJsonPath('issues.0.field', 'confirmation_token');
@@ -528,7 +545,7 @@ PHP);
 
         // A read operation executes directly in Phase B's flow;
         // it is not a proposable write.
-        $this->actingAs($admin)
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload(['operation' => 'ledger.index']))
             ->assertStatus(422)
             ->assertJsonPath('issues.0.field', 'operation');
@@ -536,12 +553,12 @@ PHP);
         // A custom action is inspect-only in the Explorer: it
         // cannot be invoked there at all, so it cannot be
         // proposed either.
-        $this->actingAs($admin)
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload(['operation' => 'ledger.approve', 'uri' => '/ledger-entries/7/approve']))
             ->assertStatus(422)
             ->assertJsonPath('issues.0.field', 'operation');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin)->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload(['slice' => 'NoSuchSlice']))
             ->assertStatus(404)
             ->assertJsonPath('issues.0.field', 'slice');
@@ -552,17 +569,17 @@ PHP);
         $this->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload())->assertUnauthorized();
         $this->postJson(route('laraslice.studio.confirm_execute'), ['confirmation_token' => 'x.y.z'])->assertUnauthorized();
 
-        $this->actingAs($this->makeUser())
+        $this->actingAs($this->makeUser())->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_propose'), $this->proposePayload())
             ->assertForbidden();
-        $this->actingAs($this->makeUser())
+        $this->actingAs($this->makeUser())->withSession(['mfa_verified_at' => now()->timestamp])
             ->postJson(route('laraslice.studio.confirm_execute'), ['confirmation_token' => 'x.y.z'])
             ->assertForbidden();
     }
 
     public function test_explorer_page_offers_the_two_step_for_write_forms(): void
     {
-        $response = $this->actingAs($this->makeSuperAdmin())
+        $response = $this->actingAs($this->makeSuperAdmin())->withSession(['mfa_verified_at' => now()->timestamp])
             ->get(route('laraslice.studio.explorer', ['slice' => 'Ledger']));
 
         $response->assertOk()

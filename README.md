@@ -40,6 +40,10 @@ The **soul** — your design identity (design system, density, refinement) — i
 
 > **Framework vs a finished replica.** LaraSlice’s architecture (Mind · Body · Heart, VSA, gated ports) is separate from **any one legacy port**. Quote replica status **only** from that app’s `porting/REPLICA-STATUS.md` — the **lowest unverified gate** is the truth. Template: [docs/templates/REPLICA-STATUS.md](docs/templates/REPLICA-STATUS.md). Read: [docs/ARCHITECTURE-VS-PORT-TRUTH.md](docs/ARCHITECTURE-VS-PORT-TRUTH.md).
 
+## Security review status
+
+This framework has **not undergone an independent human security review**. Its auth, upload, and token surfaces are covered by the conformance vectors and the framework test suite, and known audit findings are tracked in the project's audit reports — but no external reviewer has yet attested to its security. Treat that as an open item, not a formality, before relying on it for sensitive data.
+
 ## 🌿 Vision, Mission & Philosophy
 
 > *"Sowing Seeds of Innovation, Harvesting Compassion: Bridging Today’s Technology with Tomorrow’s Generosity."*
@@ -229,14 +233,17 @@ To clear the cache during development:
 php artisan slice:clear
 ```
 
-### 5. The Dev Studio — six modes, one surface
-The ONE Studio (`http://localhost:8000/laraslice/wizard`) is organized as destinations, not steps:
-- **Plan** — the Mind made visible: purpose, actors, journeys, and operations as cards, editable in plain-language forms with diff-before-save; `slice:plan:draft` drafts a Mind + Bodies from discovery.
+### 5. The Dev Studio — seven modes, one surface
+The ONE Studio (`http://localhost:8000/laraslice/studio`; legacy wizard URLs redirect in) is organized as destinations, not steps:
+- **Plan** — the Mind made visible: purpose, actors, journeys, and operations as cards, editable in plain-language forms with diff-before-save; `slice:plan:draft` drafts a Mind + Bodies from discovery. Drafts become a classified plan diff before anything is applied.
 - **Port** — reverse-engineer a legacy system into slices (anatomy capture, twin-port namespacing, per-slice porting notes).
-- **Design** — the declarative `slice.yaml` / Body designer with field widths and instant component preview.
-- **Create** — scaffold slices and domain suites from presets, blueprints, or a brief.
-- **Manage** — lifecycle: seed, toggle, wipe, destroy, repair — mirrored by the CLI.
-- **Operate** — health checks, backups against the Mind's declared policy, the audit trail, an access review that flags risky grants, and one-click operator-manual generation.
+- **Design** — the single editor of record for the declarative `slice.yaml` / Body, with field widths and instant component preview. A missing slice is a hard not-found with suggestions — Studio never substitutes another slice.
+- **Create** — scaffold slices and domain suites from presets, blueprints, or a brief; "Open in Design" after Generate.
+- **Manage** — operational/data view: lifecycle (seed, toggle, wipe, destroy, repair) mirrored by the CLI; honours `?slice=` deep links. Core slices are read-only locked here.
+- **Operate** — health, backups, jobs, audit integrity, environment drift and release readiness, read-only with audited safe actions. Studio never promotes or deploys — promotion is git + CI.
+- **History** — declaration history as a real screen, HTML/JSON by content negotiation.
+
+Studio is a development surface with an absence posture: disabled, its routes do not exist; it refuses production targets. Agent-initiated writes are two-phase with out-of-band approval by a different principal — an agent can propose, never approve.
 
 ### 6. Domain Lifecycle & Data Management CLI
 Manage slice lifecycle, seeding, and teardown directly from the command line:
@@ -262,7 +269,7 @@ php artisan slice:destroy Tests --mode=complete --force
 # Modes: complete | code_only | db_only | wipe_data
 ```
 
-All lifecycle actions are also available in the **Slice Studio UI** (`/laraslice/wizard`) via domain accordion dropdown menus and per-slice action buttons.
+All lifecycle actions are also available in the **Dev Studio UI** (`/laraslice/studio?mode=manage`) via domain accordion dropdown menus and per-slice action buttons. Core read/gate commands accept `--format=json` for agents and scripts.
 
 ---
 
@@ -303,7 +310,14 @@ php artisan slice:port e:/laragon/www/legacy-project --domain=Adjudication --dry
   3. *Data Mode (`system-base` clean slate vs `full-data` production migration)*
 
 
-## 🆕 What's new in v2.2.0 — The Parity Release
+## 🆕 What's new in v2.3.0 — The Studio Release
+
+- **One Studio, seven modes** — Port, Design, Create, Manage, Plan, Operate, History in one shell; Design is the single editor of record, Manage honours deep links, Operate reports the running system read-only, History is a real screen.
+- **A write path that cannot edit the wrong slice** — missing slices are a hard not-found with suggestions; drafts become a classified plan diff (destructive = typed confirmation) before apply; stale writes refused; core slices read-only locked.
+- **Agents propose, humans approve** — AI/MCP writes are two-phase with out-of-band approval by a different principal; the proposer never holds the token. The copilot bubble routes honestly (built-ins answer only complete intents; every reply source-labelled) and can run on a local AI CLI subscription seat with no stored API key.
+- **Absence posture** — Studio disabled means its routes do not exist; production targets are refused. Released 2026-12-10. Full notes: CHANGES-v2.3.0.md.
+
+## What's new in v2.2.0 — The Parity Release
 
 Released 2026-11-15. Full notes: CHANGES-v2.2.0.md.
 

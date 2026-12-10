@@ -47,7 +47,7 @@
     <!-- Quick Stats Summary (Enterprise match) -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div class="p-4 rounded-2xl bg-card border border-border shadow-xs flex items-center gap-3">
-            <div class="size-10 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0">
+            <div class="size-10 rounded-xl bg-slate-500/10 text-slate-600 flex items-center justify-center shrink-0">
                 <x-lucide-shield-check class="size-5" />
             </div>
             <div>
@@ -358,7 +358,7 @@
                                 <div class="flex items-center flex-wrap gap-2 shrink-0">
                                     @if ($user->hasTotp())
                                         <button type="button" @click="showSetupDetails = !showSetupDetails" class="px-3 py-1.5 rounded-lg border border-input hover:bg-muted text-xs font-semibold text-foreground transition-colors flex items-center gap-1.5 cursor-pointer">
-                                            <x-lucide-qr-code class="size-3.5 text-purple-600" />
+                                            <x-lucide-qr-code class="size-3.5 text-slate-600" />
                                             <span x-text="showSetupDetails ? 'Hide Setup Key' : 'View Setup Key & QR'"></span>
                                         </button>
                                         <form action="{{ route('users.settings.issue_device_code') }}" method="POST">
@@ -403,7 +403,7 @@
 
                             @if ($user->hasTotp() || $totpPending)
                             <!-- QR Code & Setup Key Container (Expandable on demand) -->
-                            <div x-show="showSetupDetails" x-cloak x-transition class="p-5 rounded-2xl border border-purple-500/20 bg-purple-500/5 dark:bg-purple-950/20 flex flex-col md:flex-row items-center gap-6">
+                            <div x-show="showSetupDetails" x-cloak x-transition class="p-5 rounded-2xl border border-slate-500/20 bg-slate-500/5 dark:bg-slate-950/20 flex flex-col md:flex-row items-center gap-6">
                                 <div class="shrink-0 flex flex-col items-center">
                                     <div class="p-2 bg-white rounded-xl shadow-xs border border-border">
                                         @if (!empty($qrSvg))
@@ -416,7 +416,7 @@
                                         @endif
                                     </div>
                                     <span class="text-[11px] font-medium text-muted-foreground mt-2 flex items-center gap-1">
-                                        <x-lucide-scan class="size-3 text-purple-600" /> Link additional device
+                                        <x-lucide-scan class="size-3 text-slate-600" /> Link additional device
                                     </span>
                                 </div>
                                 <div class="flex-1 space-y-3">
@@ -434,7 +434,7 @@
                                         @endif
                                     </div>
                                     <div class="flex items-center gap-2">
-                                        <div class="px-3 py-2 bg-background border border-input rounded-lg font-mono text-sm font-bold tracking-widest text-purple-600 dark:text-purple-400 select-all shadow-xs">
+                                        <div class="px-3 py-2 bg-background border border-input rounded-lg font-mono text-sm font-bold tracking-widest text-slate-600 dark:text-slate-400 select-all shadow-xs">
                                             {{ chunk_split((string) $user->mfa_secret, 4, ' ') }}
                                         </div>
                                         <button type="button" onclick="navigator.clipboard.writeText(@js((string) $user->mfa_secret)); alert('Secret key copied to clipboard!');" class="p-2 rounded-lg border border-input hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title="Copy Secret">
@@ -443,16 +443,16 @@
                                     </div>
                                     <div class="flex items-center gap-4 text-xs text-muted-foreground pt-1">
                                         <span class="flex items-center gap-1.5"><x-lucide-shield-check class="size-3.5 text-emerald-500" /> RFC-6238 TOTP Standard</span>
-                                        <span class="flex items-center gap-1.5"><x-lucide-clock class="size-3.5 text-purple-500" /> 30-Second Rotation</span>
+                                        <span class="flex items-center gap-1.5"><x-lucide-clock class="size-3.5 text-slate-500" /> 30-Second Rotation</span>
                                     </div>
                                     <!-- Live Test / Verification Input -->
-                                    <div class="pt-3 border-t border-purple-500/20">
+                                    <div class="pt-3 border-t border-slate-500/20">
                                         <form action="{{ route('users.settings.2fa.verify_test') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                                             @csrf
                                             <div class="relative flex-1">
-                                                <input type="text" name="code" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" required aria-label="6-digit code from your authenticator app" placeholder="Test 6-digit code from your app..." class="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm font-mono tracking-widest text-foreground placeholder:text-muted-foreground placeholder:tracking-normal focus:outline-none focus:ring-1 focus:ring-purple-500 shadow-xs" />
+                                                <input type="text" name="code" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" required aria-label="6-digit code from your authenticator app" placeholder="Test 6-digit code from your app..." class="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm font-mono tracking-widest text-foreground placeholder:text-muted-foreground placeholder:tracking-normal focus:outline-none focus:ring-1 focus:ring-slate-500 shadow-xs" />
                                             </div>
-                                            <button type="submit" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-colors shadow-xs flex items-center justify-center gap-1.5 shrink-0">
+                                            <button type="submit" class="px-4 py-2 rounded-lg bg-slate-600 hover:bg-slate-700 text-white text-xs font-bold transition-colors shadow-xs flex items-center justify-center gap-1.5 shrink-0">
                                                 <x-lucide-check-circle class="size-3.5" />
                                                 {{ $totpPending ? 'Confirm & turn on' : 'Test Code' }}
                                             </button>
@@ -514,7 +514,7 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <x-ui.card-title class="text-base font-bold text-foreground">FIDO2 & WebAuthn Passkeys</x-ui.card-title>
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20">
                                         Passwordless & Phishing-Proof
                                     </span>
                                 </div>
@@ -543,7 +543,7 @@
                             @forelse ($user->passkeys as $pk)
                                 <div class="py-3 flex items-center justify-between gap-4">
                                     <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400">
+                                        <div class="w-10 h-10 rounded-xl bg-slate-500/10 border border-slate-500/20 flex items-center justify-center text-slate-600 dark:text-slate-400">
                                             <x-lucide-key class="size-5" />
                                         </div>
                                         <div>
@@ -663,7 +663,7 @@
                                             @if($log->severity === 'danger') bg-red-500/10 text-red-600
                                             @elseif($log->severity === 'warning') bg-amber-500/10 text-amber-600
                                             @elseif($log->severity === 'success') bg-emerald-500/10 text-emerald-600
-                                            @else bg-purple-500/10 text-purple-600 @endif">
+                                            @else bg-slate-500/10 text-slate-600 @endif">
                                             @if($log->severity === 'danger')
                                                 <x-lucide-shield-alert class="size-4" />
                                             @elseif($log->severity === 'warning')

@@ -212,7 +212,7 @@
             <div class="space-y-2">
                 <div class="flex items-center justify-between">
                     <label class="block text-xs font-bold text-foreground uppercase tracking-wider">Border Radius</label>
-                    <span class="text-[11px] font-mono font-bold text-primary" x-text="($store.theme.radius || '0.625') + 'rem'"></span>
+                    <span class="text-[11px] font-mono font-bold text-primary" x-text="($store.theme.radius || '0.25') + 'rem'"></span>
                 </div>
                 <div class="grid grid-cols-6 gap-1.5 bg-muted/40 p-1 rounded-xl border border-border text-xs font-medium">
                     <template x-for="r in [
@@ -347,35 +347,35 @@
                      'shadow-sm': $store.theme.shadow === 'default',
                      'shadow-xl': $store.theme.shadow === 'lg'
                  }"
-                 :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : 'calc(' + ($store.theme.radius || '0.625') + 'rem + 4px)') }">
+                 :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : 'calc(' + ($store.theme.radius || '0.25') + 'rem + 4px)') }">
                 <div class="flex items-center justify-between">
                     <div class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Buttons & Interactive Elements</div>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground" x-text="'radius: ' + ($store.theme.radius || '0.625') + 'rem'"></span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground" x-text="'radius: ' + ($store.theme.radius || '0.25') + 'rem'"></span>
                 </div>
                 
                 <div class="flex flex-wrap items-center gap-3">
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="px-4 py-2 bg-primary text-primary-foreground font-semibold text-xs shadow-xs hover:opacity-90 transition">
                         Primary
                     </button>
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="px-4 py-2 bg-secondary text-secondary-foreground font-semibold text-xs shadow-2xs hover:bg-secondary/80 transition">
                         Secondary
                     </button>
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="px-4 py-2 border border-border bg-card text-foreground font-semibold text-xs shadow-2xs hover:bg-muted transition">
                         Outline
                     </button>
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="px-4 py-2 text-foreground font-semibold text-xs hover:bg-muted transition">
                         Ghost
                     </button>
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="px-4 py-2 bg-destructive text-destructive-foreground font-semibold text-xs shadow-xs hover:opacity-90 transition">
                         Destructive
                     </button>
@@ -386,16 +386,16 @@
 
                 <div class="flex items-center gap-3 pt-2">
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="px-3 py-1 bg-primary text-primary-foreground text-xs font-semibold">Small</button>
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold">Default</button>
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="px-5 py-2.5 bg-primary text-primary-foreground text-sm font-semibold">Large</button>
                     <button type="button"
-                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                             class="size-8 bg-primary text-primary-foreground flex items-center justify-center text-xs">🚀</button>
                 </div>
             </div>
@@ -408,20 +408,20 @@
                      'shadow-sm': $store.theme.shadow === 'default',
                      'shadow-xl': $store.theme.shadow === 'lg'
                  }"
-                 :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : 'calc(' + ($store.theme.radius || '0.625') + 'rem + 4px)') }">
+                 :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : 'calc(' + ($store.theme.radius || '0.25') + 'rem + 4px)') }">
                 <div class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Badges (Pills vs Shaped)</div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                           class="px-3 py-1 text-xs font-semibold bg-primary text-primary-foreground">Default</span>
-                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                           class="px-3 py-1 text-xs font-semibold bg-secondary text-secondary-foreground">Secondary</span>
-                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                           class="px-3 py-1 text-xs font-semibold bg-destructive text-destructive-foreground">Destructive</span>
-                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                           class="px-3 py-1 text-xs font-semibold border border-border text-foreground">Outline</span>
-                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                           class="px-3 py-1 text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">Success</span>
-                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                    <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                           class="px-3 py-1 text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">Warning</span>
                 </div>
             </div>
@@ -436,7 +436,7 @@
                          'shadow-sm': $store.theme.shadow === 'default',
                          'shadow-xl': $store.theme.shadow === 'lg'
                      }"
-                     :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : 'calc(' + ($store.theme.radius || '0.625') + 'rem + 4px)') }">
+                     :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : 'calc(' + ($store.theme.radius || '0.25') + 'rem + 4px)') }">
                     <div class="flex items-center justify-between">
                         <div class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Form Controls</div>
                         <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground" x-text="'style: ' + $store.theme.inputStyle"></span>
@@ -448,7 +448,7 @@
                             <input type="email"
                                    data-slot="input"
                                    placeholder="you@example.com"
-                                   :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                                   :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                                    :class="{
                                        'bg-background border border-border shadow-2xs': $store.theme.inputStyle === 'outline',
                                        'bg-muted border border-transparent shadow-none': $store.theme.inputStyle === 'fill',
@@ -459,7 +459,7 @@
                         <div>
                             <label class="block font-semibold text-foreground mb-1">Framework</label>
                             <select data-slot="select-trigger"
-                                    :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                                    :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                                     :class="{
                                         'bg-background border border-border shadow-2xs': $store.theme.inputStyle === 'outline',
                                         'bg-muted border border-transparent shadow-none': $store.theme.inputStyle === 'fill',
@@ -488,14 +488,14 @@
                          'shadow-sm': $store.theme.shadow === 'default',
                          'shadow-xl': $store.theme.shadow === 'lg'
                      }"
-                     :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : 'calc(' + ($store.theme.radius || '0.625') + 'rem + 4px)') }">
+                     :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : 'calc(' + ($store.theme.radius || '0.25') + 'rem + 4px)') }">
                     <div>
                         <div class="flex items-center justify-between pb-3 border-b border-border">
                             <div>
                                 <h3 class="font-bold text-sm text-foreground">Create Project</h3>
                                 <p class="text-xs text-muted-foreground">Deploy your new project in one click.</p>
                             </div>
-                            <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                            <span :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                                   class="size-8 bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">LS</span>
                         </div>
                         
@@ -504,7 +504,7 @@
                                 <label class="block font-semibold text-foreground mb-1">Project Name</label>
                                 <input type="text"
                                        value="Acme Inc."
-                                       :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                                       :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                                        :class="{
                                            'bg-background border border-border shadow-2xs': $store.theme.inputStyle === 'outline',
                                            'bg-muted border border-transparent shadow-none': $store.theme.inputStyle === 'fill',
@@ -517,12 +517,12 @@
 
                     <div class="flex items-center justify-end gap-2 pt-4 border-t border-border">
                         <button type="button"
-                                :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                                :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                                 class="px-3.5 py-1.5 border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted transition">
                             Cancel
                         </button>
                         <button type="button"
-                                :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.625') + 'rem') }"
+                                :style="{ borderRadius: ($store.theme.radius === '0' ? '0rem' : ($store.theme.radius || '0.25') + 'rem') }"
                                 class="px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:opacity-90 transition">
                             Deploy Slice
                         </button>

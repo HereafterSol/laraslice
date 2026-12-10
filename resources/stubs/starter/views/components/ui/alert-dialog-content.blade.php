@@ -17,6 +17,7 @@
         <div
             x-show="open"
             x-trap.noscroll.inert="open"
+            x-blat-dialog-focus="open"
             @keydown.escape.window="open = false"
             :id="$id('blat-alert-dialog')"
             x-blat-labelledby="{ label: '[data-slot=alert-dialog-title]', description: '[data-slot=alert-dialog-description]' }"
@@ -30,7 +31,7 @@
             x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="opacity-100 scale-100"
             x-transition:leave-end="opacity-0 scale-95"
-            {{ $attributes->twMerge('bg-background fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg') }}
+            {{ $attributes->twMerge('bg-background fixed top-[50%] start-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg') }}
         >
             {{ $slot }}
         </div>

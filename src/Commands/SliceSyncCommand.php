@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Commands\Concerns\PromptsSafely;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -22,12 +23,12 @@ use LaraSlice\Support\DeclarationHistory;
  */
 class SliceSyncCommand extends Command
 {
-    use PromptsSafely;
+    use JsonOutput, PromptsSafely;
     protected $signature = 'slice:sync 
                             {slice? : The name of the vertical slice (e.g. Orders, Billing/Invoices, or empty for all)}
                             {--migrate : Automatically run pending slice migrations}
                             {--dry-run : Inspect pending migrations and manifest status without applying changes}
-                            {--force : Force migration execution in production environments}';
+                            {--force : Force migration execution in production environments} {--format=text : Output format: text or json}';
 
     protected $description = 'Synchronize slice schemas, version history, and migrations across environments (GitOps / CI/CD)';
 
@@ -59,6 +60,7 @@ class SliceSyncCommand extends Command
     private function runSync(SliceManager $manager): int
     {
         $targetSlice = $this->argument('slice');
+        $this->beginJson();
         $runMigrations = (bool) $this->option('migrate');
         $dryRun = (bool) $this->option('dry-run');
         $force = (bool) $this->option('force');
@@ -82,9 +84,7 @@ class SliceSyncCommand extends Command
         if ($targetSlice && strtolower($targetSlice) !== 'all') {
             $matched = $manager->getSlice($targetSlice);
             if (! $matched) {
-                $this->error("Slice [{$targetSlice}] not found.");
-
-                return self::FAILURE;
+                return $this->codedError('E_SLICE_NOT_FOUND', "Slice [{$targetSlice}] not found.", self::FAILURE);
             }
             $slicesToSync = [$matched];
         } else {
@@ -249,6 +249,15 @@ class SliceSyncCommand extends Command
                 }
             } catch (\Throwable) {
             }
+        }
+
+        if ($this->wantsJson()) {
+            $jsonRows = array_map(fn ($r) => [
+                'domain' => $r[0] ?? null, 'slice' => $r[1] ?? null, 'version' => $r[2] ?? null,
+                'history' => $r[3] ?? null, 'migrations' => $r[4] ?? null, 'status' => $r[5] ?? null,
+            ], $tableRows);
+
+            return $this->emitJson(['success' => ! $failed, 'dry_run' => $dryRun, 'slices' => $jsonRows], $failed ? self::FAILURE : self::SUCCESS);
         }
 
         if ($failed) {

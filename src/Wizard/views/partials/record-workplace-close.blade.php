@@ -41,9 +41,9 @@
     <div class="mt-4 divide-y divide-border/70 border-y border-border/70">
         @if($lsAssignment)
             <div x-data="{ open: false }">
-                <button type="button" @click="open = !open" class="flex w-full items-center gap-2 py-2.5 text-left text-[13px] text-foreground">
+                <button type="button" @click="open = !open" class="flex w-full items-center gap-2 py-2.5 text-start text-[13px] text-foreground">
                     <span class="font-medium">Assign To</span>
-                    <span class="min-w-0 flex-1 truncate text-right text-muted-foreground">{{ $lsAssignment['user_label'] ?? '' }}</span>
+                    <span class="min-w-0 flex-1 truncate text-end text-muted-foreground">{{ $lsAssignment['user_label'] ?? '' }}</span>
                     <x-lucide-plus class="size-4 shrink-0 text-muted-foreground transition-transform" x-bind:class="open ? 'rotate-45' : ''" />
                 </button>
                 <div x-show="open" x-cloak class="pb-3">
@@ -64,15 +64,15 @@
 
         @if(!$lsSingle)
             <div x-data="{ open: false }">
-                <button type="button" @click="open = !open" class="flex w-full items-center gap-2 py-2.5 text-left text-[13px] text-foreground">
+                <button type="button" @click="open = !open" class="flex w-full items-center gap-2 py-2.5 text-start text-[13px] text-foreground">
                     <span class="font-medium">Attachments</span>
-                    <span class="flex-1 text-right text-muted-foreground">{{ count($workplace['attachments'] ?? []) ?: '' }}</span>
+                    <span class="flex-1 text-end text-muted-foreground">{{ count($workplace['attachments'] ?? []) ?: '' }}</span>
                     <x-lucide-plus class="size-4 shrink-0 text-muted-foreground transition-transform" x-bind:class="open ? 'rotate-45' : ''" />
                 </button>
                 <div x-show="open" x-cloak class="pb-3">
                     @forelse($workplace['attachments'] ?? [] as $lsAtt)
                         <div class="flex items-center gap-2 py-1 text-[13px]">
-                            <a href="{{ asset('storage/'.$lsAtt['path']) }}" target="_blank" class="min-w-0 flex-1 truncate font-medium text-foreground hover:underline">{{ $lsAtt['name'] }}</a>
+                            <a href="{{ route('laraslice.records.attachments.download', [$lsSlice, $lsId, $lsAtt['id']]) }}" target="_blank" class="min-w-0 flex-1 truncate font-medium text-foreground hover:underline">{{ $lsAtt['name'] }}</a>
                             <span class="shrink-0 text-[11px] text-muted-foreground">{{ number_format(($lsAtt['size'] ?? 0) / 1024, 1) }} KB</span>
                             <form method="POST" action="{{ route('laraslice.records.attachments.destroy', [$lsSlice, $lsId, $lsAtt['id']]) }}" onsubmit="return confirm('Remove this attachment?')">
                                 @csrf @method('DELETE')
@@ -84,16 +84,16 @@
                     @endforelse
                     <form method="POST" action="{{ route('laraslice.records.attachments.store', [$lsSlice, $lsId]) }}" enctype="multipart/form-data" class="mt-1.5 flex items-center gap-1.5">
                         @csrf
-                        <input type="file" name="file" required class="min-w-0 flex-1 text-xs text-muted-foreground file:mr-2 file:h-8 file:rounded-md file:border file:border-input file:bg-background file:px-2.5 file:text-xs file:font-semibold">
+                        <input type="file" name="file" required class="min-w-0 flex-1 text-xs text-muted-foreground file:me-2 file:h-8 file:rounded-md file:border file:border-input file:bg-background file:px-2.5 file:text-xs file:font-semibold">
                         <button type="submit" class="h-8 shrink-0 rounded-md border border-input bg-background px-2.5 text-xs font-semibold shadow-2xs transition-colors hover:bg-muted">Upload</button>
                     </form>
                 </div>
             </div>
 
             <div x-data="{ open: false }">
-                <button type="button" @click="open = !open" class="flex w-full items-center gap-2 py-2.5 text-left text-[13px] text-foreground">
+                <button type="button" @click="open = !open" class="flex w-full items-center gap-2 py-2.5 text-start text-[13px] text-foreground">
                     <span class="font-medium">Tags</span>
-                    <span class="flex-1 text-right text-muted-foreground">{{ count($workplace['tags'] ?? []) ?: '' }}</span>
+                    <span class="flex-1 text-end text-muted-foreground">{{ count($workplace['tags'] ?? []) ?: '' }}</span>
                     <x-lucide-plus class="size-4 shrink-0 text-muted-foreground transition-transform" x-bind:class="open ? 'rotate-45' : ''" />
                 </button>
                 <div x-show="open" x-cloak class="pb-3">
@@ -119,9 +119,9 @@
             </div>
 
             <div x-data="{ open: false }">
-                <button type="button" @click="open = !open" class="flex w-full items-center gap-2 py-2.5 text-left text-[13px] text-foreground">
+                <button type="button" @click="open = !open" class="flex w-full items-center gap-2 py-2.5 text-start text-[13px] text-foreground">
                     <span class="font-medium">Share</span>
-                    <span class="flex-1 text-right text-muted-foreground">{{ count($workplace['shares'] ?? []) ?: '' }}</span>
+                    <span class="flex-1 text-end text-muted-foreground">{{ count($workplace['shares'] ?? []) ?: '' }}</span>
                     <x-lucide-plus class="size-4 shrink-0 text-muted-foreground transition-transform" x-bind:class="open ? 'rotate-45' : ''" />
                 </button>
                 <div x-show="open" x-cloak class="pb-3">
