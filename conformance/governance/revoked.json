@@ -1,0 +1,8 @@
+{
+  "revoked_key_ids": [
+    "revoked-demo-key-2025"
+  ],
+  "revoked_packages": [
+    "untrusted/compromised-example@0.0.1"
+  ]
+}

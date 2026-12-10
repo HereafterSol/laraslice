@@ -88,7 +88,7 @@
                     <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
                         <div class="h-full rounded-full" style="width: {{ $max > 0 ? round($v / $max * 100, 1) : 0 }}%; background: {{ $colorFor($i) }}"></div>
                     </div>
-                    <span class="w-10 shrink-0 text-right font-semibold text-foreground">{{ rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') }}</span>
+                    <span class="w-10 shrink-0 text-end font-semibold text-foreground">{{ rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') }}</span>
                 </div>
             @endforeach
         </div>
@@ -116,7 +116,7 @@
                         <span class="flex-1 truncate font-medium text-muted-foreground" title="{{ $labels[$i] }}">{{ $labels[$i] }}</span>
                         @if($legend !== 'labels')
                         <span class="font-semibold text-foreground">{{ rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') }}</span>
-                        <span class="w-11 text-right text-muted-foreground">{{ $total > 0 ? round($v / $total * 100, 1) : 0 }}%</span>
+                        <span class="w-11 text-end text-muted-foreground">{{ $total > 0 ? round($v / $total * 100, 1) : 0 }}%</span>
                         @endif
                     </li>
                 @endforeach

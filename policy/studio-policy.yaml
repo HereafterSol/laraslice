@@ -1,0 +1,18 @@
+version: 1
+codeowners_required: true
+controls:
+  mfa_enforcement: privileged_only
+  audit_chain_required: true
+  allow_marketplace: false
+  studio_promote_enabled: false
+  min_pr_approvals: 1
+  require_status_checks: true
+  fail_closed_tenancy: true
+  studio_enforced: true
+protected_paths:
+  - policy/studio-policy.yaml
+  - .github/CODEOWNERS
+  - schemas/
+  - conformance/
+  - src/Core/Security/
+  - src/Core/Governance/

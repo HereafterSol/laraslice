@@ -27,14 +27,14 @@
                         <span class="font-medium">{{ $title }}</span>
                         <span x-text="'v' + selectedVersion">v{{ $selected }}</span>
                     </div>
-                    <x-lucide-chevrons-up-down class="ml-auto" />
+                    <x-lucide-chevrons-up-down class="ms-auto" />
                 </x-ui.sidebar-menu-button>
             </x-ui.dropdown-menu-trigger>
             <x-ui.dropdown-menu-content align="start" class="min-w-56">
                 @foreach ($versions as $version)
                     <x-ui.dropdown-menu-item @click="selectedVersion = {{ Js::from($version) }}">
                         v{{ $version }}
-                        <x-lucide-check class="ml-auto" x-show="selectedVersion === {{ Js::from($version) }}" />
+                        <x-lucide-check class="ms-auto" x-show="selectedVersion === {{ Js::from($version) }}" />
                     </x-ui.dropdown-menu-item>
                 @endforeach
             </x-ui.dropdown-menu-content>

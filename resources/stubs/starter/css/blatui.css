@@ -106,10 +106,10 @@
 
     @keyframes progress-indeterminate {
         0% {
-            left: -40%;
+            inset-inline-start: -40%;
         }
         100% {
-            left: 100%;
+            inset-inline-start: 100%;
         }
     }
 }
@@ -118,8 +118,10 @@
 /*  Base preset (neutral) — identical to shadcn/ui defaults                    */
 /* -------------------------------------------------------------------------- */
 :root {
-    /* Geometry / rhythm */
-    --radius: 0.625rem;
+    /* Geometry / rhythm — the declared default radius is the
+       standard's 4px (UI_UX_STANDARD density tokens); installs
+       may widen it via the data-radius presets / customizer. */
+    --radius: 0.25rem;
     --spacing: 0.25rem;
     --tracking-normal: 0em;
     /* Enterprise register (Stage E): a working sidebar is
@@ -135,6 +137,10 @@
 
     /* Heading font — defaults to the body font; overridden by [data-font-heading]. */
     --font-heading: var(--font-sans);
+    /* Arabic-script stack (C10 U8) + sticky-header scroll offset (U4/2.4.11).
+       Canonical source: design-tokens/tokens.json. */
+    --font-arabic: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', 'Instrument Sans', serif;
+    --scroll-offset: 5rem;
 
     /* Shadow scale (subtle default) */
     --shadow-2xs: 0 1px 3px 0px oklch(0 0 0 / 0.05);
@@ -213,7 +219,10 @@
     --accent: oklch(0.269 0 0);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
-    --destructive-foreground: oklch(0.985 0 0);
+    /* Was oklch(0.985) — white on the light dark-mode fill measured
+       2.75:1 (token-generator contrast gate, 9 Dec 2026). Dark text
+       on the fill clears AA, same pattern as success/warning/info. */
+    --destructive-foreground: oklch(0.21 0.05 25);
     /* Semantic status tones — dark: lighter fills, so text-{tone} reads on dark surfaces. */
     --success: oklch(0.7 0.15 155);
     --success-foreground: oklch(0.21 0.05 155);
@@ -1515,7 +1524,7 @@
 /*  unchanged; a project opts in when it wants the enterprise register.       */
 /* ========================================================================== */
 [data-soul='enterprise'] {
-    --radius: 0.375rem;
+    --radius: 0.25rem;
     --shadow-2xs: 0 1px 2px 0px oklch(0 0 0 / 0.03);
     --shadow-xs: 0 1px 2px 0px oklch(0 0 0 / 0.03);
     --shadow-sm: 0 1px 2px 0px oklch(0 0 0 / 0.05);
@@ -1532,4 +1541,34 @@
 }
 [data-soul='enterprise'] table {
     font-variant-numeric: tabular-nums;
+}
+
+/* ========================================================================== */
+/*  C10 UI PROFILE — normative core mechanics (U4/U6/U7/U8)                    */
+/*  These blocks are part of the standard, not a theme: every surface         */
+/*  ships them. Tokens: design-tokens/tokens.json (DTCG 2025.10).             */
+/* ========================================================================== */
+
+/* U6 — Reduced motion: neutralise non-essential animation globally. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* U4 (2.4.11) — anchored content is never hidden under the sticky header. */
+:target,
+[id] {
+    scroll-margin-top: var(--scroll-offset, 5rem);
+}
+
+/* U8 — Arabic-script typography: Urdu/Arabic content uses the arabic stack. */
+[lang='ur'],
+[lang='ar'] {
+    font-family: var(--font-arabic);
 }
