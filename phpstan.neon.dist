@@ -14,3 +14,7 @@ parameters:
         - src/Slices/Settings/Migrations
         - src/Slices/Users/Migrations
     tmpDir: .phpstan.cache
+    # Baseline is generated on the locked toolchain; CI resolves newer
+    # Larastan/PHPStan where some ignored patterns no longer occur.
+    # Unmatched ignores are not failures; new real errors still fail.
+    reportUnmatchedIgnoredErrors: false
