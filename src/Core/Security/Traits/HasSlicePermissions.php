@@ -104,9 +104,15 @@ trait HasSlicePermissions
      */
     public function hasPermission(string $permissionSlug): bool
     {
-        // Super-dev and super-admin possess all permissions by default
-        if ($this->hasRole(['super-admin', 'super-dev'])) {
+        // Super-admin possesses all permissions. Super-dev only platform
+        // abilities by default (Access::superDevScope) — and a legacy DB
+        // grant of a business permission to the super-dev role must not
+        // resurrect business access under the platform scope.
+        if ($this->hasRole(['super-admin'])) {
             return true;
+        }
+        if ($this->hasRole(['super-dev'])) {
+            return \LaraSlice\Core\Security\Access::platformGrantApplies($this, $permissionSlug);
         }
 
         $allPermissions = $this->getAllPermissions();
@@ -137,7 +143,16 @@ trait HasSlicePermissions
         }
 
         try {
-            if ($this->hasRole(['super-admin', 'super-dev'])) {
+            if ($this->hasRole(['super-admin'])) {
+                return $this->slicePermissions = Permission::all();
+            }
+            if ($this->hasRole(['super-dev'])
+                && \LaraSlice\Core\Security\Access::superDevScope() !== 'all') {
+                return $this->slicePermissions = Permission::all()
+                    ->filter(fn ($p) => \LaraSlice\Core\Security\Access::abilityIsPlatform((string) ($p->slug ?? $p->name ?? '')))
+                    ->values();
+            }
+            if ($this->hasRole(['super-dev'])) {
                 return $this->slicePermissions = Permission::all();
             }
 

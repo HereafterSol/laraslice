@@ -33,10 +33,16 @@ Route::middleware(['web', 'auth'])->group(function () {
 
 // 2. Admin User Management Slice (Protected administrative operations)
 Route::prefix('admin/users')->name('users.')->middleware(['web', 'auth'])->group(function () {
-    // Static Root & Creation
-    Route::get('/', [UserWebController::class, 'index'])->name('index');
-    Route::get('/create', [UserWebController::class, 'create'])->name('create');
-    Route::post('/', [UserWebController::class, 'store'])->name('store');
+    // Static Root & Creation — the directory CRUD. A host
+    // with its own principal registry switches this off
+    // (laraslice.users.web_ui_enabled) so no parallel
+    // duplicate surface stays registered; MFA/devices/
+    // security/self-service below stay on either way.
+    if (config('laraslice.users.web_ui_enabled', true)) {
+        Route::get('/', [UserWebController::class, 'index'])->name('index');
+        Route::get('/create', [UserWebController::class, 'create'])->name('create');
+        Route::post('/', [UserWebController::class, 'store'])->name('store');
+    }
 
     // Telemetry & Security Hub (Enterprise Access Metrics match)
     Route::get('/metrics', [UserWebController::class, 'metrics'])->name('metrics');
@@ -79,7 +85,9 @@ Route::prefix('admin/users')->name('users.')->middleware(['web', 'auth'])->group
 
     // Dynamic ID Wildcards (strictly constrained to numeric IDs)
     Route::post('/{id}/unlock', [UserWebController::class, 'unlock'])->name('unlock')->whereNumber('id');
-    Route::get('/{id}/edit', [UserWebController::class, 'edit'])->name('edit')->whereNumber('id');
-    Route::put('/{id}', [UserWebController::class, 'update'])->name('update')->whereNumber('id');
-    Route::delete('/{id}', [UserWebController::class, 'destroy'])->name('destroy')->whereNumber('id');
+    if (config('laraslice.users.web_ui_enabled', true)) {
+        Route::get('/{id}/edit', [UserWebController::class, 'edit'])->name('edit')->whereNumber('id');
+        Route::put('/{id}', [UserWebController::class, 'update'])->name('update')->whereNumber('id');
+        Route::delete('/{id}', [UserWebController::class, 'destroy'])->name('destroy')->whereNumber('id');
+    }
 });

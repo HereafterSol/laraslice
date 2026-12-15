@@ -3,15 +3,20 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 
 class SliceToggleCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:toggle 
                             {slice? : The name of the slice to toggle} 
                             {--domain= : Toggle all slices within a domain} 
                             {--enable : Force enable} 
-                            {--disable : Force disable}';
+                            {--disable : Force disable} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Toggle activation status of a slice or domain (hide/show in navigation)';
 

@@ -2,6 +2,8 @@
 
 namespace LaraSlice\Slices\ApiTokens\Services;
 
+use LaraSlice\Support\SettingsStore;
+
 /**
  * The API Tokens slice gate (mirrors PartyGate). The slice's own
  * HTTP surface — the token management API endpoints and the admin
@@ -21,6 +23,15 @@ class ApiTokensGate
 {
     public static function enabled(): bool
     {
+        // Settings toggle wins (Admin Mode wiring): a super
+        // admin can enable the surface from the Settings hub
+        // without an env edit or redeploy. Routes register on
+        // the next request.
+        $stored = SettingsStore::get('apitokens.enabled');
+        if ($stored !== null) {
+            return filter_var($stored, FILTER_VALIDATE_BOOLEAN);
+        }
+
         $configured = config('laraslice.apitokens.enabled');
         if ($configured !== null) {
             return filter_var($configured, FILTER_VALIDATE_BOOLEAN);

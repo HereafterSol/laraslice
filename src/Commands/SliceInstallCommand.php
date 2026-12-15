@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Support\AgentGuide;
 use LaraSlice\Slices\Roles\Models\Role;
@@ -18,14 +19,17 @@ use Symfony\Component\Process\Process;
 
 class SliceInstallCommand extends Command
 {
+    use JsonOutput;
+
     /**
      * The name and signature of the console command.
      */
     protected $signature = 'slice:install 
                             {--force : Overwrite existing welcome page and files}
                             {--skip-npm : Skip automatic npm install if node_modules is missing}
+                            {--enable-studio : Opt in to Slice Studio (writes LARASLICE_WIZARD_ENABLED=true to .env, local only); Studio is off by default and the installer never enables it without this flag}
                             {--email=admin@laraslice.com : Super admin email}
-                            {--password= : Super admin password (a random one is generated when omitted)}';
+                            {--password= : Super admin password (a random one is generated when omitted)} {--json : Emit one JSON object instead of text}';
 
     /**
      * The console command description.
@@ -38,8 +42,19 @@ class SliceInstallCommand extends Command
     /** No config/laraslice.php yet: the starter replaces Laravel's default welcome page, app.css and app.js */
     protected bool $firstInstall = false;
 
+    /**
+     * Steps that failed (frontend install/build, Vite wiring). A non-empty
+     * list means the install is NOT a success: the final banner, the JSON
+     * payload and the exit code all say so (R31: the installer used to
+     * print 🎉 + exit 0 after a failed front-end build).
+     *
+     * @var list<string>
+     */
+    protected array $failures = [];
+
     public function handle(): int
     {
+        $this->beginJson();
         $this->firstInstall = ! File::exists(config_path('laraslice.php'));
 
         $this->components->info('⚡ Installing LaraSlice Enterprise Framework...');
@@ -124,7 +139,24 @@ class SliceInstallCommand extends Command
                 }
             }
 
-            if (! Schema::hasTable('personal_access_tokens') && empty($existingTokens)) {
+            // The ApiTokens slice ships a create-if-missing heal
+            // migration for personal_access_tokens (with revocation
+            // columns). Publishing Sanctum's create migration on top
+            // of it crashes every fresh install: the heal (earlier
+            // timestamp) creates the table, then Sanctum's published
+            // create runs and dies with "table already exists"
+            // (reproduced 2x, R31 installer P0). Heal shipped =>
+            // publish skip; Sanctum's migration is only published
+            // when no heal is present.
+            $healShipped = File::exists(__DIR__.'/../Slices/ApiTokens/Migrations/2026_12_12_000011_create_personal_access_tokens_if_missing.php');
+            if ($healShipped) {
+                // An app that already published Sanctum's create
+                // migration (e.g. a crashed earlier install) would
+                // still crash on migrate; guard it idempotently.
+                foreach ($existingTokens as $tokenMigration) {
+                    $this->guardTokenCreateMigration($tokenMigration);
+                }
+            } elseif (! Schema::hasTable('personal_access_tokens') && empty($existingTokens)) {
                 Artisan::call('vendor:publish', ['--tag' => 'sanctum-migrations']);
             }
             Artisan::call('migrate', ['--force' => true]);
@@ -296,10 +328,15 @@ class SliceInstallCommand extends Command
             return true;
         });
 
-        // Slice Studio is off by default (it writes code); a local install turns it on for the developer
+        // Slice Studio is off by default (it writes code) and stays off:
+        // the installer enables it only on the explicit --enable-studio
+        // opt-in, local only (R31: a local install used to silently turn
+        // it on, contradicting the default-off contract).
         $studioEnabled = (bool) config('laraslice.wizard.enabled');
-        if (! $studioEnabled && app()->isLocal()) {
+        if (self::studioEnableDecision((bool) $this->option('enable-studio'), $studioEnabled, app()->isLocal())) {
             $studioEnabled = $this->enableStudioInEnv();
+        } elseif ($this->option('enable-studio') && ! $studioEnabled && ! app()->isLocal()) {
+            $this->components->warn('--enable-studio ignored outside local: Slice Studio stays disabled (set LARASLICE_WIZARD_ENABLED=true yourself only where the wizard environment allowlist permits it).');
         }
 
         // 5. Ensure frontend dependencies & run npm install
@@ -343,6 +380,7 @@ class SliceInstallCommand extends Command
                     $viteConfig = File::get($viteConfigPath);
                     if (! preg_match('/plugins\s*:\s*\[/', $viteConfig)) {
                         $this->components->warn("Add `tailwindcss()` from '@tailwindcss/vite' to the Vite plugins manually.");
+                        $this->failures[] = 'vite_tailwind_plugin_not_registered';
 
                         return $this->taskResult(false);
                     }
@@ -364,10 +402,14 @@ class SliceInstallCommand extends Command
                         $process = Process::fromShellCommandline('npm install', base_path());
                         $process->setTimeout(600);
                         $process->run();
+                        if (! $process->isSuccessful()) {
+                            $this->failures[] = 'npm_install_failed';
+                        }
 
                         return $this->taskResult($process->isSuccessful());
                     } catch (\Throwable $e) {
-                        $this->components->warn('npm install skipped: '.$e->getMessage());
+                        $this->components->warn('npm install failed: '.$e->getMessage());
+                        $this->failures[] = 'npm_install_failed';
 
                         return $this->taskResult(false);
                     }
@@ -378,7 +420,11 @@ class SliceInstallCommand extends Command
         }
 
         $this->newLine();
-        $this->components->info('🎉 LaraSlice installed and configured successfully!');
+        if ($this->failures === []) {
+            $this->components->info('🎉 LaraSlice installed and configured successfully!');
+        } else {
+            $this->components->error('LaraSlice install incomplete: '.implode(', ', $this->failures).'. Fix the failed step(s) above and re-run `php artisan slice:install`.');
+        }
         $this->table(
             ['Resource', 'URL / Detail'],
             [
@@ -401,7 +447,59 @@ class SliceInstallCommand extends Command
         $this->line('<fg=gray>Run <fg=yellow>php artisan serve</> and visit <fg=cyan>'.url('/login').'</> to begin!</>');
         $this->newLine();
 
-        return self::SUCCESS;
+        if ($this->wantsJson()) {
+            // Never the password: JSON output is for agents/logs.
+            return $this->emitJson(['success' => $this->failures === [], 'command' => 'slice:install',
+                'failures' => $this->failures,
+                'first_install' => $this->firstInstall, 'skipped_files' => $this->skippedFiles,
+                'admin_email' => (string) $this->option('email'), 'admin_created' => $adminCreated], $this->installResult());
+        }
+
+        return $this->installResult();
+    }
+
+    /**
+     * Make an already-published Sanctum create migration idempotent:
+     * if the heal migration created the table first, the create must
+     * no-op instead of crashing the install. Only the unguarded
+     * `Schema::create('personal_access_tokens', ...)` shape is
+     * patched; anything else is left untouched.
+     */
+    protected function guardTokenCreateMigration(string $path): void
+    {
+        $contents = (string) @file_get_contents($path);
+        if ($contents === ''
+            || str_contains($contents, "Schema::hasTable('personal_access_tokens')")
+            || ! str_contains($contents, "Schema::create('personal_access_tokens'")) {
+            return;
+        }
+
+        $patched = preg_replace(
+            "/(function up\(\)[^{]*\{)/",
+            "$1\n        if (Schema::hasTable('personal_access_tokens')) {\n            return;\n        }\n",
+            $contents,
+            1
+        );
+
+        if (is_string($patched) && $patched !== $contents) {
+            File::put($path, $patched);
+        }
+    }
+
+    /** Exit code honesty: any failed step fails the command. */
+    protected function installResult(): int
+    {
+        return $this->failures === [] ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Studio default-off enforcement: only an explicit opt-in on a local
+     * install may enable it, and never when it is already enabled (the
+     * existing .env/config decision stands).
+     */
+    protected static function studioEnableDecision(bool $optedIn, bool $alreadyEnabled, bool $isLocal): bool
+    {
+        return $optedIn && ! $alreadyEnabled && $isLocal;
     }
 
     /**
@@ -447,10 +545,16 @@ class SliceInstallCommand extends Command
      * Build the starter assets so the app is usable without `npm run dev`. Without a build the
      * layout falls back to CDN Tailwind, where dropdowns and other BlatUI widgets are not positioned.
      */
-    protected function buildFrontend(): void
+    protected function buildFrontend(): bool
     {
         if (! File::exists(base_path('node_modules'))) {
-            return;
+            // Reached only when npm was not skipped and package.json
+            // exists: no node_modules means the build cannot run, and
+            // that is a failed install step, not a silent pass.
+            $this->failures[] = 'frontend_build_not_run_no_node_modules';
+            $this->components->warn('Front-end build not run: node_modules is missing. Run `npm install`, then `npm run build`.');
+
+            return false;
         }
 
         $output = '';
@@ -471,9 +575,10 @@ class SliceInstallCommand extends Command
         });
 
         if ($built) {
-            return;
+            return true;
         }
 
+        $this->failures[] = 'frontend_build_failed';
         $this->components->warn('The front-end build failed, so pages use a CDN fallback without the BlatUI dropdown positioning.');
         if (str_contains($output, 'Cannot find native binding') || str_contains($output, "Cannot find module '@rollup/") || str_contains($output, "Cannot find module '@rolldown/")) {
             $this->components->bulletList([
@@ -482,6 +587,8 @@ class SliceInstallCommand extends Command
             ]);
         }
         $this->line('<fg=gray>'.implode(PHP_EOL, array_slice(preg_split('/\R/', trim($output)) ?: [], -8)).'</>');
+
+        return false;
     }
 
     /**

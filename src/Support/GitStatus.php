@@ -81,8 +81,15 @@ class GitStatus
         if (! function_exists('proc_open')) {
             return null;
         }
+        // --version is a top-level flag, not a subcommand: combining
+        // it with -C is rejected by some git builds/wrappers
+        // (exit 128), which would report Git as unavailable on a
+        // machine where every real subcommand works.
+        $argv = $args === ['--version']
+            ? ['git', '--version']
+            : array_merge(['git', '-C', $root], $args);
         $process = @proc_open(
-            array_merge(['git', '-C', $root], $args),
+            $argv,
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes
         );

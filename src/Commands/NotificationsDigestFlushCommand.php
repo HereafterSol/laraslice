@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Slices\Notifications\Services\NotificationDigestService;
 use LaraSlice\Slices\Users\Models\User;
 
@@ -14,8 +15,12 @@ use LaraSlice\Slices\Users\Models\User;
  */
 class NotificationsDigestFlushCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'notifications:digest-flush
-        {--user= : Flush only this user id}';
+        {--user= : Flush only this user id} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Send batched digest mails for users with pending digest notifications';
 

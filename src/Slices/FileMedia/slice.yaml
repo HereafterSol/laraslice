@@ -62,6 +62,13 @@ settings:
     description: 'Operational media options. Changes apply immediately — no deploy or env edit needed. Allowed types can only be narrowed here, never widened past the declared list.'
     fields:
       -
+        handle: enabled
+        key: media.enabled
+        label: 'Enable Media surface'
+        type: toggle
+        default: '0'
+        help: 'Ships inert while off. Enabling registers the admin surface on the next request.'
+      -
         handle: max_file_bytes
         key: media.max_file_bytes
         label: 'Max file size'

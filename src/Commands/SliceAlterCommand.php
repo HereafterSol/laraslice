@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Discovery\SliceManager;
@@ -39,11 +40,15 @@ use Throwable;
  */
 final class SliceAlterCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:alter
                             {slice : Slice name (or use --path for a specific twin)}
                             {--path= : Explicit slice directory (disambiguates name twins)}
                             {--write : Generate the alter migration and run it (default is a dry-run report)}
-                            {--force : Required with --write in production}';
+                            {--force : Required with --write in production} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Diff a slice\'s Heart against its live table and generate/run the additive alter migration';
 

@@ -1,0 +1,567 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow Studio — Certifusion journeys</title>
+<style>/* ==========================================================================
+   LaraSlice sc-* — THE canonical design-system stylesheet (one CSS, one
+   component set). Consolidated 11 Dec 2026: the Step-5 gallery's private
+   .btn/.card sheet, the theme-editor's private .btn/.card sheet and the
+   stale Certifusion copy were merged INTO this file; those surfaces now
+   embed/sync this sheet verbatim (see design-system-step5/REPORT.md).
+   Semantic component+variant classes over the canonical token vocabulary
+   (design-tokens/tokens.json). ADAPTER SEAM: --sc-* tokens are derived
+   from the same --background/--primary/--radius variables BlatUI
+   consumes, so BlatUI (Tailwind utilities + vendored Blade) and sc-*
+   primitives are two renderings of ONE token set — a theme switch
+   (base/preset/radius/soul/mode — ThemeRuntime contract) is a variable
+   swap with ZERO markup change. Standalone use (single-file HTML seat,
+   no token sheet) falls back to house values in each var() fallback.
+   Dark mode is the `.dark` class on <html> — NEVER data-theme="dark":
+   data-theme is the accent-preset dimension.
+   Shells: <div class="sc-shell" data-layout="sidebar|topbar|
+   horizontal|compact-sidebar|two-column-sidebar|dual-header|
+   dark-sidebar">[.sc-sidebar/.sc-rail/.sc-topbar/.sc-subbar]
+   <main class="sc-main">…</main>[<nav class="sc-tabbar">]</div>
+   Publish: vendor:publish --tag=laraslice-design → css/sc.css
+   ========================================================================== */
+:root {
+  --sc-bg: var(--background, #f6f7f9);
+  --sc-surface: var(--card, #ffffff);
+  --sc-surface-2: var(--muted, #eef1f6);
+  --sc-text: var(--foreground, #0f1c33);
+  --sc-muted: var(--muted-foreground, #5b6b82);
+  --sc-border: var(--border, #e3e8f0);
+  --sc-border-strong: color-mix(in srgb, var(--sc-text) 28%, var(--sc-border));
+  --sc-primary: var(--primary, #14264c);
+  --sc-on-primary: var(--primary-foreground, #ffffff);
+  --sc-accent: var(--ring, #8a6d00);
+  --sc-on-accent: #ffffff;
+  --sc-accent-soft: var(--accent, #f7ecc8);
+  --sc-ok: var(--success, #15803d);
+  --sc-warn: var(--warning, #b45309);
+  --sc-danger: var(--destructive, #b91c1c);
+  --sc-info: var(--info, #175cd3);
+  --sc-ok-bg: color-mix(in srgb, var(--sc-ok) 10%, var(--sc-surface));
+  --sc-warn-bg: color-mix(in srgb, var(--sc-warn) 12%, var(--sc-surface));
+  --sc-danger-bg: color-mix(in srgb, var(--sc-danger) 8%, var(--sc-surface));
+  --sc-info-bg: color-mix(in srgb, var(--sc-info) 8%, var(--sc-surface));
+  --sc-disabled-bg: color-mix(in srgb, var(--sc-text) 6%, var(--sc-surface));
+  --sc-radius-card: calc(var(--radius, 0.5rem) + 0.25rem);
+  --sc-radius-control: var(--radius, 0.5rem);
+  --sc-radius-pill: 9999px;
+  --sc-font-display: var(--font-heading, var(--font-sans, system-ui, sans-serif));
+  --sc-font-body: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  --sc-sidebar-width: 16.75rem;
+  --sc-rail-width: 4.5rem;
+  --sc-target: 2.5rem;
+  --sc-ring: 0 0 0 3px color-mix(in srgb, var(--sc-primary) 22%, transparent);
+  --sc-shadow-xs: 0 1px 2px rgb(15 28 51 / .05);
+  --sc-shadow-sm: 0 1px 2px rgb(15 28 51 / .06), 0 1px 3px rgb(15 28 51 / .08);
+  --sc-shadow-md: 0 4px 6px -1px rgb(15 28 51 / .08), 0 12px 24px -8px rgb(15 28 51 / .16);
+  --sc-shadow-lg: 0 12px 16px -6px rgb(15 28 51 / .12), 0 24px 48px -12px rgb(15 28 51 / .24);
+  --sc-ease: cubic-bezier(.2, 0, 0, 1);
+}
+.dark {
+  --sc-bg: var(--background, #0b1220);
+  --sc-surface: var(--card, #111c30);
+  --sc-surface-2: var(--muted, #1a2942);
+  --sc-text: var(--foreground, #eef3fb);
+  --sc-muted: var(--muted-foreground, #a9b8d0);
+  --sc-border: var(--border, #22314f);
+  --sc-accent-soft: var(--accent, #2a3d63);
+  --sc-primary: var(--primary, #dbe7ff);
+  --sc-on-primary: var(--primary-foreground, #0d1a33);
+  --sc-accent: var(--ring, #e3c565);
+  --sc-on-accent: #0d1a33;
+  --sc-ok: var(--success, #4ade80);
+  --sc-warn: var(--warning, #fbbf24);
+  --sc-danger: var(--destructive, #f87171);
+  --sc-info: var(--info, #84caff);
+  --sc-shadow-xs: 0 1px 2px rgb(0 0 0 / .3);
+  --sc-shadow-sm: 0 1px 2px rgb(0 0 0 / .35), 0 1px 3px rgb(0 0 0 / .3);
+  --sc-shadow-md: 0 4px 6px -1px rgb(0 0 0 / .4), 0 12px 24px -8px rgb(0 0 0 / .5);
+  --sc-shadow-lg: 0 12px 16px -6px rgb(0 0 0 / .45), 0 24px 48px -12px rgb(0 0 0 / .6);
+}
+.sc-shell *, .sc-shell *::before, .sc-shell *::after,
+.sc-section *, .sc-section *::before, .sc-section *::after { box-sizing: border-box; }
+.sc-section { font-family: var(--sc-font-body); color: var(--sc-text); line-height: 1.55; }
+
+/* ---- Typography scale (one rhythm everywhere) ---- */
+.sc-h1 { font-family: var(--sc-font-display); font-size: 1.75rem; line-height: 1.2;
+  font-weight: 750; letter-spacing: -.02em; margin: 0; }
+.sc-h2 { font-family: var(--sc-font-display); font-size: 1.25rem; line-height: 1.3;
+  font-weight: 700; letter-spacing: -.015em; margin: 0; }
+.sc-h3 { font-family: var(--sc-font-display); font-size: 1rem; line-height: 1.4;
+  font-weight: 650; letter-spacing: -.01em; margin: .5rem 0 .25rem; }
+.sc-muted { color: var(--sc-muted); font-size: .875rem; }
+.sc-row { display: flex; align-items: center; gap: .5rem; }
+.sc-row-between { justify-content: space-between; }
+.sc-grid { display: grid; gap: 1rem; margin-top: 1rem; }
+.sc-grid-catalogue { grid-template-columns: 1fr; }
+@media (min-width: 821px) { .sc-grid-catalogue { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1025px) { .sc-grid-catalogue { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1440px) { .sc-grid-catalogue { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---- Focus: one ring for every interactive primitive ---- */
+.sc-btn:focus-visible, .sc-input:focus-visible, .sc-select:focus-visible,
+.sc-nav-link:focus-visible, .sc-skip-link:focus-visible, .sc-tab:focus-visible,
+.sc-menu-item:focus-visible, .sc-pager-btn:focus-visible,
+.sc-check input:focus-visible, .sc-switch input:focus-visible {
+  outline: 2px solid var(--sc-primary); outline-offset: 2px; box-shadow: var(--sc-ring); }
+
+/* ---- Button ---- */
+.sc-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4375rem;
+  min-height: var(--sc-target); padding: .5rem 1rem; border-radius: var(--sc-radius-control);
+  font: 600 .875rem/1.25 var(--sc-font-body); letter-spacing: -.005em;
+  border: 1px solid transparent; cursor: pointer; text-decoration: none; white-space: nowrap;
+  box-shadow: var(--sc-shadow-xs);
+  transition: background-color .15s var(--sc-ease), border-color .15s var(--sc-ease),
+    color .15s var(--sc-ease), box-shadow .15s var(--sc-ease), transform .05s var(--sc-ease); }
+.sc-btn-primary { background: var(--sc-primary); color: var(--sc-on-primary); }
+.sc-btn-primary:hover { background: color-mix(in srgb, var(--sc-primary) 88%, #000); }
+.sc-btn-accent { background: var(--sc-accent); color: var(--sc-on-accent); }
+.sc-btn-accent:hover { background: color-mix(in srgb, var(--sc-accent) 88%, #000); }
+.sc-btn-secondary { background: var(--sc-surface); color: var(--sc-text); border-color: var(--sc-border); }
+.sc-btn-secondary:hover, .sc-btn-ghost:hover { background: var(--sc-surface-2); }
+.sc-btn-ghost { background: transparent; color: var(--sc-text); border-color: var(--sc-border); box-shadow: none; }
+.sc-btn-danger { background: var(--sc-danger); color: #fff; }
+.sc-btn-danger:hover { background: color-mix(in srgb, var(--sc-danger) 88%, #000); }
+.sc-btn-danger-ghost { background: transparent; color: var(--sc-danger); box-shadow: none; }
+.sc-btn-danger-ghost:hover { background: var(--sc-danger-bg); }
+.sc-btn:active { transform: translateY(1px); box-shadow: none; }
+.sc-btn-sm { min-height: 2.25rem; padding: .375rem .75rem; font-size: .8125rem; }
+.sc-btn-lg { min-height: 2.75rem; padding: .625rem 1.25rem; font-size: .9375rem; }
+.sc-btn[disabled], .sc-btn[aria-disabled="true"] {
+  background: var(--sc-disabled-bg); color: var(--sc-muted);
+  border-color: var(--sc-border); box-shadow: none; cursor: not-allowed; pointer-events: none; }
+.sc-btn[aria-invalid="true"] { border-color: var(--sc-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-danger) 20%, transparent); }
+.sc-spinner { inline-size: 1em; block-size: 1em; flex: none; border: 2px solid currentColor;
+  border-inline-end-color: transparent; border-radius: 50%; display: inline-block;
+  animation: sc-spin .7s linear infinite; }
+@keyframes sc-spin { to { transform: rotate(360deg); } }
+
+/* ---- Card ---- */
+.sc-card { background: var(--sc-surface); border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card); padding: 1.25rem; box-shadow: var(--sc-shadow-xs); }
+.sc-card-hover { transition: border-color .15s var(--sc-ease), box-shadow .15s var(--sc-ease); }
+.sc-card-hover:hover, .sc-card-hover:focus-within {
+  border-color: var(--sc-border-strong); box-shadow: var(--sc-shadow-sm); }
+.sc-card-accent, .sc-course-card { border-top: 3px solid var(--sc-accent); }
+.sc-card[aria-invalid="true"] { border-color: var(--sc-danger); background: var(--sc-danger-bg); }
+
+/* ---- Form fields ---- */
+.sc-field { display: flex; flex-direction: column; gap: .375rem; }
+.sc-label { font-size: .875rem; font-weight: 600; letter-spacing: -.005em; }
+.sc-hint { color: var(--sc-muted); font-size: .8125rem; }
+.sc-error { color: var(--sc-danger); font-size: .8125rem; font-weight: 600; }
+.sc-input, .sc-select { width: 100%; min-height: var(--sc-target); padding: .5rem .75rem;
+  border: 1px solid var(--sc-border-strong); border-radius: var(--sc-radius-control);
+  background: var(--sc-surface); color: var(--sc-text);
+  font: 400 .875rem/1.4 var(--sc-font-body); box-shadow: var(--sc-shadow-xs);
+  transition: border-color .15s var(--sc-ease), box-shadow .15s var(--sc-ease); }
+.sc-input::placeholder { color: var(--sc-muted); }
+.sc-input:hover, .sc-select:hover { border-color: var(--sc-muted); }
+.sc-input:focus-visible, .sc-select:focus-visible { border-color: var(--sc-primary); }
+.sc-input[aria-invalid="true"], .sc-select[aria-invalid="true"] { border-color: var(--sc-danger); }
+.sc-input[aria-invalid="true"]:focus-visible, .sc-select[aria-invalid="true"]:focus-visible {
+  outline-color: var(--sc-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-danger) 22%, transparent); }
+.sc-input[disabled], .sc-select[disabled] {
+  background: var(--sc-disabled-bg); color: var(--sc-muted); cursor: not-allowed; box-shadow: none; }
+.sc-check { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.75rem;
+  cursor: pointer; font-size: .875rem; }
+.sc-check input { inline-size: 1.125rem; block-size: 1.125rem; margin: 0;
+  accent-color: var(--sc-primary); cursor: pointer; }
+.sc-check input[aria-invalid="true"] { outline: 2px solid var(--sc-danger); outline-offset: 2px; }
+.sc-switch { position: relative; display: inline-flex; gap: .625rem; align-items: center;
+  min-height: 2.75rem; cursor: pointer; font-size: .875rem; }
+.sc-switch input { appearance: none; inline-size: 2.75rem; block-size: 1.5rem; margin: 0;
+  border-radius: var(--sc-radius-pill); background: var(--sc-surface-2);
+  border: 1px solid var(--sc-border-strong); cursor: pointer; flex: none;
+  transition: background-color .15s var(--sc-ease), border-color .15s var(--sc-ease); }
+.sc-switch input::after { content: ""; display: block; inline-size: 1.125rem; block-size: 1.125rem;
+  border-radius: 50%; background: var(--sc-surface); margin: .125rem;
+  box-shadow: var(--sc-shadow-sm); transition: transform .15s var(--sc-ease); }
+.sc-switch input:checked { background: var(--sc-primary); border-color: var(--sc-primary); }
+.sc-switch input:checked::after { transform: translateX(1.25rem); }
+[dir="rtl"] .sc-switch input:checked::after { transform: translateX(-1.25rem); }
+.sc-switch input[disabled] { background: var(--sc-disabled-bg); cursor: not-allowed; }
+.sc-switch input[aria-invalid="true"] { outline: 2px solid var(--sc-danger); outline-offset: 2px; }
+
+/* ---- Table ---- */
+.sc-table-wrap { overflow-x: auto; border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card); background: var(--sc-surface); box-shadow: var(--sc-shadow-xs); }
+.sc-table { width: 100%; border-collapse: collapse; font-size: .875rem;
+  font-variant-numeric: tabular-nums; }
+.sc-table caption { text-align: start; font-weight: 650; padding: .75rem 1rem; }
+.sc-table th { text-align: start; color: var(--sc-muted); font-size: .75rem; font-weight: 650;
+  text-transform: uppercase; letter-spacing: .05em; padding: .625rem 1rem;
+  background: color-mix(in srgb, var(--sc-surface-2) 55%, var(--sc-surface));
+  border-bottom: 1px solid var(--sc-border); }
+.sc-table td { padding: .75rem 1rem; border-top: 1px solid var(--sc-border); vertical-align: middle; }
+.sc-table tbody tr:first-child td { border-top: 0; }
+.sc-table tbody tr { transition: background-color .12s var(--sc-ease); }
+.sc-table tbody tr:hover { background: color-mix(in srgb, var(--sc-surface-2) 45%, var(--sc-surface)); }
+
+/* ---- Badge / alert / avatar / progress / skeleton ---- */
+.sc-badge { display: inline-flex; align-items: center; gap: .3125rem; padding: .1875rem .625rem;
+  border-radius: var(--sc-radius-pill); font: 600 .75rem/1.35 var(--sc-font-body);
+  border: 1px solid var(--sc-border); background: var(--sc-surface-2); color: var(--sc-text); }
+.sc-badge-level, .sc-badge-soft { background: var(--sc-accent-soft); border-color: transparent; }
+.sc-badge-ok { background: var(--sc-ok-bg); color: var(--sc-ok); border-color: transparent; }
+.sc-badge-warn { background: var(--sc-warn-bg); color: var(--sc-warn); border-color: transparent; }
+.sc-badge-danger { background: var(--sc-danger-bg); color: var(--sc-danger); border-color: transparent; }
+.sc-badge-info { background: var(--sc-info-bg); color: var(--sc-info); border-color: transparent; }
+.sc-alert { border: 1px solid; border-radius: var(--sc-radius-card); padding: .875rem 1rem;
+  font-size: .875rem; line-height: 1.5; }
+.sc-alert-info { background: var(--sc-info-bg); color: var(--sc-info);
+  border-color: color-mix(in srgb, var(--sc-info) 35%, transparent); }
+.sc-alert-ok { background: var(--sc-ok-bg); color: var(--sc-ok);
+  border-color: color-mix(in srgb, var(--sc-ok) 35%, transparent); }
+.sc-alert-warn { background: var(--sc-warn-bg); color: var(--sc-warn);
+  border-color: color-mix(in srgb, var(--sc-warn) 40%, transparent); }
+.sc-alert-danger { background: var(--sc-danger-bg); color: var(--sc-danger);
+  border-color: color-mix(in srgb, var(--sc-danger) 35%, transparent); }
+.sc-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none;
+  inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%;
+  background: var(--sc-primary); color: var(--sc-on-primary);
+  font: 700 .8125rem var(--sc-font-body); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); }
+.sc-avatar-muted { background: var(--sc-surface-2); color: var(--sc-muted); }
+.sc-progress { width: 100%; height: .5rem; appearance: none; border: 0; border-radius: var(--sc-radius-pill);
+  background: var(--sc-surface-2); overflow: hidden; }
+.sc-progress::-webkit-progress-bar { background: var(--sc-surface-2); }
+.sc-progress::-webkit-progress-value { background: var(--sc-primary); border-radius: var(--sc-radius-pill); }
+.sc-progress::-moz-progress-bar { background: var(--sc-primary); border-radius: var(--sc-radius-pill); }
+.sc-skeleton { border-radius: calc(var(--sc-radius-control) - 2px); min-height: 1rem;
+  background: linear-gradient(90deg, var(--sc-surface-2) 25%,
+    color-mix(in srgb, var(--sc-surface-2) 55%, var(--sc-surface)) 50%, var(--sc-surface-2) 75%);
+  background-size: 200% 100%; animation: sc-shimmer 1.6s ease-in-out infinite; }
+@keyframes sc-shimmer { to { background-position: -200% 0; } }
+
+/* ---- Tabs / dialog / menu / tooltip / breadcrumb / pagination ---- */
+.sc-tabs [role="tablist"] { display: flex; gap: .25rem; border-bottom: 1px solid var(--sc-border); }
+.sc-tab { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  padding: .625rem .875rem; cursor: pointer; min-height: 2.75rem; color: var(--sc-muted);
+  font: 550 .875rem var(--sc-font-body); border-radius: var(--sc-radius-control) var(--sc-radius-control) 0 0;
+  transition: color .15s var(--sc-ease), border-color .15s var(--sc-ease); }
+.sc-tab:hover { color: var(--sc-text); }
+.sc-tab[aria-selected="true"] { color: var(--sc-text); border-bottom-color: var(--sc-primary); font-weight: 650; }
+.sc-tab[disabled] { color: var(--sc-muted); opacity: .55; cursor: not-allowed; }
+.sc-tabpanel { padding: 1rem .25rem; font-size: .875rem; }
+.sc-dialog { border: 1px solid var(--sc-border); border-radius: var(--sc-radius-card);
+  background: var(--sc-surface); color: var(--sc-text); padding: 1.5rem;
+  max-width: min(92vw, 26rem); box-shadow: var(--sc-shadow-lg); }
+.sc-dialog::backdrop { background: rgb(9 17 32 / .55); backdrop-filter: blur(2px); }
+.sc-menu { position: absolute; background: var(--sc-surface); border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card); padding: .375rem; min-width: 13rem;
+  box-shadow: var(--sc-shadow-md); z-index: 50; }
+.sc-menu-item { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: start;
+  background: none; border: 0; padding: .5rem .625rem; border-radius: calc(var(--sc-radius-control) - 2px);
+  cursor: pointer; min-height: 2.5rem; font: 500 .875rem var(--sc-font-body); color: var(--sc-text); }
+.sc-menu-item:hover, .sc-menu-item:focus-visible { background: var(--sc-surface-2); }
+.sc-menu-item[disabled] { color: var(--sc-muted); opacity: .6; cursor: not-allowed; }
+.sc-tooltip { position: absolute; inset-block-end: calc(100% + .5rem); inset-inline-start: 0;
+  background: var(--sc-text); color: var(--sc-bg); padding: .375rem .625rem;
+  border-radius: calc(var(--sc-radius-control) - 2px); font-size: .8125rem; font-weight: 550;
+  white-space: nowrap; z-index: 50; box-shadow: var(--sc-shadow-md); }
+.sc-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem;
+  list-style: none; padding: 0; margin: 0; font-size: .875rem; }
+.sc-crumbs li + li::before { content: "›"; margin-inline-end: .375rem; color: var(--sc-muted); }
+[dir="rtl"] .sc-crumbs li + li::before { content: "‹"; }
+.sc-crumbs a { color: var(--sc-muted); text-decoration: none; display: inline-flex;
+  align-items: center; min-height: 2.75rem; padding-inline: .25rem; border-radius: 4px; }
+.sc-crumbs a:hover { color: var(--sc-text); text-decoration: underline; text-underline-offset: 3px; }
+.sc-crumbs [aria-current="page"] { font-weight: 650; display: inline-flex;
+  align-items: center; min-height: 2.75rem; }
+.sc-pager { display: flex; gap: .375rem; flex-wrap: wrap; align-items: center; }
+.sc-pager-btn { min-width: 2.5rem; min-height: 2.5rem; padding: .375rem .625rem;
+  border: 1px solid var(--sc-border); background: var(--sc-surface); color: var(--sc-text);
+  border-radius: var(--sc-radius-control); cursor: pointer;
+  font: 550 .875rem var(--sc-font-body); box-shadow: var(--sc-shadow-xs);
+  transition: background-color .15s var(--sc-ease), border-color .15s var(--sc-ease); }
+.sc-pager-btn:hover { background: var(--sc-surface-2); }
+.sc-pager-btn[aria-current="page"] { background: var(--sc-primary); color: var(--sc-on-primary);
+  border-color: var(--sc-primary); font-weight: 700; }
+.sc-pager-btn[disabled] { background: var(--sc-disabled-bg); color: var(--sc-muted);
+  cursor: not-allowed; box-shadow: none; }
+[dir="rtl"] .sc-pager-btn[data-dir] { transform: scaleX(-1); }
+
+/* ---- Shells ---- */
+.sc-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; }
+.sc-empty { text-align: center; padding: 2.5rem 1rem; color: var(--sc-muted); }
+.sc-skip-link { position: absolute; inset-inline-start: 1rem; top: -4rem; z-index: 60;
+  background: var(--sc-primary); color: var(--sc-on-primary); padding: .5rem 1rem;
+  border-radius: var(--sc-radius-control); transition: top .15s var(--sc-ease); }
+.sc-skip-link:focus-visible { top: 1rem; }
+.sc-shell { display: grid; min-height: 100dvh; background: var(--sc-bg);
+  color: var(--sc-text); font-family: var(--sc-font-body); line-height: 1.55; }
+.sc-main { padding: 1.5rem; min-width: 0; }
+.sc-sidebar { background: var(--sidebar, var(--sc-surface)); color: var(--sidebar-foreground, var(--sc-text));
+  border-inline-end: 1px solid var(--sc-border); padding: 1rem .75rem; }
+.sc-rail { background: var(--sidebar, var(--sc-surface)); color: var(--sidebar-foreground, var(--sc-text));
+  border-inline-end: 1px solid var(--sc-border); padding: .75rem .5rem; text-align: center; }
+.sc-topbar { background: var(--sc-surface); color: var(--sc-text);
+  border-bottom: 1px solid var(--sc-border); padding: .625rem 1.25rem;
+  display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.sc-subbar { background: var(--sc-bg); color: var(--sc-muted);
+  border-bottom: 1px solid var(--sc-border); padding: .375rem 1.25rem;
+  display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; font-size: .8125rem; }
+.sc-nav { display: flex; flex-direction: column; gap: .125rem; }
+.sc-nav-horizontal { flex-direction: row; flex-wrap: wrap; }
+.sc-nav-link { display: flex; align-items: center; gap: .625rem; min-height: var(--sc-target);
+  padding: .5rem .75rem; border-radius: var(--sc-radius-control);
+  color: inherit; text-decoration: none; font-size: .875rem; font-weight: 500;
+  transition: background-color .12s var(--sc-ease), color .12s var(--sc-ease); }
+.sc-nav-link:hover { background: var(--sc-surface-2); }
+.sc-nav-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--sc-primary) 9%, var(--sc-surface));
+  color: var(--sc-primary); font-weight: 650; }
+.sc-tabbar { display: none; }
+.sc-shell[data-layout="sidebar"] { grid-template-columns: var(--sc-sidebar-width) 1fr; }
+.sc-shell[data-layout="dark-sidebar"] { grid-template-columns: var(--sc-sidebar-width) 1fr; }
+.sc-shell[data-layout="dark-sidebar"] .sc-sidebar {
+  /* Dark chrome in BOTH modes — that is the shell's identity,
+     so it does not follow the light --sidebar token. */
+  background: #0d1a33; color: #eef3fb; border-inline-end-color: #22314f; }
+.sc-shell[data-layout="dark-sidebar"] .sc-sidebar .sc-muted { color: #a9b8d0; }
+.sc-shell[data-layout="dark-sidebar"] .sc-nav-link:hover { background: #1a2942; }
+.sc-shell[data-layout="dark-sidebar"] .sc-nav-link[aria-current="page"] {
+  background: #1d3054; color: #ffffff; }
+.sc-shell[data-layout="compact-sidebar"] { grid-template-columns: var(--sc-rail-width) 1fr; }
+.sc-shell[data-layout="compact-sidebar"] .sc-sidebar { padding: .75rem .5rem; text-align: center; }
+.sc-shell[data-layout="compact-sidebar"] .sc-nav-link { justify-content: center; padding-inline: .25rem; overflow: hidden; }
+/* Compact rail is icon-only: labels ride in .sc-nav-label and
+   hide here (keep aria-label on the link for screen readers). */
+.sc-shell[data-layout="compact-sidebar"] .sc-sidebar .sc-nav-label { display: none; }
+.sc-shell[data-layout="two-column-sidebar"] { grid-template-columns: var(--sc-rail-width) 13.75rem 1fr; }
+.sc-shell[data-layout="topbar"] { grid-template-rows: auto 1fr; }
+.sc-shell[data-layout="horizontal"] { grid-template-rows: auto auto 1fr; }
+.sc-shell[data-layout="dual-header"] { grid-template-rows: auto auto 1fr; }
+@media (max-width: 820px) {
+  .sc-shell[data-layout="sidebar"], .sc-shell[data-layout="dark-sidebar"],
+  .sc-shell[data-layout="compact-sidebar"], .sc-shell[data-layout="two-column-sidebar"] {
+    grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  .sc-shell .sc-sidebar, .sc-shell .sc-rail { display: none; }
+  .sc-tabbar { display: flex; position: sticky; bottom: 0; z-index: 40;
+    background: var(--sc-surface); border-top: 1px solid var(--sc-border);
+    padding-bottom: env(safe-area-inset-bottom); }
+  .sc-tabbar .sc-nav-link { flex: 1; justify-content: center; }
+  .sc-tabbar .sc-nav-link[aria-current="page"] { box-shadow: inset 0 2px 0 var(--sc-primary); }
+  .sc-main { padding: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-shell *, .sc-shell *::before, .sc-shell *::after,
+  .sc-section *, .sc-section *::before, .sc-section *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .sc-btn, .sc-card, .sc-input, .sc-select, .sc-badge { border: 1px solid ButtonBorder; }
+  .sc-nav-link[aria-current="page"] { outline: 2px solid Highlight; box-shadow: none; }
+  .sc-btn:focus-visible, .sc-input:focus-visible, .sc-select:focus-visible,
+  .sc-nav-link:focus-visible { outline: 2px solid Highlight; }
+}
+@media print {
+  .sc-sidebar, .sc-rail, .sc-topbar, .sc-subbar, .sc-tabbar, .sc-skip-link { display: none !important; }
+  .sc-shell { display: block; background: #fff; color: #000; }
+}
+
+/* flow-studio layout only; components/tokens = canonical sc-* above */
+body{margin:0;font-family:var(--sc-font-body);background:var(--sc-bg);color:var(--sc-text)}
+.fs-wrap{max-width:1440px;margin:0 auto;padding:1.25rem 1.5rem 3rem}
+.fs-lane{display:flex;gap:0;align-items:stretch;overflow-x:auto;padding:.75rem .25rem 1rem}
+.fs-step{display:flex;align-items:center;flex:0 0 auto}
+.fs-arrow{font-size:1.4rem;color:var(--sc-muted);padding:0 .45rem}
+.fs-phone{width:190px;border:1px solid var(--sc-border-strong);border-radius:22px;background:var(--sc-surface);box-shadow:var(--sc-shadow-md);overflow:hidden}
+.fs-phone .bar{background:var(--sc-primary);color:var(--sc-on-primary);padding:.55rem .8rem;font-size:.72rem;font-weight:700;letter-spacing:.04em}
+.fs-phone .body{padding:.8rem;min-height:150px;display:flex;flex-direction:column;gap:.55rem}
+.fs-phone .who{font-weight:700;font-size:.85rem;line-height:1.35}
+.fs-phone .note{font-size:.76rem;color:var(--sc-muted);line-height:1.45}
+.fs-state{font:700 .68rem ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+.fs-now{outline:3px solid var(--sc-accent);outline-offset:2px}
+.fs-grid{display:grid;grid-template-columns:1fr 340px;gap:1rem;align-items:start}
+@media(max-width:900px){.fs-grid{grid-template-columns:1fr}}
+.fs-log{font:12px/1.7 ui-monospace,monospace;white-space:pre-wrap;max-height:220px;overflow:auto}
+h1{font-family:var(--sc-font-display);letter-spacing:-.02em;margin:.2rem 0}
+h2{font-size:.95rem;letter-spacing:.02em;margin:1.4rem 0 .2rem}
+</style></head><body>
+<div class="sc-shell" data-layout="topbar"><header class="sc-topbar">
+<strong>SliceContract Studio</strong><span class="sc-badge sc-badge-soft">Flow Studio</span>
+<span class="sc-muted" style="margin-inline-start:auto;font-size:.8rem">generated from shapes.slice.yaml · prov bae750861af5</span>
+<button class="sc-btn sc-btn-ghost sc-btn-sm" onclick="document.documentElement.classList.toggle('dark')">Dark</button>
+</header><main class="sc-main"><div class="fs-wrap">
+<h1>Product journeys, simulated — not screens</h1>
+<p class="sc-muted">Happy path, branches and edge cases generated from the workflow state machines.
+Trigger a condition and watch the journey move; illegal moves are rejected exactly as the API rejects them (422).</p>
+<div class="sc-tabs" role="tablist" id="tabs"></div>
+<div class="fs-grid"><section>
+<h2>Happy path</h2><div class="fs-lane" id="happy"></div>
+<h2>Branches</h2><div class="fs-lane" id="branches"></div>
+<h2>Edge cases — illegal transitions (must reject)</h2><div id="edges"></div>
+</section><aside class="sc-card" style="padding:1rem">
+<h2 style="margin-top:0">Simulate</h2>
+<p class="sc-muted" style="font-size:.85rem">Actor: <strong id="actor"></strong><br>Current state: <span class="sc-badge sc-badge-info" id="cur"></span></p>
+<div id="conds" style="display:flex;flex-direction:column;gap:.5rem"></div>
+<button class="sc-btn sc-btn-ghost sc-btn-sm" onclick="reset()" style="margin-top:.6rem">Reset journey</button>
+<h2>Event log</h2><div class="fs-log" id="log" aria-live="polite"></div>
+</aside></div>
+<section class="sc-card" style="padding:1rem;margin-top:1rem">
+<h2 style="margin-top:0">Journey import / export / edit</h2>
+<p class="sc-muted" style="font-size:.85rem">Journey JSON import karen (aik journey object ya array — <code>name, title, actor, initial, transitions, happy, screens, conds</code>).
+Import/edit is device par persist hota hai (localStorage, reload ke baad bhi). Generated journeys par wapas janay ke liye reset karen.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem">
+<div>
+<label class="sc-label" for="jTitle">Journey title</label>
+<input class="sc-input" id="jTitle">
+<label class="sc-label" for="jActor">Actor</label>
+<input class="sc-input" id="jActor">
+<button class="sc-btn sc-btn-primary sc-btn-sm" id="jSaveMeta" style="margin-top:.5rem">Save title/actor</button>
+<h2>Add state</h2>
+<label class="sc-label" for="jNewState">New state name</label>
+<input class="sc-input" id="jNewState" placeholder="e.g. escalated">
+<label class="sc-label" for="jFromState">Reachable from</label>
+<select class="sc-input" id="jFromState"></select>
+<button class="sc-btn sc-btn-secondary sc-btn-sm" id="jAddState" style="margin-top:.5rem">Add state</button>
+</div>
+<div>
+<label class="sc-label" for="jFile">Journey file</label>
+<input class="sc-input" type="file" id="jFile" accept=".json,application/json">
+<label class="sc-label" for="jText">…ya journey JSON paste karen</label>
+<textarea class="sc-input" id="jText" rows="5" placeholder='{"name":"returns","title":"Book returns","actor":"Librarian","initial":"open","transitions":{"open":["returned","overdue"],"returned":[],"overdue":["returned"]}}'></textarea>
+<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem">
+<button class="sc-btn sc-btn-primary sc-btn-sm" id="jImport">Import journey</button>
+<button class="sc-btn sc-btn-secondary sc-btn-sm" id="jExport">Export all journeys</button>
+<button class="sc-btn sc-btn-ghost sc-btn-sm" id="jResetAll">Reset to generated</button>
+</div>
+<p class="sc-muted" id="jMsg" aria-live="polite" style="font-size:.85rem"></p>
+</div></div></section>
+</div></main></div>
+<script type="application/json" id="journey-data">[{"name":"record_verification","model":"TrainingRecord","field":"status","initial":"recorded","transitions":{"recorded":["verified","rejected"],"verified":[],"rejected":[]},"title":"Record verification","actor":"DSL verifier","happy":["recorded","verified"],"screens":{"recorded":["Records","Ayesha Khan \u00b7 L1 Basic Awareness","Awaiting verification"],"verified":["Records","Ayesha Khan \u00b7 L1 Basic Awareness","Verified \u00b7 counts to compliance"],"rejected":["Records","Ayesha Khan \u00b7 L1 Basic Awareness","Rejected \u00b7 staff notified"]},"conds":{"verified":"Evidence accepted","rejected":"Evidence missing / invalid"},"illegal":[["verified","recorded"],["verified","rejected"],["rejected","recorded"],["rejected","verified"]],"branches":[["recorded","rejected"]]},{"name":"certificate_khda","model":"Certificate","field":"status","initial":"not_applied","transitions":{"not_applied":["applied"],"applied":["fees_paid"],"fees_paid":["issued"],"issued":[]},"title":"KHDA certificate","actor":"Certifusion admin","happy":["not_applied","applied","fees_paid","issued"],"screens":{"not_applied":["Certificates","Bilal Ahmed \u00b7 CPC/DSL L3","KHDA queue \u00b7 not applied"],"applied":["Certificates","Bilal Ahmed \u00b7 CPC/DSL L3","Applied to KHDA"],"fees_paid":["Certificates","Bilal Ahmed \u00b7 CPC/DSL L3","Fees paid \u00b7 awaiting issue"],"issued":["Certificates","Bilal Ahmed \u00b7 CPC/DSL L3","Issued by KHDA \u00b7 downloadable"]},"conds":{"applied":"Apply to KHDA","fees_paid":"Fees paid","issued":"KHDA issues"},"illegal":[["not_applied","fees_paid"],["not_applied","issued"],["applied","not_applied"],["applied","issued"],["fees_paid","not_applied"],["fees_paid","applied"],["issued","not_applied"],["issued","applied"],["issued","fees_paid"]],"branches":[]},{"name":"tenant_lifecycle","model":"Tenant","field":"status","initial":"pending","transitions":{"pending":["approved"],"approved":["suspended"],"suspended":["approved"]},"title":"School onboarding","actor":"Super Admin","happy":["pending","approved"],"screens":{"pending":["Platform Admin","Primus Private School","Pending approval \u00b7 data locked"],"approved":["Platform Admin","Primus Private School","Approved \u00b7 staff data unlocked"],"suspended":["Platform Admin","Primus Private School","Suspended \u00b7 access revoked"]},"conds":{"approved":"Approve / reinstate","suspended":"Suspend school"},"illegal":[["pending","suspended"],["approved","pending"],["suspended","pending"]],"branches":[["approved","suspended"],["suspended","approved"]]}]</script>
+<script>
+const GENERATED=JSON.parse(document.getElementById('journey-data').textContent);
+let W=structuredClone(GENERATED);
+let wi=0,cur=null;const $=id=>document.getElementById(id);
+const LS_KEY='flow-studio-v1';
+function persist(){try{localStorage.setItem(LS_KEY,JSON.stringify({journeys:W,wi,cur}))}catch(e){}}
+function restorePersisted(){try{const raw=localStorage.getItem(LS_KEY);if(!raw)return false;
+ const o=JSON.parse(raw);
+ if(Array.isArray(o.journeys)&&o.journeys.length){
+   W=o.journeys.map(j=>normalizeJourney(j));
+   wi=Math.min(Math.max(0,o.wi|0),W.length-1);
+   cur=W[wi].transitions[o.cur]?o.cur:W[wi].initial;return true;}
+ }catch(e){}return false}
+const STATE_RE=/^[A-Za-z0-9_-]+$/;
+function deriveJourney(w){
+ const states=Object.keys(w.transitions);
+ w.illegal=[];for(const a of states)for(const b of states)
+   if(a!==b&&!w.transitions[a].includes(b))w.illegal.push([a,b]);
+ const happyEdges=new Set(w.happy.slice(0,-1).map((a,i)=>a+'>'+w.happy[i+1]));
+ w.branches=[];for(const a of states)for(const b of w.transitions[a])
+   if(!happyEdges.has(a+'>'+b))w.branches.push([a,b]);
+ return w}
+function normalizeJourney(j){
+ if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('journey object honi chahiye');
+ if(!j.transitions||typeof j.transitions!=='object'||!Object.keys(j.transitions).length)
+   throw new Error('journey me transitions nahi — import refuse');
+ const transitions={};
+ for(const [a,targets] of Object.entries(j.transitions)){
+   if(!STATE_RE.test(a))throw new Error('state naam valid nahi: '+a);
+   if(!Array.isArray(targets))throw new Error('transitions.'+a+' array honi chahiye');
+   transitions[a]=targets.map(String);
+   for(const b of transitions[a])if(!STATE_RE.test(b))
+     throw new Error('state naam valid nahi: '+b);}
+ for(const targets of Object.values(transitions))
+   for(const b of targets)if(!(b in transitions))transitions[b]=[];
+ const initial=String(j.initial||Object.keys(transitions)[0]);
+ if(!(initial in transitions))throw new Error('initial state transitions me nahi: '+initial);
+ let happy=Array.isArray(j.happy)?j.happy.map(String).filter(s=>s in transitions):[];
+ if(!happy.length){happy=[initial];let s=initial;
+   while(transitions[s].length&&happy.length<=Object.keys(transitions).length){
+     s=transitions[s][0];if(happy.includes(s))break;happy.push(s);}}
+ const name=String(j.name||j.title||'journey').toLowerCase()
+   .replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'journey';
+ const screens={};
+ for(const s of Object.keys(transitions)){
+   const given=(j.screens||{})[s];
+   screens[s]=Array.isArray(given)?[String(given[0]||j.title||name),
+     String(given[1]||s),String(given[2]||'State: '+s)]:
+     [String(j.title||name),s,'State: '+s];}
+ const conds={};for(const [k,v] of Object.entries(j.conds||{}))conds[k]=String(v);
+ return deriveJourney({name,model:String(j.model||''),field:String(j.field||'status'),
+   initial,transitions,title:String(j.title||name),actor:String(j.actor||'—'),
+   happy,screens,conds});}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function phone(w,st,now){const s=w.screens[st];const tone=st===w.happy[w.happy.length-1]?'sc-badge-ok':(w.transitions[st].length?'sc-badge-warn':'sc-badge-danger');
+ return `<div class="fs-phone${now?' fs-now':''}"><div class="bar">${esc(s[0])}</div><div class="body">
+ <span class="sc-badge ${tone} fs-state">${st}</span><div class="who">${esc(s[1])}</div>
+ <div class="note">${esc(s[2])}</div><progress class="sc-progress" max="100" value="${now?100:35}"></progress></div></div>`}
+function lane(el,w,path){el.innerHTML=path.map((st,i)=>(i?'<div class="fs-step"><span class="fs-arrow">→</span></div>':'')+
+ `<div class="fs-step">${phone(w,st,st===cur)}</div>`).join('')||'<p class="sc-muted">No branches — linear journey.</p>'}
+function render(){const w=W[wi];
+ $('tabs').innerHTML=W.map((x,i)=>`<button class="sc-tab" role="tab" aria-selected="${i===wi}" onclick="pick(${i})">${esc(x.title)}</button>`).join('');
+ $('actor').textContent=w.actor;$('cur').textContent=cur;
+ if(document.activeElement!==$('jTitle'))$('jTitle').value=w.title;
+ if(document.activeElement!==$('jActor'))$('jActor').value=w.actor;
+ $('jFromState').innerHTML=Object.keys(w.transitions)
+   .map(s=>`<option${s===cur?' selected':''}>${esc(s)}</option>`).join('');
+ lane($('happy'),w,w.happy);
+ $('branches').innerHTML=w.branches.length?w.branches.map(([a,b])=>
+  `<div class="fs-step">${phone(w,a,a===cur)}<span class="fs-arrow">→</span>${phone(w,b,b===cur)}</div>`).join('<div class="fs-step" style="width:2rem"></div>')
+  :'<p class="sc-muted">No branches — linear journey.</p>';
+ $('edges').innerHTML='<div class="sc-table-wrap"><table class="sc-table"><thead><tr><th>Attempt</th><th>Result</th><th>Try it</th></tr></thead><tbody>'+
+  w.illegal.map(([a,b])=>`<tr><td><code>${a} → ${b}</code></td><td><span class="sc-badge sc-badge-danger">422 illegal transition</span></td>
+  <td><button class="sc-btn sc-btn-secondary sc-btn-sm" onclick="attempt('${a}','${b}')">Trigger</button></td></tr>`).join('')+'</tbody></table></div>';
+ const next=w.transitions[cur];
+ $('conds').innerHTML=Object.keys(w.screens).filter(s=>s!==cur).map(s=>
+  `<button class="sc-btn ${next.includes(s)?'sc-btn-primary':'sc-btn-secondary'}" onclick="attempt('${cur}','${s}')">
+   ${esc(w.conds[s]||('Move to '+s))} <span class="fs-state">→ ${s}</span></button>`).join('')+
+  (next.length?'':'<div class="sc-alert sc-alert-ok">Terminal state — journey complete.</div>');}
+function log(m){$('log').textContent+=m+'\n';$('log').scrollTop=1e9}
+function attempt(a,b){const w=W[wi];
+ if(w.transitions[a].includes(b)){cur=b;log(`✓ ${w.name}: ${a} → ${b}  (${w.conds[b]||'transition'})`)}
+ else log(`✗ 422 illegal transition ${w.name}: ${a} → ${b} — rejected, state unchanged (${cur})`);
+ persist();render()}
+function pick(i){wi=i;cur=W[i].initial;$('log').textContent='';log(`▶ ${W[i].title} journey starts at ${cur}`);persist();render()}
+function reset(){pick(wi)}
+function importJourneys(text){
+ try{
+  const parsed=JSON.parse(text);
+  const list=(Array.isArray(parsed)?parsed:[parsed]).map(normalizeJourney);
+  if(!list.length)throw new Error('koi journey nahi mili');
+  for(const j of list){const ix=W.findIndex(x=>x.name===j.name);
+    if(ix>=0)W[ix]=j;else W.push(j);}
+  wi=W.findIndex(x=>x.name===list[0].name);cur=W[wi].initial;
+  persist();render();
+  $('jMsg').textContent='✓ Imported '+list.map(j=>j.title).join(', ')+
+    ' — reload par persist rahega.';
+  log('⬇ Imported journey: '+list.map(j=>j.name).join(', '));
+ }catch(e){$('jMsg').textContent='✗ Import refuse: '+e.message+' — kuch change nahi hua.'}}
+$('jImport').onclick=()=>importJourneys($('jText').value);
+$('jFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ const text=await f.text();$('jText').value=text;importJourneys(text);};
+$('jExport').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(W,null,2)],
+   {type:'application/json'}));
+ a.download='journeys.json';a.click();URL.revokeObjectURL(a.href);
+ $('jMsg').textContent='Exported '+W.length+' journey(s) — dobara import ho sakti hain.';};
+$('jResetAll').onclick=()=>{try{localStorage.removeItem(LS_KEY)}catch(e){}
+ W=structuredClone(GENERATED);wi=0;cur=W[0].initial;
+ $('jMsg').textContent='Generated journeys wapas — imported/edited data clear.';
+ $('log').textContent='';log('▶ '+W[0].title+' journey starts at '+cur);render();};
+$('jSaveMeta').onclick=()=>{const t=$('jTitle').value.trim(),a=$('jActor').value.trim();
+ if(!t){$('jMsg').textContent='✗ Title khali nahi ho sakta.';return;}
+ W[wi].title=t;if(a)W[wi].actor=a;persist();render();
+ $('jMsg').textContent='✓ Saved — reload par persist rahega.';};
+$('jAddState').onclick=()=>{const s=$('jNewState').value.trim(),from=$('jFromState').value;
+ const w=W[wi];
+ if(!STATE_RE.test(s)){$('jMsg').textContent='✗ State naam sirf letters/digits/-/_ ho sakta hai.';return;}
+ if(s in w.transitions){$('jMsg').textContent='✗ State pehle se hai: '+s;return;}
+ w.transitions[s]=[];w.transitions[from].push(s);
+ w.screens[s]=[w.title,s,'State: '+s];
+ deriveJourney(w);$('jNewState').value='';persist();render();
+ $('jMsg').textContent='✓ State '+from+' → '+s+' add — reload par persist rahega.';};
+if(restorePersisted()){log('▶ '+W[wi].title+' journey restored at '+cur);render();}
+else pick(0);
+</script></body></html>

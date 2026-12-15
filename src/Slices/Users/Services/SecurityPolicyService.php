@@ -52,8 +52,12 @@ class SecurityPolicyService
             return $raw;
         }
         $decoded = json_decode((string) $raw, true);
+        $roles = is_array($decoded) ? $decoded : ['super-admin', 'admin', 'it-security', 'manager'];
+        // Host-declared privileged roles (config) always count; the DB
+        // policy may widen, never narrow away a host declaration.
+        $configured = (array) config('laraslice.auth.mfa_privileged_roles', []);
 
-        return is_array($decoded) ? $decoded : ['super-admin', 'admin', 'it-security', 'manager'];
+        return array_values(array_unique([...$roles, ...$configured]));
     }
 
     public static function getAll(): array
@@ -131,8 +135,8 @@ class SecurityPolicyService
      */
     public static function isRolePrivileged(User|Authenticatable $user): bool
     {
-        // 1. Super Admin universal check
-        if (Access::isSuperAdmin($user)) {
+        // 1. Super personas are always MFA-mandated.
+        if (Access::isSuperAdmin($user) || Access::isSuperDev($user)) {
             return true;
         }
 

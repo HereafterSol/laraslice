@@ -13,7 +13,10 @@ use Illuminate\Support\Facades\Schema;
  * There is deliberately no email- or id-based shortcut.
  *
  * Personas:
- * - super-dev    → Platform developer. Whole-system access incl. all studios.
+ * - super-dev    → Platform developer. Studio/platform access by default
+ *                  (laraslice.access.super_dev_scope = 'platform'); business
+ *                  abilities are NOT granted unless the host explicitly
+ *                  sets the scope to 'all' (legacy whole-system master key).
  *                  Immune to legacy data ports (ETL never wipes auth tables).
  * - super-admin  → Business administrator. Whole-system access via permissions.
  * - end user     → Scoped access via assigned roles/permissions only.
@@ -23,6 +26,63 @@ final class Access
     public const SUPER_ADMIN_ROLE = 'super-admin';
 
     public const SUPER_DEV_ROLE = 'super-dev';
+
+    /** Ability prefixes a super-dev may reach under the default platform scope. */
+    public const SUPER_DEV_PLATFORM_PREFIXES = [
+        'studio.', 'system.', 'users.', 'user.', 'roles.', 'role.',
+        'permissions.', 'permission.', 'ai.', 'platform.',
+    ];
+
+    /** 'platform' (default, secure) or 'all' (legacy whole-system master key). */
+    public static function superDevScope(): string
+    {
+        $scope = (string) config('laraslice.access.super_dev_scope', 'platform');
+
+        return $scope === 'all' ? 'all' : 'platform';
+    }
+
+    public static function abilityIsPlatform(string $ability): bool
+    {
+        foreach (self::SUPER_DEV_PLATFORM_PREFIXES as $prefix) {
+            if (str_starts_with($ability, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether the platform grant applies to this user for this ability. */
+    public static function platformGrantApplies(mixed $user, string $ability): bool
+    {
+        if (self::isSuperAdmin($user)) {
+            return true;
+        }
+
+        return self::isSuperDev($user)
+            && (self::superDevScope() === 'all' || self::abilityIsPlatform($ability));
+    }
+
+    /**
+     * Ability checks currently on the stack, keyed by
+     * user-identity + ability. The host fallback in allows()
+     * calls $user->can(), which re-enters the provider's
+     * Gate::before bridge and therefore allows() itself for the
+     * same user + ability; without this guard that cycle is
+     * unbounded for any host user model without the
+     * HasSlicePermissions trait (every Laravel Authenticatable
+     * has can(), trait or not) and the request hangs. A nested
+     * check for the same user + ability answers false here so
+     * Gate::before returns null and Laravel evaluates the host's
+     * own Gate definition/policy — which is what the fallback
+     * exists to reach. Checks for a different ability (a host
+     * definition consulting another ability) are unaffected.
+     * Entries are always removed in a finally block, so no state
+     * survives the check (Octane/long-running safe).
+     *
+     * @var array<string, true>
+     */
+    private static array $evaluating = [];
 
     public static function isSuperAdmin(mixed $user): bool
     {
@@ -120,34 +180,69 @@ final class Access
 
         foreach ((array) $abilities as $ability) {
             $ability = (string) $ability;
-            // Per-person overrides (PermissionOverrides): a
-            // revoke wins over every grant for this ability —
-            // including the platform grant; a grant adds to them.
-            if (PermissionOverrides::revokes($user, $ability)) {
+            // Re-entrancy guard (see $evaluating): a nested check
+            // for the same user + ability — the Gate::before
+            // bridge re-entering via the $user->can() fallback
+            // below — must not recurse. Answering false for this
+            // ability lets Gate::before return null so the host
+            // definition/policy decides, exactly once.
+            $guardKey = self::guardKey($user, $ability);
+            if (isset(self::$evaluating[$guardKey])) {
                 continue;
             }
-            if (PermissionOverrides::grants($user, $ability)) {
-                return true;
-            }
-            if (self::isSuperDev($user) || self::isSuperAdmin($user)) {
-                if (self::stepUpSatisfied($ability)) {
-                    self::auditPlatformGrant($user, $ability);
+            self::$evaluating[$guardKey] = true;
+            try {
+                // Per-person overrides (PermissionOverrides): a
+                // revoke wins over every grant for this ability —
+                // including the platform grant; a grant adds to them.
+                if (PermissionOverrides::revokes($user, $ability)) {
+                    continue;
+                }
+                if (PermissionOverrides::grants($user, $ability)) {
+                    return true;
+                }
+                if (self::platformGrantApplies($user, $ability)) {
+                    if (self::stepUpSatisfied($ability)) {
+                        self::auditPlatformGrant($user, $ability);
 
+                        return true;
+                    }
+                    continue;
+                }
+                if (method_exists($user, 'hasPermission')) {
+                    if ($user->hasPermission($ability)) {
+                        return true;
+                    }
+                } elseif (method_exists($user, 'can') && $user->can($ability)) {
+                    // Host user models without the trait fall back
+                    // to their own Gate definitions. Safe only
+                    // under the guard above: can() re-enters
+                    // Gate::before → allows() for this same
+                    // user + ability, which the guard answers
+                    // false so the host definition is evaluated.
                     return true;
                 }
-                continue;
-            }
-            if (method_exists($user, 'hasPermission')) {
-                if ($user->hasPermission($ability)) {
-                    return true;
-                }
-            } elseif (method_exists($user, 'can') && $user->can($ability)) {
-                // Host user models without the trait fall back to their own Gate definitions
-                return true;
+            } finally {
+                unset(self::$evaluating[$guardKey]);
             }
         }
 
         return false;
+    }
+
+    /**
+     * Identity key for the re-entrancy guard: the user's class
+     * plus its id when it has one (the same person re-fetched as
+     * a second instance is still the same check), otherwise the
+     * object itself.
+     */
+    private static function guardKey(object $user, string $ability): string
+    {
+        $identity = isset($user->id) && $user->id !== null && $user->id !== ''
+            ? get_class($user).'#'.$user->id
+            : get_class($user).'@'.spl_object_id($user);
+
+        return $identity.'|'.$ability;
     }
 
     /**
@@ -165,6 +260,28 @@ final class Access
             return true;
         }
 
+        try {
+            $at = session('laraslice.step_up_at');
+            if (! is_numeric($at)) {
+                return false;
+            }
+            $freshness = (int) config('laraslice.access.step_up_freshness_minutes', 15);
+
+            return (time() - (int) $at) <= $freshness * 60;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether ANY step-up is fresh in this session (ability-agnostic).
+     * Self-service security actions (disable TOTP, recovery codes,
+     * device code, passkey enrol/revoke, email change) require this
+     * or an inline password/TOTP re-auth -- a hijacked session alone
+     * must not be able to strip the account's factors.
+     */
+    public static function stepUpFresh(): bool
+    {
         try {
             $at = session('laraslice.step_up_at');
             if (! is_numeric($at)) {
@@ -244,7 +361,7 @@ final class Access
             // No override store: fall through to the grant layers.
         }
 
-        if (self::isSuperDev($user) || self::isSuperAdmin($user)) {
+        if (self::platformGrantApplies($user, $ability)) {
             return 'all';
         }
 

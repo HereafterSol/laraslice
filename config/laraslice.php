@@ -27,6 +27,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Theme Dark-Mode Policy (ThemeRuntime contract)
+    |--------------------------------------------------------------------------
+    | 'class'  light until the user explicitly toggles (default).
+    | 'system' follow prefers-color-scheme when no choice stored.
+    | false    light-only; dark disabled pre-paint and in the store.
+    | The pre-paint restorer reads this; registerBlatUI's darkMode
+    | option must match it.
+    */
+    'theme_dark_mode' => env('LARASLICE_THEME_DARK_MODE', 'class'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Audit & Compliance Trail
     |--------------------------------------------------------------------------
     */
@@ -39,6 +51,41 @@ return [
         'retention_days' => env('LARASLICE_AUDIT_RETENTION_DAYS') !== null ? (int) env('LARASLICE_AUDIT_RETENTION_DAYS') : null,
         // true schedules `laraslice:audit:prune --force` daily (requires the Laravel scheduler)
         'auto_prune' => (bool) env('LARASLICE_AUDIT_AUTO_PRUNE', false),
+        // true: AuditChain::verify() FAILS when the audit table/chain
+        // column is absent (dropped table != clean trail). Installed
+        // production hosts should set this; pre-install stays ok.
+        'require_chain' => (bool) env('LARASLICE_AUDIT_REQUIRE_CHAIN', false),
+        // External anchor signing key (base64 sodium secret key/seed),
+        // kept OUTSIDE the DB; see Core\Audit\AuditAnchor. Null = anchors
+        // are signed by an external tool, verified with the public key.
+        'anchor_key' => env('LARASLICE_AUDIT_ANCHOR_KEY'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rate Limits (per minute)
+    |--------------------------------------------------------------------------
+    | Named limiters registered by the service provider:
+    | laraslice-login / laraslice-register / laraslice-mfa /
+    | laraslice-ai / laraslice-api. Hosts attach them with
+    | `throttle:laraslice-login` etc. on their own routes (a custom
+    | portal login that bypasses the core auth routes MUST attach
+    | laraslice-login itself) and `throttle:laraslice-api` on the
+    | api middleware group. Values are read per request, so a host
+    | config change takes effect without re-registering limiters.
+    | A stale published config without this section behaves exactly
+    | like the defaults below.
+    */
+    'rate_limits' => [
+        'login_per_minute' => (int) env('LARASLICE_RATE_LOGIN_PER_MINUTE', 5),
+        'login_ip_per_minute' => (int) env('LARASLICE_RATE_LOGIN_IP_PER_MINUTE', 20),
+        'register_per_minute' => (int) env('LARASLICE_RATE_REGISTER_PER_MINUTE', 3),
+        'mfa_per_minute' => (int) env('LARASLICE_RATE_MFA_PER_MINUTE', 5),
+        'mfa_ip_per_minute' => (int) env('LARASLICE_RATE_MFA_IP_PER_MINUTE', 20),
+        'ai_per_minute' => (int) env('LARASLICE_RATE_AI_PER_MINUTE', 30),
+        // Generic authenticated API ceiling, keyed by user id
+        // (falling back to IP for anonymous calls).
+        'api_per_minute' => (int) env('LARASLICE_RATE_API_PER_MINUTE', 60),
     ],
 
     /*
@@ -131,6 +178,45 @@ return [
     | LARASLICE_API_REGISTRATION=true.
     |
     */
+    /*
+    |--------------------------------------------------------------------------
+    | Navigation — installed slices (SliceContract §7.20, experimental)
+    |--------------------------------------------------------------------------
+    | Marketplace/registry/zip-installed slices (declaration marker:
+    | `installed: true` or `source: marketplace|registry|zip`) contribute
+    | their sidebar entry to one "Installed Slices" group, capability-
+    | gated by navigation.permission/roles like every slice. A slice
+    | declaring its own navigation group keeps it. Set
+    | LARASLICE_NAV_INSTALLED_GROUP=false to file installed slices by
+    | domain group instead.
+    */
+    'nav' => [
+        'installed_group' => (bool) env('LARASLICE_NAV_INSTALLED_GROUP', true),
+        'installed_group_label' => env('LARASLICE_NAV_INSTALLED_GROUP_LABEL', 'Installed Slices'),
+        // Mobile bottom navigation derived from the same grouped
+        // structure as the sidebar (NavStructure::mobileNav):
+        // primary destinations + a More sheet with the rest,
+        // installed slices included. Set
+        // LARASLICE_NAV_MOBILE_BOTTOM_NAV=false to keep only the
+        // sidebar drawer on mobile.
+        'mobile_bottom_nav' => (bool) env('LARASLICE_NAV_MOBILE_BOTTOM_NAV', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Phase A Slice Package Lifecycle & Nav Surface
+    |--------------------------------------------------------------------------
+    */
+    'lifecycle' => [
+        'enabled' => (bool) env('LARASLICE_LIFECYCLE_ENABLED', true),
+        'routes_enabled' => (bool) env('LARASLICE_LIFECYCLE_ROUTES_ENABLED', true),
+        'route_prefix' => env('LARASLICE_LIFECYCLE_ROUTE_PREFIX', 'installed-slices'),
+        'layout' => env('LARASLICE_LIFECYCLE_LAYOUT', 'layouts.app'),
+        'lock_path' => env('LARASLICE_LIFECYCLE_LOCK_PATH'),
+        'slices_path' => env('LARASLICE_LIFECYCLE_SLICES_PATH'),
+        'ledger_path' => env('LARASLICE_LIFECYCLE_LEDGER_PATH'),
+    ],
+
     'auth' => [
         // Local/dev only: set LARASLICE_MFA_ENABLED=false to skip MFA enroll/challenge after password.
         // Default true — never disable in production.
@@ -138,20 +224,74 @@ return [
         'api_registration' => (bool) env('LARASLICE_API_REGISTRATION', false),
         // Lifetime of the email-verification code issued at API registration (audit V7/B10).
         'email_verification_ttl_minutes' => (int) env('LARASLICE_EMAIL_VERIFICATION_TTL_MINUTES', 60),
+        // Passkeys (WebAuthn) on by default; LARASLICE_PASSKEYS_ENABLED=false hides
+        // the login button and 404s every passkey endpoint (password + TOTP remain).
+        'passkeys_enabled' => (bool) env('LARASLICE_PASSKEYS_ENABLED', true),
+        // Where a successful passkey sign-in lands when no intended URL is stored.
+        // Projects with their own portal home set this (e.g. '/overview').
+        'home_url' => env('LARASLICE_AUTH_HOME_URL'),
         'passkey_user_verification' => env('LARASLICE_PASSKEY_USER_VERIFICATION', 'preferred'),
         'passkey_require_user_verification' => (bool) env('LARASLICE_PASSKEY_REQUIRE_UV', false),
         'passkey_enforce_signature_counter' => (bool) env('LARASLICE_PASSKEY_ENFORCE_SIGNATURE_COUNTER', false),
+        // Crypto-agility (SliceContract §7.17 experimental profile, owner
+        // rule 11 Dec 2026): algorithms are DECLARED here / in host config,
+        // never hard-coded in application code, so migration (incl. NIST
+        // post-quantum) is a config change with evidence, not a rewrite.
+        // Password hashing driver: host `hashing.driver` (argon2id/bcrypt);
+        // symmetric cipher: host `app.cipher`. This block declares the rest.
+        'crypto' => [
+            // Integrity hash for audit chain etc. Changing it starts a new
+            // chain epoch: old entries verify under the old algorithm only
+            // inside a recorded migration window (no silent downgrade).
+            'integrity_hash' => env('LARASLICE_CRYPTO_INTEGRITY_HASH', 'sha256'),
+            // Declared NIST PQC successor per data class, e.g.
+            // ['personal' => 'ML-KEM-768 hybrid TLS', 'safeguarding' => '...'].
+            // Empty = undeclared = a finding CryptoAgility::findings() reports.
+            'pqc_successors' => [],
+            // Data classes whose confidentiality must outlive the current
+            // suite (harvest-now-decrypt-later), e.g. ['safeguarding','pii'].
+            'harvest_sensitive_classes' => [],
+            // Declared key-rotation interval (days); null = undeclared finding.
+            'key_rotation_days' => env('LARASLICE_CRYPTO_KEY_ROTATION_DAYS') !== null ? (int) env('LARASLICE_CRYPTO_KEY_ROTATION_DAYS') : null,
+            // Hosting criterion: endpoint offers PQC-ready (hybrid) TLS?
+            // null = unchecked, false = named blocker, true = verified.
+            'tls_pqc_ready' => env('LARASLICE_CRYPTO_TLS_PQC_READY') !== null ? (bool) env('LARASLICE_CRYPTO_TLS_PQC_READY') : null,
+        ],
         // API token hygiene (audit V4/B4): issued Sanctum tokens carry these
         // scoped abilities by default — never the wildcard — and expire.
         // A wildcard token can only be minted when explicitly requested by
         // a platform (super-admin / super-dev) account.
         'api_token_abilities' => ['api.access'],
         'api_token_expiry_minutes' => (int) env('LARASLICE_API_TOKEN_EXPIRY_MINUTES', 43200),
+        // Self-service security actions (disable TOTP, regenerate recovery
+        // codes, issue device code, enrol/revoke passkey, change email)
+        // require step-up re-auth: fresh step-up marker, current_password,
+        // or a TOTP code. Session alone is not enough (P0 Left).
+        'self_service_step_up' => (bool) env('LARASLICE_SELF_SERVICE_STEP_UP', true),
         'oidc' => [
             'enabled' => (bool) env('LARASLICE_OIDC_ENABLED', false),
             'auto_provision' => (bool) env('LARASLICE_OIDC_AUTO_PROVISION', true),
             'default_role' => env('LARASLICE_OIDC_DEFAULT_ROLE', 'viewer'),
             'providers' => [],
+        ],
+        // Social sign-in (OIDC providers, e.g. Google). Off by default;
+        // projects opt in per provider. Identity hardening (§7.19):
+        // unverified email never stored, linked login honours 2FA,
+        // provider failure returns to sign-in (never bare 500).
+        'social' => [
+            'enabled' => (bool) env('LARASLICE_SOCIAL_ENABLED', false),
+            'providers' => [
+                'google' => [
+                    'enabled' => (bool) env('LARASLICE_SOCIAL_GOOGLE_ENABLED', false),
+                    'issuer' => 'https://accounts.google.com',
+                    'authorization_endpoint' => 'https://accounts.google.com/o/oauth2/v2/auth',
+                    'token_endpoint' => 'https://oauth2.googleapis.com/token',
+                    'jwks_uri' => 'https://www.googleapis.com/oauth2/v3/certs',
+                    'client_id' => env('GOOGLE_CLIENT_ID'),
+                    'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+                    'scopes' => 'openid profile email',
+                ],
+            ],
         ],
     ],
 
@@ -368,6 +508,11 @@ return [
         // may propose but can never approve (WriteApprovalStore).
         'agent_principal' => env('LARASLICE_AI_AGENT_PRINCIPAL', 'agent:mcp-stdio'),
 
+        // Declaration loop (MCP validate/draft/diff/plan/apply/undo):
+        // every apply is journalled so the last one can be undone.
+        // Null = storage/app/laraslice/apply-journal.json.
+        'apply_journal_path' => env('LARASLICE_APPLY_JOURNAL_PATH'),
+
         // Tables the copilot may never read rows from or insert into.
         'protected_tables' => [
             'users', 'user_*', 'roles', 'permissions', 'role_user', 'permission_role',
@@ -442,6 +587,10 @@ return [
     'access' => [
         'step_up_abilities' => array_values(array_filter(array_map('trim', explode(',', (string) env('LARASLICE_STEP_UP_ABILITIES', ''))))),
         'step_up_freshness_minutes' => (int) env('LARASLICE_STEP_UP_FRESHNESS_MINUTES', 15),
+        // super-dev reach: 'platform' (default) = studio/system/users/roles/
+        // ai/platform abilities only, never business data. 'all' restores
+        // the legacy whole-system developer master key — explicit opt-in.
+        'super_dev_scope' => env('LARASLICE_SUPER_DEV_SCOPE', 'platform'),
     ],
 
     /*
@@ -501,6 +650,32 @@ return [
     */
     'users' => [
         'purge_retention' => null,
+        // Hosts that provide their own principal registry
+        // (e.g. a tenant-scoped invite/status screen) switch
+        // the core Users directory CRUD off so no parallel
+        // duplicate surface stays registered. MFA, devices,
+        // security logs and self-service settings stay on.
+        // Pair with laraslice.admin.contributions.Users.url.
+        'web_ui_enabled' => (bool) env('LARASLICE_USERS_WEB_UI_ENABLED', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Mode contributions (13 core slices)
+    |--------------------------------------------------------------------------
+    |
+    | The system sidebar is derived from
+    | LaraSlice\Support\AdminContributions — every core slice
+    | linked when its route is registered, or shown gated-off
+    | with its named reason and Settings toggle. A host may
+    | override one slice's contribution URL/label when it
+    | provides that surface itself:
+    |
+    |   'contributions' => ['Users' => ['url' => '/admin?screen=users']],
+    |
+    */
+    'admin' => [
+        'contributions' => [],
     ],
 
     /*
@@ -670,5 +845,46 @@ return [
         // tables an earlier port or the host app already owns. Framework
         // auth/merge tables (users, roles, permissions, ...) are never prefixed.
         'table_prefix' => (string) env('LARASLICE_PORT_TABLE_PREFIX', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Observability (OTel contract, P1)
+    |--------------------------------------------------------------------------
+    | Correlation ids (W3C traceparent + X-Request-Id) are on by default
+    | and stay in-process: response headers + log context. EXPORT IS OFF
+    | BY DEFAULT — nothing leaves the host until exporter is explicitly
+    | set to otlp-http with an endpoint. Attributes pass a privacy gate
+    | (no email/name/token/IP/user-agent/query/body; see
+    | AttributeSanitizer). Sample ratio applies to root traces only;
+    | an upstream sampled flag is honoured (parent-based).
+    */
+    'observability' => [
+        'enabled' => (bool) env('LARASLICE_OTEL_ENABLED', true),
+        'exporter' => env('LARASLICE_OTEL_EXPORTER', 'null'), // null|memory|otlp-http
+        'endpoint' => env('LARASLICE_OTEL_ENDPOINT', ''),
+        'headers' => env('LARASLICE_OTEL_HEADERS', ''), // "k=v,k2=v2", never logged
+        'timeout_seconds' => (float) env('LARASLICE_OTEL_TIMEOUT', 2.0),
+        'sample_ratio' => (float) env('LARASLICE_OTEL_SAMPLE_RATIO', 1.0),
+        'service_name' => env('LARASLICE_OTEL_SERVICE', env('APP_NAME', 'laraslice')),
+        'service_version' => env('LARASLICE_OTEL_SERVICE_VERSION', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Internationalisation (P1)
+    |--------------------------------------------------------------------------
+    | Shipped core locales en/ar/ur (ar+ur are RTL). Resolution:
+    | ?lang= → session → cookie → (opt-in) Accept-Language → default.
+    | Layouts must emit lang + dir from LocaleResolver and use logical
+    | CSS properties (margin-inline-*, inset-inline-*, text-align:start)
+    | so RTL is a direction flip, not a second stylesheet.
+    */
+    'i18n' => [
+        'enabled' => (bool) env('LARASLICE_I18N_ENABLED', true),
+        'supported' => array_values(array_filter(array_map('trim', explode(',', (string) env('LARASLICE_I18N_SUPPORTED', 'en,ar,ur'))))),
+        'default' => env('LARASLICE_I18N_DEFAULT', env('APP_LOCALE', 'en')),
+        'accept_language' => (bool) env('LARASLICE_I18N_ACCEPT_LANGUAGE', false),
+        'icu_locales' => ['en' => 'en_GB', 'ar' => 'ar_AE-u-nu-arab', 'ur' => 'ur_PK-u-nu-arabext'],
     ],
 ];

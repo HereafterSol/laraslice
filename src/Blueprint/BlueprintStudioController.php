@@ -1932,6 +1932,10 @@ final class BlueprintStudioController extends Controller
                             'datetime' => 'datetime',
                             'timestamp' => 'timestamp',
                             'enum' => (! empty($f['options']) && is_array($f['options']) ? 'enum' : 'string'),
+                            // A declared select stays a select: falling
+                            // through to string made the validator
+                            // reject/drop its options downstream.
+                            'select' => 'select',
                             'email' => 'email',
                             'url' => 'url',
                             'json' => 'json',
@@ -1943,6 +1947,24 @@ final class BlueprintStudioController extends Controller
                     if ($f['type'] === 'enum' && (empty($f['options']) || ! is_array($f['options']))) {
                         $f['type'] = 'string';
                         unset($f['options']);
+                    }
+
+                    // Options declared as a plain list
+                    // ([draft, sent]) normalize to the value =>
+                    // label map the validator requires, for enum
+                    // and select fields alike.
+                    if ((in_array($f['type'], ['enum', 'select'], true)
+                            || ($f['input'] ?? null) === 'select'
+                            || ($f['input_type'] ?? null) === 'select')
+                        && ! empty($f['options']) && is_array($f['options'])
+                        && array_is_list($f['options'])) {
+                        $optionMap = [];
+                        foreach ($f['options'] as $optionValue) {
+                            if (is_string($optionValue) && $optionValue !== '') {
+                                $optionMap[$optionValue] = Str::headline($optionValue);
+                            }
+                        }
+                        $f['options'] = $optionMap;
                     }
 
                     $req = $f['required'] ?? null;

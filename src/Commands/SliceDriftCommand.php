@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Support\PageStructureDrift;
@@ -15,7 +16,8 @@ use Symfony\Component\Yaml\Yaml;
 
 class SliceDriftCommand extends Command
 {
-    protected $signature = 'slice:drift {--fix : Reconcile: grant the mapped roles what their clubs promise (creating view-own permission rows when missing)} {--structure : Also audit generated index blades against the Page Structure Contract (Body v4)} {--format= : Output format: text (default) or json — JSON carries per-finding fix hints for agents}';
+    use JsonOutput;
+    protected $signature = 'slice:drift {--fix : Reconcile: grant the mapped roles what their clubs promise (creating view-own permission rows when missing)} {--structure : Also audit generated index blades against the Page Structure Contract (Body v4)} {--format= : Output format: text (default) or json — JSON carries per-finding fix hints for agents} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Mind ↔ Heart drift audit: compare the Mind\'s role clubs and the Bodies\' access declarations against the roles\' actual permission grants. Exits 1 on error-severity drift.';
 
@@ -24,7 +26,7 @@ class SliceDriftCommand extends Command
         $path = SystemMind::defaultPath();
         $hasMind = is_file($path);
         if (! $hasMind && ! $this->option('structure')) {
-            if ($this->option('format') === 'json') {
+            if ($this->wantsJson()) {
                 $this->line((string) json_encode([
                     'command' => 'slice:drift',
                     'errors' => 0,
@@ -38,7 +40,7 @@ class SliceDriftCommand extends Command
 
             return self::SUCCESS;
         }
-        if (! $hasMind && $this->option('format') !== 'json') {
+        if (! $hasMind && ! $this->wantsJson()) {
             $this->warn('No Mind found at porting/system.yaml — running the page-structure audit only.');
         }
         $mind = $hasMind ? (SystemMind::load($path) ?? []) : [];
@@ -107,7 +109,7 @@ class SliceDriftCommand extends Command
             }
         }
 
-        if ($this->option('format') === 'json') {
+        if ($this->wantsJson()) {
             $this->line((string) json_encode([
                 'command' => 'slice:drift',
                 'structure' => (bool) $this->option('structure'),

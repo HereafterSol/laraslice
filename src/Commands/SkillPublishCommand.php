@@ -3,11 +3,16 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 
 class SkillPublishCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'laraslice:skill:publish
-                            {--force : Overwrite existing skill and rules files}';
+                            {--force : Overwrite existing skill and rules files} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Publish LaraSlice AI Skill, Cursor Rules, and MCP configuration for AI coding assistants';
 

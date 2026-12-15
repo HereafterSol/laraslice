@@ -1,0 +1,2 @@
+{-- sc block form-section --}
+<section class="sc-card" data-block="form-section"><h3 class="sc-h3">Certificate details</h3><div class="sc-form-grid"><div class="sc-field"><label for="fs-course">Course</label><input id="fs-course" class="sc-input"></div><div class="sc-field"><label for="fs-expiry">Expiry</label><input id="fs-expiry" type="date" class="sc-input"></div></div><button class="sc-btn sc-btn-primary">Save section</button></section>

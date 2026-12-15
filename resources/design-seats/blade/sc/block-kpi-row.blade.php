@@ -1,0 +1,2 @@
+{-- sc block kpi-row --}
+<div class="sc-kpi-row" data-block="kpi-row"><div class="sc-card sc-kpi"><span class="sc-kpi-value">93%</span><span class="sc-muted">Compliant</span></div><div class="sc-card sc-kpi"><span class="sc-kpi-value">3</span><span class="sc-muted">Overdue</span></div><div class="sc-card sc-kpi"><span class="sc-kpi-value">12</span><span class="sc-muted">Expiring in 30 days</span></div><div class="sc-card sc-kpi"><span class="sc-kpi-value">45</span><span class="sc-muted">Staff</span></div></div>

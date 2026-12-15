@@ -1,0 +1,35 @@
+# LaraSlice
+
+> Laravel vertical-slice framework implementing the SliceContract
+> standard: declared slices, Studio, semantic design system (sc-*).
+> AI seats: load by ladder, never the whole tree. Token estimate =
+> bytes/4, measured 13 Dec 2026. Budget lint:
+> `python3 tools/check_context_budget.py --config tools/context-budget.json`.
+> Declaration rule: load slice.yaml OR slice.json, never both
+> (same manifest; yaml is richer where they diverge, e.g. Users).
+
+## Start here (in load order, stop early)
+
+- [Start skill](skills/laraslice-start/SKILL.md): scaffold an app/slice from a declaration (~2.9k tok).
+- [Operate skill](skills/laraslice-operate/SKILL.md): run, seed, verify an existing install (~1.3k tok).
+- [Main skill](skills/laraslice/SKILL.md): full framework reference (~12.3k tok - load only the section you need).
+- [Idea-to-production flow](skills/laraslice/references/idea-to-production-flow.md): Flow A fresh-zero A1-A9 + Flow B porting B1-B7 gated checklists (~1.4k tok).
+- [README](README.md): install, concepts, commands (~10.8k tok).
+- [DESIGN](DESIGN.md): generated design contract, tokens, components (~3.8k tok).
+
+## Design system (sc-* baseline)
+
+- [sc-* baseline](docs/design/SC-BASELINE.md): census, token/RTL/WCAG law, gates (~1.4k tok).
+- [Design tokens](design-tokens/tokens.json): 52 semantic-role tokens, DTCG/OKLCH, light+dark (~4.9k tok).
+- [Tokens README](design-tokens/README.md): token pipeline, import/generate commands.
+- [sc-* CSS](resources/assets/sc-design-system.css): 85 semantic classes with fallbacks (~6.3k tok, ~5.6KB gzip - grep the class you need).
+- Contrast gate: `python3 tools/check-sc-contrast.py` (88 pairs, AA text 4.5 / non-text 3.0, light+dark).
+- [Starter CSS](resources/stubs/starter/css/blatui.css): shipped starter theme (~17.5k tok - grep, don't load whole).
+- [Generated token CSS](resources/stubs/starter/css/tokens.generated.css): derived variables (do not hand-edit).
+
+## Declarations and proof
+
+- [Kitchen-sink declaration](blueprints/examples/kitchen-sink.slice.yaml): full-featured example slice (~1.3k tok).
+- [Users slice declaration](src/Slices/Users/slice.yaml): largest core slice, the reference shape (~2.3k tok).
+- [Conformance](conformance/README.md): corpus, bridge and fidelity gates.
+- [Changelog](CHANGELOG.md): version history (grep the version you need).

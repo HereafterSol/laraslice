@@ -1,0 +1,2 @@
+{-- sc block settings-panel --}
+<section class="sc-card" data-block="settings-panel"><h3 class="sc-h3">Reminder settings</h3><label class="sc-check"><input type="checkbox" role="switch" class="sc-switch" checked> Email reminders</label><label class="sc-check"><input type="checkbox" role="switch" class="sc-switch"> Weekly digest</label><div class="sc-field"><label for="sp-days">Remind days before expiry</label><input id="sp-days" type="number" class="sc-input" value="30"></div><button class="sc-btn sc-btn-primary">Save settings</button></section>

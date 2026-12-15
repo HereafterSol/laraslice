@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Support\SystemOperate;
 
 /**
@@ -19,7 +20,11 @@ use LaraSlice\Support\SystemOperate;
  */
 final class SliceOperateCommand extends Command
 {
-    protected $signature = 'slice:operate {action=health : health | backups | backup | manual | git} {--output= : For manual: write the markdown to this file instead of printing it}';
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
+    protected $signature = 'slice:operate {action=health : health | backups | backup | manual | git} {--output= : For manual: write the markdown to this file instead of printing it} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Operate the running system from the CLI: health checks, backup list, run a backup now, or generate the operator manual (the Studio Operate mode, without the UI).';
 

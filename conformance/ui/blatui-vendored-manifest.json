@@ -1,0 +1,1191 @@
+{
+    "adapter": "blatui",
+    "files": {
+        "resources/stubs/starter/css/app.css": {
+            "sha256": "ffa8afddad8d6a296a639b5d10d8497a723297e07ad36edb88c577c9cb7fba48",
+            "bytes": 24,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/css/blatui.css": {
+            "sha256": "b844b445d3ebe86dbee97737a85ce36ced0feada6c5c20f431f7e864b7d15fe0",
+            "bytes": 70173,
+            "origin": "unrecorded",
+            "patches": [
+                "P1",
+                "P2",
+                "P3"
+            ]
+        },
+        "resources/stubs/starter/css/tokens.generated.css": {
+            "sha256": "d15aade4732b49316fe1513061317c38a7ddf7a1ea8d79c6dfada0055428d86d",
+            "bytes": 3278,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/images/brandup-icon.svg": {
+            "sha256": "ca7692a3572fc0a9f5959f9b9942299dba26d90b0387bbed1db8e21c4713a714",
+            "bytes": 2492,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/images/brandup-logo.svg": {
+            "sha256": "751e7a783503d035d58db7107312b5cc0b3f67747e23cd62901c0d52eaa49893",
+            "bytes": 9549,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/images/favicon-logo.svg": {
+            "sha256": "e5284821aee74681355defab2937e9d03a97dfd3054c0d8915e921e4d1912055",
+            "bytes": 1305,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/images/favicon.svg": {
+            "sha256": "8871b8493792440b029c6768f5e784ef6b75895b0f77d370fdd22f40feda55a9",
+            "bytes": 1305,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/images/hsol-logo.svg": {
+            "sha256": "71f5a0b4fb0ce2fd0a2fa8762d01087434669c90898460beac994e027cbb9710",
+            "bytes": 27808,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/js/app.js": {
+            "sha256": "51a52e9c3d9536aac9cff24a364a6cda9f8330536fe96820bdcdfb891c68c05f",
+            "bytes": 22,
+            "origin": "unrecorded",
+            "patches": [
+                "P4",
+                "P5"
+            ]
+        },
+        "resources/stubs/starter/js/blatui-core.js": {
+            "sha256": "f7ff0e1e2b4a8b2d7942307f06a5f9ca0f9f9bc2249c49bca9da7b41d1d18f1c",
+            "bytes": 107378,
+            "origin": "unrecorded",
+            "patches": [
+                "P4",
+                "P5"
+            ]
+        },
+        "resources/stubs/starter/js/blatui.js": {
+            "sha256": "160fa2153cb73ab03e42ef502b3f21807571e77043dcd0082ed33ee52d39c32f",
+            "bytes": 2207,
+            "origin": "unrecorded",
+            "patches": [
+                "P4",
+                "P5"
+            ]
+        },
+        "resources/stubs/starter/views/components/block/filter-bar.blade.php": {
+            "sha256": "f23ae5719e33940b2dd53d35bb640dec0f721d7ddd2a5f8a9f52372b26d828a9",
+            "bytes": 1017,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/block/nav-user.blade.php": {
+            "sha256": "a6eac4d09cce55affe3ea051dde361448eca593bcc0cc90a0d0e07c405497c04",
+            "bytes": 4512,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/block/search-form.blade.php": {
+            "sha256": "f5761c67c825503bb38ddcfd021432098e4b1e267564eebd437ea9ecccb9bab6",
+            "bytes": 732,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/block/version-switcher.blade.php": {
+            "sha256": "10c8e460753cc7def60504d7a593f617b31290cf9ca2ea3a81db86b6a0c7a352",
+            "bytes": 1949,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/layout/global-timer.blade.php": {
+            "sha256": "a4d6a898ab89169770f8fbf9e5383b45fffb9f472725875ec2bccba7edee728d",
+            "bytes": 1661,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/layout/notification-bell.blade.php": {
+            "sha256": "772453676b1bb3171b6fe1273b602f37d6564755ceaf4f093762af0e6390d3c2",
+            "bytes": 1509,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/layout/quick-create.blade.php": {
+            "sha256": "dfa6d98634eaae764fc417bbd9ca77fee8694eaba2a072f9b05970f35fcb3ea3",
+            "bytes": 1166,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/layout/setup-progress.blade.php": {
+            "sha256": "13d277ed6d18d1aee82dc159cf4d3c59cbc49dbad1da33434baea771ec40e67c",
+            "bytes": 1026,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/ai-copilot-bubble.blade.php": {
+            "sha256": "d18d6c793226bd3957cfc80a69959c12163f5f97323ff36552e34173135091dc",
+            "bytes": 71349,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog-action.blade.php": {
+            "sha256": "70ae26219b1fddc3d0815f11cc2d0c7d7bc0baefac969e3b1c51df45e62e4288",
+            "bytes": 829,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog-cancel.blade.php": {
+            "sha256": "90a6df065c1e28501f22a915690e013b84249b6a6ca410c9bac248c9639778c9",
+            "bytes": 898,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog-content.blade.php": {
+            "sha256": "cf4681cb95ab3beff81d6780348725db3b4d5894e2dc026d23bba6abfff9c0c2",
+            "bytes": 1753,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog-description.blade.php": {
+            "sha256": "1aa03ca3fb51a7ba157d505bbbb152013ab8df2a240d64e5d27f61140b843739",
+            "bytes": 116,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog-footer.blade.php": {
+            "sha256": "a009ff621c38bce92ea82605771eab173a721f529bea7f8fc8ba91d5ef89122c",
+            "bytes": 140,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog-header.blade.php": {
+            "sha256": "4f9d26b015907808f561b38af4a2aaaa3be56c880681ebbcbd769c0c7a9cd748",
+            "bytes": 131,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog-title.blade.php": {
+            "sha256": "56ade91cd6eefd052365162c85829ea887aa652025205d7ebdf3e1833e5a414c",
+            "bytes": 104,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog-trigger.blade.php": {
+            "sha256": "20f092bc2176037bb6093aeb4979e377a82693e7300f98b25278a8cb2c92c5ba",
+            "bytes": 686,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/alert-dialog.blade.php": {
+            "sha256": "e194681db47ae6ef8d4801c093e439adc0899301927889f71946801c77dc43db",
+            "bytes": 860,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/badge.blade.php": {
+            "sha256": "5756e697997439524c73080f1e4770e2d9e1a471b7632b59a038ec51de797887",
+            "bytes": 3470,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/bars.blade.php": {
+            "sha256": "e8cfd32690c415da2a2c790bdde2089f6860183b10743b66b07032f564a1a4e5",
+            "bytes": 1819,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/breadcrumb-item.blade.php": {
+            "sha256": "649379f3cc94920b7f1b8249b7e8c060be2ef5a19995742450c5a1177bd117ca",
+            "bytes": 118,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/breadcrumb-link.blade.php": {
+            "sha256": "2d7b51b6f28ccfcb8f19adc62896ee1effb63f1de3142c126769e6225b0f4d8e",
+            "bytes": 167,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/breadcrumb-list.blade.php": {
+            "sha256": "455d211c7662b1557136864bdfd4307faec4505c0e71056499c7c2a44b841f95",
+            "bytes": 174,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/breadcrumb-page.blade.php": {
+            "sha256": "3c5a99ac39e87ca5df23c3434b7be370934ce07bc36443a0c71a7b76ad43eba5",
+            "bytes": 185,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/breadcrumb-separator.blade.php": {
+            "sha256": "1fbd326ba90dfa01e976d28cb17b8c0e31b8128f4604428425a5b6537bea6a04",
+            "bytes": 252,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/breadcrumb.blade.php": {
+            "sha256": "5a565958011cdad225139e1a6c185e6cd971e7b7c843f20f91700a757b2557c4",
+            "bytes": 106,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/bulk-action-bar.blade.php": {
+            "sha256": "304243808a45ada5bfb857e389c333a2611c73335ec89ef7ba3bb65731e6c2d4",
+            "bytes": 1356,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/button.blade.php": {
+            "sha256": "24a72b0311f01b486e9c962a21df8c57b5eaa24988b14cb47f9b31c9e98fa85e",
+            "bytes": 3530,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/card-content.blade.php": {
+            "sha256": "4f3f913da0d0f3d22a1ce8afaa0553508e2e41b210b26d6607f614b41f172590",
+            "bytes": 83,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/card-description.blade.php": {
+            "sha256": "9b7669ed738250ee39bc1e6846c266dc59bc2c58291d16d31a13710ebb568e67",
+            "bytes": 112,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/card-header.blade.php": {
+            "sha256": "ff5c735f1ccd703362f2c047d80d739a818ed21a5a41e411b2188562973efe8d",
+            "bytes": 238,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/card-title.blade.php": {
+            "sha256": "27c76f0c84b4c82d3343f5f3fabe04e3a646b413ad60556977468d8e121f0c25",
+            "bytes": 103,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/card.blade.php": {
+            "sha256": "c62e095cac113e3c4138ec002040a5aa1fb34d06aa8829d4ee4e3c004888b89a",
+            "bytes": 683,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/chart.blade.php": {
+            "sha256": "01b3370365c820471659b98cff9f665af73832bb84d1bd5599825a6c351d50d1",
+            "bytes": 6127,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/checkbox.blade.php": {
+            "sha256": "643e2f1f87eee0b7973e463d18f43697851b54f556636b5bd7dc6e54b6b55a19",
+            "bytes": 3567,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/combobox-relationship.blade.php": {
+            "sha256": "67d81e9cbbbf45a11617257ac2ea07704e83f63377e244f776ae2f195e73199b",
+            "bytes": 19016,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/combobox.blade.php": {
+            "sha256": "abdad4921b615a4ae8e6364ef5bf8ba021f91b16814eb8b9559b62c6196bc16a",
+            "bytes": 17976,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/command-dialog.blade.php": {
+            "sha256": "7472774f16185a5df0aac33327ec1a70f6d05e48a22e79cffc56df7fc68360e4",
+            "bytes": 2400,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/command-empty.blade.php": {
+            "sha256": "1be3ebf29dcc5acdbec06432e9a339fbad1b4564dfcab824fc6694b167dc9a30",
+            "bytes": 157,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/command-group.blade.php": {
+            "sha256": "a39aec580b063b21089d9e942b4be2682f63b218bb05f0818199da05c9232ad9",
+            "bytes": 654,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/command-input.blade.php": {
+            "sha256": "617f7774c63a4ebf3b50224460943ab533859cb49666f50254758f998ed6a905",
+            "bytes": 1067,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/command-item.blade.php": {
+            "sha256": "bb563110b17d7823211111193a8e5ca7c4f7b3fd1f284c3930b905ca59e0b101",
+            "bytes": 1499,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/command-list.blade.php": {
+            "sha256": "c36eb076071715cc33567da900654d3479d1213ab89dbe0d152d5a2cebbf5310",
+            "bytes": 225,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/command-separator.blade.php": {
+            "sha256": "4940790cf6e00054ede9aae951525b866213acc965bb6ddc54af566b7b71728f",
+            "bytes": 290,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/command.blade.php": {
+            "sha256": "138b349b5a298e8c00c31cbbb1fcd29fd638912072d87a87e90c91a0d3408935",
+            "bytes": 339,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/data-table-controls.blade.php": {
+            "sha256": "b0898fceb4e982b35d98f3b118c93d829b61d75bdd5e0001424ff1d15c70ddae",
+            "bytes": 3788,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/data-table-filterbar.blade.php": {
+            "sha256": "47561c1a91bccd1ea6a8379b77afec0a2551dffeca48de036c9a2507a1b0d9c7",
+            "bytes": 3288,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/data-table.blade.php": {
+            "sha256": "9aa2f8175df0d30482066edcd1d1ee49185367e5e2278c882bb92669f0e6f9a8",
+            "bytes": 70795,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dialog-content.blade.php": {
+            "sha256": "dab7425d565dabb98a33451bdcb82d7c16acb44816233015ffe4e7d887f38e91",
+            "bytes": 4723,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dialog-header.blade.php": {
+            "sha256": "4e7a560d1ddd1ff86e77db72c551a626d628ae49045cbeab7440612a1d95d7ea",
+            "bytes": 125,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dialog-title.blade.php": {
+            "sha256": "b49d622f14dba6f92948af6011f4a7a5d3ee8c80a96c847e57165f1f0ab55074",
+            "bytes": 111,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dialog-trigger.blade.php": {
+            "sha256": "e6d09c1ffb46a7c08dba2208bd56e1600d2dfcedc6c272c654656566cdbe09c0",
+            "bytes": 616,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dialog.blade.php": {
+            "sha256": "593f4dbf16f17ed2cacc8c2ae49a560a7ec6af5885909df14a49c29fc732b08d",
+            "bytes": 754,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/drawer-content.blade.php": {
+            "sha256": "6211e89f4381d1291643bb49894997606dce6803d0a34ecdafefaf4840c73dd0",
+            "bytes": 3554,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/drawer-header.blade.php": {
+            "sha256": "5b493fdfeccc15a6d960f416852b0e3cb06fa6bc78f3b1f925d4f17bd2f3ba20",
+            "bytes": 271,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/drawer-title.blade.php": {
+            "sha256": "f12412bb9922b6723d534f48e75371c425a0a7dfc439159612dad7cc48194da5",
+            "bytes": 106,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/drawer-trigger.blade.php": {
+            "sha256": "492bb56131dffaf584b38f82413a2ebd07ef3df248109fbd0dc0efc9061ddcf0",
+            "bytes": 209,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/drawer.blade.php": {
+            "sha256": "cbcdf19b543ab8ff22743dee4bd6f29f3d525480340feaec37062c108c3f472a",
+            "bytes": 244,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dropdown-menu-content.blade.php": {
+            "sha256": "12793c87eba6ad924317240befaa262e1f36ce8ed86580999068aeb3112ea31a",
+            "bytes": 1986,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dropdown-menu-item.blade.php": {
+            "sha256": "3390856ff4838ae993be967bed1c33a535ce54f15fb59177003d46b56b0c071c",
+            "bytes": 496,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dropdown-menu-trigger.blade.php": {
+            "sha256": "524cb8b5c3781eb82ee6480d86d4dd01864435e16742b4a2a261e1e32ab5bbb4",
+            "bytes": 579,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/dropdown-menu.blade.php": {
+            "sha256": "bccbb7d86bae406b377944b2af2d01b2e81b0d9eefc1506e91b37400ae6e4a23",
+            "bytes": 167,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/empty-content.blade.php": {
+            "sha256": "8038465bb8201cfe7f0e679dadc275d01a406283213e4739008131afa6c53162",
+            "bytes": 163,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/empty-description.blade.php": {
+            "sha256": "293acc0275acf945049991e1e69ab582b567eddfc43a5e11a534a56d08464b2d",
+            "bytes": 187,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/empty-header.blade.php": {
+            "sha256": "1b73d73837a0f78d6d78788b3a4725a9ce1c965b0b435d68bca5aa2cf6a11118",
+            "bytes": 138,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/empty-media.blade.php": {
+            "sha256": "396c45df5548512035a1b0ee69cc2567d8d7bfb185ec0949a61c7eed92406e0d",
+            "bytes": 476,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/empty-title.blade.php": {
+            "sha256": "a2a311e9f3f485a480e1115cf930132be0b7441c834039eedf61943e0e38d87e",
+            "bytes": 112,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/empty.blade.php": {
+            "sha256": "b42c32e2969f4be06af344ab45273d548f315282b610a7f07e1f81f5661fe6d6",
+            "bytes": 202,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/facet-bar.blade.php": {
+            "sha256": "b126f9cfc2e8fa782427e84c2d08f68f67e9de40a06fc7104e0e06455de5e3c9",
+            "bytes": 614,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/file-upload.blade.php": {
+            "sha256": "e3c2e5883a2d3383838cba4867d11c6da7453662d6d78309d2f61b1c4a05023e",
+            "bytes": 22356,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/filter-tabs.blade.php": {
+            "sha256": "c9d7161680e13d7cb1ffcdcc797b3e6fb25ff9a4161714c4d6dbc78e94863615",
+            "bytes": 2157,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/gauge.blade.php": {
+            "sha256": "b05050904e4a07166aa087e436677734e39235d85bc95a7c823df14a2c02e26c",
+            "bytes": 2928,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/icon.blade.php": {
+            "sha256": "a05834d52cf7d2d9dcf703ea7cf51cbc4a519c3d117bee7ddcdfaeab310f3221",
+            "bytes": 1209,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/input.blade.php": {
+            "sha256": "e932bf1fc3e640707dfd3e8410bfc180a55cb9f3b742ad45d249e7cfefd36fdc",
+            "bytes": 5256,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/inspection-drawer.blade.php": {
+            "sha256": "9c101b45db8f828799f39fabc62288290b2c1fc75909bab9644e033d4619994c",
+            "bytes": 707,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/label.blade.php": {
+            "sha256": "b169c7906b22aef7f96ec78133a0be6372a343eb6146ffc54e4e91130b58fb2a",
+            "bytes": 293,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/media-thumb.blade.php": {
+            "sha256": "7e6c3549dd3e37377e5f2d876f304d7fe53891f370727ae768e9abaea42af119",
+            "bytes": 1111,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/menu-item.blade.php": {
+            "sha256": "b37c889ae8efe9d41157120bcca75e63ad760ffcc6d0f41b35e54b686d3c6ade",
+            "bytes": 3770,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/pagination-content.blade.php": {
+            "sha256": "b4f9d0d9e24ac0caa5ab0311c6214ce11ea5b20466a73e82aef18344419f102a",
+            "bytes": 121,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/pagination-ellipsis.blade.php": {
+            "sha256": "15d464ac2f24f392d3842033954f309753a89e73e190addb4880149c47771382",
+            "bytes": 253,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/pagination-item.blade.php": {
+            "sha256": "eb7bd5095593612477c9c921136fe318bca5326165c7097673740b257ccd1418",
+            "bytes": 73,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/pagination-link.blade.php": {
+            "sha256": "1706583659da6617f8e2cc4bdcec5fd8e9f01f44a02f7d793ef6244ac185dea6",
+            "bytes": 1182,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/pagination-next.blade.php": {
+            "sha256": "97d19e5c43e947d826136117705f6acaced164a796775718430e30fb7a320421",
+            "bytes": 647,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/pagination-previous.blade.php": {
+            "sha256": "d5bed2911fc4ebadae6fc6d2ce0d2a7a52327ca138446bb2357ada97609f679a",
+            "bytes": 654,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/pagination.blade.php": {
+            "sha256": "77b22b40034e560d2adf1891877632fa7cc5a463fa4db979d3a6bc914bb61137",
+            "bytes": 188,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/repeater.blade.php": {
+            "sha256": "f0387f4f0343a57d80c94ae86ee2fa3e08dc47aad242ffba8ee1dfde29668195",
+            "bytes": 15402,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/row-actions.blade.php": {
+            "sha256": "e17d6ba44ade433c19f844d34a35c4e22780f355175f49f6d9b9f06173772d4b",
+            "bytes": 5914,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/searchable-select.blade.php": {
+            "sha256": "7b10c58883d9e7724cf229ea5e1cfd5f5233f825c96a8c16d28dc5d7743596ad",
+            "bytes": 1621,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/select-content.blade.php": {
+            "sha256": "2fad54d65f6103024a301aaf57dfd851c7c0c71ac1747cad4ed501f393fcbf1f",
+            "bytes": 1699,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/select-item.blade.php": {
+            "sha256": "57c8335aeadef2b3132f238461cceb8c653cd3a66ef5c0db74e1ea71c59a573b",
+            "bytes": 2795,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/select-trigger.blade.php": {
+            "sha256": "1a5383d3062d70a515395c79fa5507cb2de1aec5d8d5d08d9cb775eca1b59577",
+            "bytes": 1617,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/select-value.blade.php": {
+            "sha256": "8f07074dade084623d7aca421e459835056b648f00bc9b709d33956844f3ec47",
+            "bytes": 1118,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/select.blade.php": {
+            "sha256": "6c5cc530ff4f8008cb83b0efaecbaa932f273982944e7d38ca6947bb8d77d462",
+            "bytes": 5383,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/separator.blade.php": {
+            "sha256": "d28f6c6078b6ca0b4638f73c06ba24df7ae3e7af9c6fd10dccaad4d35a17ee9f",
+            "bytes": 494,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sheet-content.blade.php": {
+            "sha256": "d68d54a53d3e7a61b2dcf0b5bd38f6dfa788457ac6e719c44e41073c55d80d38",
+            "bytes": 3324,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sheet-trigger.blade.php": {
+            "sha256": "0084e9ae40a02480439936e136d7f250f39282e4fbd48bd174bb354550f1cac0",
+            "bytes": 529,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sheet.blade.php": {
+            "sha256": "d3de0089fab72bca7c24986dc9fbb3302e4704b1da7e7d29e62884cc490d7f4b",
+            "bytes": 761,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-content.blade.php": {
+            "sha256": "42884cedafd4b5f2b0e03b0d656c5dd629c4501feaf6b0545e888c9dbc462c60",
+            "bytes": 755,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-footer.blade.php": {
+            "sha256": "293faf083603534256da5d3188dc4663282110e3d6f030e0d165149a8ecbe51b",
+            "bytes": 132,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-group-content.blade.php": {
+            "sha256": "5a11a0f5b8b02714a83cc1c7daede4e174aab91f410628534b69fddb43c364a0",
+            "bytes": 137,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-group.blade.php": {
+            "sha256": "9f5b76245fe95aa285c3fdf385049b0009cdaff40214fc7ad6ebab85e156dae1",
+            "bytes": 148,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-header.blade.php": {
+            "sha256": "3a6c9fd332196ae068423269059fe43611fc516f5b63d084f0037cf57f129b23",
+            "bytes": 132,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-input.blade.php": {
+            "sha256": "8752fb392cd7d146d27ac3e7a74678124abe4b1840c9cda036e25abb53ce0389",
+            "bytes": 283,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-inset.blade.php": {
+            "sha256": "7bd05ea882bfeb1eada9d8bd09e96e10c28446f6eb0f854ce4f315efbf99991e",
+            "bytes": 292,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-menu-button.blade.php": {
+            "sha256": "32ef7d29d2abedf7ea0f9e2d1f02a2749a59665aac6d4d7adc1cd6d38a18b9d2",
+            "bytes": 4454,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-menu-item.blade.php": {
+            "sha256": "127b9d6fd8e74be1b7c2defdb90af185d234420cb15ed1f52ac187fcfd76090f",
+            "bytes": 137,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-menu.blade.php": {
+            "sha256": "08cea2b91e15f851284c7e2ce3cb57aa8df76ac9d56a6bbe5314b801d068622e",
+            "bytes": 137,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-provider.blade.php": {
+            "sha256": "f8008dca46096f2ae5987d23f803f8e5166cac7dba96e03684709b8135564283",
+            "bytes": 2612,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-rail.blade.php": {
+            "sha256": "7ca2f1e664ede56ceb9c1b05c11eedaeabe0d057bdaf552d25a6a365440a97a2",
+            "bytes": 499,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar-trigger.blade.php": {
+            "sha256": "379ef972adb6cfb51dde65c29a915699d27d7b5ba8f7d4dea2e4bf4cf576c3bc",
+            "bytes": 759,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sidebar.blade.php": {
+            "sha256": "b7999c7286d86c25728e3bda75304b9b5aac0c595e07b0240596a179d786200d",
+            "bytes": 5411,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/skeleton.blade.php": {
+            "sha256": "d1f4b9e2c2933771297b2e12cbd6494df3a9c7ceb651a0b2543537391f27309c",
+            "bytes": 117,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sonner.blade.php": {
+            "sha256": "456bd62da7e528f1878e5606f22ce2cb9737715c58d6b2fb1a74f13f03e09114",
+            "bytes": 7669,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/sparkline.blade.php": {
+            "sha256": "f1fa6a815c9a432466bbab60ab53009fcdfb3635f6712b317a2b1d7d153cf8ce",
+            "bytes": 1834,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/spinner.blade.php": {
+            "sha256": "307dcf611cb4fe2b548d65ce44f8d48ca9f598842d8245985b4f3be4ddc8cf3a",
+            "bytes": 331,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/stat.blade.php": {
+            "sha256": "dad9e77b98d9824a41b1a96c27c6dbb17fd9102d474bdf3e5fa3d080a6475bb5",
+            "bytes": 3805,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/status-pill.blade.php": {
+            "sha256": "fba6bef2ec70c2a1724bfd364575642a54a587182c4e57617608547ea9d88cf1",
+            "bytes": 3224,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/switch.blade.php": {
+            "sha256": "2d9a1b7def42829cbb25f34a32d8da53261c11a76db598d5411a2a13d8d4c64a",
+            "bytes": 2978,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/table-cell.blade.php": {
+            "sha256": "26d32e4206aef0d6794e65cbbeb7861ef108c5aa556577bd96ad51866632cc1f",
+            "bytes": 183,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/table-head.blade.php": {
+            "sha256": "012d1677db1da8635e0704165e96d593a0ecb5da2010cbb668bc43ab1effd543",
+            "bytes": 287,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/textarea.blade.php": {
+            "sha256": "ccc75aecd639538f923fbd906fdce4d407496d04b8140acb793dc361c42bcad7",
+            "bytes": 2957,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/toggle.blade.php": {
+            "sha256": "60552e32e8857a355b980ada4e8b2bc8a61a605496f8efa84a80f8146b675dfb",
+            "bytes": 2507,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/tooltip-content.blade.php": {
+            "sha256": "4fcbc1e158dd060272b8721905a9739ce009566b99b8ab9914eba0accec9e9ea",
+            "bytes": 2733,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/tooltip.blade.php": {
+            "sha256": "25faa4710cffc2769892731bd3bcaeac541dba713575d93dfe19179956f1d53d",
+            "bytes": 528,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/week-strip.blade.php": {
+            "sha256": "c147b1db81a5283ab3307ca04e276cc0090f24bd039b680b7d3eb1cce588f210",
+            "bytes": 730,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/components/ui/widget-card.blade.php": {
+            "sha256": "d3b1f4941e3c77c827e82245dfe789f0aca541d4924685eba6a790e5f74eb7dc",
+            "bytes": 852,
+            "origin": "unrecorded",
+            "patches": [
+                "P6"
+            ]
+        },
+        "resources/stubs/starter/views/layouts/app.blade.php": {
+            "sha256": "bfbac67b6043ce5df1328f78b7df60f700a9d3943030a0a6483903318eb1e8b4",
+            "bytes": 29111,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/views/layouts/partials/admin-mode-switch.blade.php": {
+            "sha256": "6b89499ef0beddb06c07ee40ec93ec01c39e619a26f659ab87413cfc54f158db",
+            "bytes": 2080,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/views/layouts/partials/head.blade.php": {
+            "sha256": "5450ca10330e82c01a4cf7c5c5777fe6fb97fb209b9b2ea5083454898b15b33f",
+            "bytes": 991,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/views/layouts/partials/scripts.blade.php": {
+            "sha256": "1f982c98c64d2a5d6bbfe6fb377b9a32168fc95fa1dcba28595599b63f99f77a",
+            "bytes": 90,
+            "origin": "unrecorded",
+            "patches": []
+        },
+        "resources/stubs/starter/views/welcome.blade.php": {
+            "sha256": "501328b6f63a5724b39b8598a6c78b114b4a24f6e3f89aa1356e2617e70f6992",
+            "bytes": 59487,
+            "origin": "unrecorded",
+            "patches": []
+        }
+    },
+    "license": {
+        "repository": "MIT (LICENSE, Hereafter Solutions and LaraSlice contributors)",
+        "status": "GAP \u2014 if any snapshot file is upstream-authored rather than house-authored, its upstream license notice must be restored before redistribution claims. Do not assert upstream license terms from this manifest.",
+        "upstream_notice_in_snapshot": "none found \u2014 no copyright/license header in blatui.css, blatui-core.js or component blades (checked 2026-12-11)"
+    },
+    "patches": [
+        {
+            "area": "css/blatui.css tokens",
+            "change": "Canvas/sidebar faint-grey tone so cards lift off the page; muted-foreground and destructive darkened to WCAG AA 4.5:1; semantic success/warning/info tones added (preset-independent).",
+            "id": "P1"
+        },
+        {
+            "area": "css/blatui.css dimensions",
+            "change": "7 theme dimensions as data-* selectors (base, preset/data-theme, radius incl. 0.25, font, font-heading, shadow, spacing, tracking, input-style) + soul=enterprise composed preset (tight radius, flat shadows, muted chart ramp, tabular figures).",
+            "id": "P2"
+        },
+        {
+            "area": "css/blatui.css C10 mechanics",
+            "change": "Reduced-motion block, scroll-margin offset, Arabic-script font stack, RTL select chevron + icon flip, native-control .blat-* utilities, ls-nav-* sidebar component classes (Stage C-1).",
+            "id": "P3"
+        },
+        {
+            "area": "js/blatui-core.js theme store",
+            "change": "Server-saved brand theme seed (window.__lsTheme, Stage C-3), cross-document storage sync, darkMode policy (class/system/false), randomize/reset; Step 3: contract allow-lists, safe storage, radius default 0.25, data-mode/color-scheme sync.",
+            "id": "P4"
+        },
+        {
+            "area": "js/blatui-core.js behaviour",
+            "change": "Alpine ports of Radix slot/field behaviours ($blatModel, asChild-style merging), calendar mirroring react-day-picker, dynamic link fields (Stage C-5), Livewire-Alpine registration via alpine:init (blatui.js).",
+            "id": "P5"
+        },
+        {
+            "area": "views/components",
+            "change": "Blessed set only (conformance/ui/blessed-components.json, 118); 279 components quarantined 2026-12-09, not published. House components added (data-table family, filter-bar, facet-bar, inspection-drawer, bulk-action-bar, media-thumb, ai-copilot-bubble, layout blocks).",
+            "id": "P6"
+        }
+    ],
+    "role": "Adapter-zero default kit: vendored snapshot in resources/stubs/starter. slice:install publishes welcome/layouts/components/css/js from it (the 5 starter images are inventoried but NOT currently published by the installer \u2014 named gap). After publish the host owns the copies; this manifest pins what core shipped so upgrades/drift are diffable. sc-* sheet + replica kit are pinned under design_assets.",
+    "seam": {
+        "icons": "Semantic registry design-tokens/icons.json via LaraSlice\\Core\\Ui\\IconRegistry; views name icon:* roles, adapter glyph stays in the registry.",
+        "replacement_rule": "A different kit replaces this snapshot behind the same seams (tokens + x-ui.* component names + theme attributes); declarations and slice views do not change. Tier rules: DESIGN.md tier policy.",
+        "theme_runtime": "LaraSlice\\Support\\ThemeRuntime \u2014 one contract table for dimensions/defaults/allow-lists driving restorer, store, save validation and CSS selectors.",
+        "tokens": "Components consume canonical semantic variables only (--background, --primary, --radius, ... from design-tokens/tokens.json via tools/generate-tokens.php; blatui.css :root/.dark kept in sync by conformance test)."
+    },
+    "snapshot": {
+        "pinned_at": "2026-12-11",
+        "file_count": 142,
+        "total_bytes": 697340,
+        "tree_sha256": "15d9fdfd3d87179556e9d3cf781e3c454a0e2ed83110810a031b1ca376593e67",
+        "quarantined_component_count": 279
+    },
+    "upstream": {
+        "name": "BlatUI",
+        "snapshot_pin": "content-hash (see snapshot.tree_sha256)",
+        "version_pin": null,
+        "version_status": "UNRECORDED \u2014 no upstream version, commit or release tag exists anywhere in this repository (checked 2026-12-11). The snapshot below is pinned by content hash instead. Recording the true upstream version at next vendor refresh is a release blocker for any claim of upstream currency."
+    },
+    "design_assets": {
+        "resources/assets/sc-design-system.css": {
+            "sha256": "8dd8f6d5a73e36df10e9fbf394b93ceaec71ae39d8a10e57c2627c5b4b8ec5ea",
+            "bytes": 25104,
+            "origin": "house"
+        },
+        "resources/kits/replica.css": {
+            "sha256": "88527d02e1319f1559d543a0434146a1ab04ffb7650e06dbac24009ed786bb8a",
+            "bytes": 6710,
+            "origin": "house"
+        }
+    }
+}

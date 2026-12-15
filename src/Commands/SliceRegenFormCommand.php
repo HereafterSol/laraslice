@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\Artisan;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Generator\FormRegenerator;
@@ -17,11 +18,15 @@ use LaraSlice\Generator\FormRegenerator;
  */
 class SliceRegenFormCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:regen-form
                             {slice : Slice name (or use --path for a specific twin)}
                             {--path= : Explicit slice directory (disambiguates name twins)}
                             {--write : Apply the transplant (default is a dry-run report)}
-                            {--keep-staging : Keep the staging directory for a full diff}';
+                            {--keep-staging : Keep the staging directory for a full diff} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Regenerate an existing slice\'s form views (form/create/edit) from its manifest';
 

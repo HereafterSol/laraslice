@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DESIGN.md generator — generated, never hand-maintained.
  *
@@ -29,7 +30,7 @@ $fmtOklch = function (array $v): string {
 
     return $s.')';
 };
-$fmtDim = fn (array $v): string => $v['value'].$v['unit'];
+$fmtDim = fn (mixed $v): string => is_array($v) ? $v['value'].$v['unit'] : (string) $v;
 $fmtFont = fn (array $fonts): string => implode(', ', array_map(fn ($f) => str_contains($f, ' ') ? "'{$f}'" : $f, $fonts));
 
 $out = "---\n";
@@ -46,6 +47,9 @@ $out .= "rounded:\n";
 $out .= '  base: "'.$fmtDim($tokens['radius']['base']['$value'])."\"\n";
 $out .= "motion:\n";
 foreach (($tokens['motion'] ?? []) as $name => $tok) {
+    if (($tok['$type'] ?? null) !== 'duration') {
+        continue; // press-scale/easing/rules are prose tokens, not front-matter dims
+    }
     $out .= "  {$name}: \"".$fmtDim($tok['$value'])."\"\n";
 }
 $out .= "layout:\n";

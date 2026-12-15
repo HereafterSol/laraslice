@@ -2218,6 +2218,10 @@ window.__loadJsYaml = window.__loadJsYaml || function () {
         s.onload = function () { window.jsyaml ? resolve(window.jsyaml) : reject(new Error('js-yaml asset did not define the parser')); };
         s.onerror = function () { reject(new Error('js-yaml failed to load')); };
         document.head.appendChild(s);
+    }).catch(function (e) {
+        /* Never cache a rejection (R31): the next panel open retries. */
+        window.__jsYamlPromise = null;
+        throw e;
     });
     return window.__jsYamlPromise;
 };

@@ -403,7 +403,7 @@ function aiSettingsApp() {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="p-3 rounded-lg border border-border bg-card/40 text-xs">
                         <span class="font-bold text-foreground block">php artisan laraslice:mcp --test</span>
-                        <span class="text-muted-foreground text-[11px]">Run MCP self-test and verify 13 registered tools.</span>
+                        <span class="text-muted-foreground text-[11px]">Run MCP self-test and verify 19 registered tools.</span>
                     </div>
                     <div class="p-3 rounded-lg border border-border bg-card/40 text-xs">
                         <span class="font-bold text-foreground block">php artisan laraslice:skill:publish</span>

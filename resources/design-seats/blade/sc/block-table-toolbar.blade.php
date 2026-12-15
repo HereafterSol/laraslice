@@ -1,0 +1,2 @@
+{-- sc block table-toolbar --}
+<div class="sc-toolbar" data-block="table-toolbar" role="search"><input class="sc-input sc-toolbar-search" placeholder="Search staff" aria-label="Search staff"><select class="sc-select sc-toolbar-filter" aria-label="Status filter"><option>All statuses</option><option>Overdue</option></select><button class="sc-btn sc-btn-ghost">Export</button><button class="sc-btn sc-btn-primary">Add record</button></div>

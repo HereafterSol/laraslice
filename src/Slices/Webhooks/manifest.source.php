@@ -66,6 +66,7 @@ return [
             'icon' => 'webhook',
             'description' => 'Operational webhook retry policy. Changes apply immediately — no deploy or env edit needed. Each step is kept within the declared ceilings (5 seconds to 24 hours) and the schedule always runs fastest-first.',
             'fields' => [
+                ['handle' => 'enabled', 'key' => 'webhooks.enabled', 'label' => 'Enable Webhooks surface', 'type' => 'toggle', 'default' => '0', 'help' => 'Ships inert while off. Enabling registers the admin surface on the next request.'],
                 ['handle' => 'backoff_first_seconds', 'key' => 'webhooks.backoff_first_seconds', 'label' => 'First retry delay (seconds)', 'type' => 'number', 'default' => '60'],
                 ['handle' => 'backoff_second_seconds', 'key' => 'webhooks.backoff_second_seconds', 'label' => 'Second retry delay (seconds)', 'type' => 'number', 'default' => '300'],
                 ['handle' => 'backoff_third_seconds', 'key' => 'webhooks.backoff_third_seconds', 'label' => 'Third retry delay (seconds)', 'type' => 'number', 'default' => '1500', 'help' => 'Later attempts reuse the third delay until the max-attempts limit marks the delivery dead.'],

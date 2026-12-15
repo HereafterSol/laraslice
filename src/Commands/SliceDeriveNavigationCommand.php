@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -29,10 +30,14 @@ use LaraSlice\Core\Discovery\SliceManager;
  */
 class SliceDeriveNavigationCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:derive-navigation
                             {--probe= : Path to the source menu probe JSON}
                             {--hide-children : Hide non-menu child slices (FK-holding detail tables)}
-                            {--apply : Write navigation declarations to slice.yaml files}';
+                            {--apply : Write navigation declarations to slice.yaml files} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Derive slice navigation labels, groups, order and visibility from a source menu probe';
 

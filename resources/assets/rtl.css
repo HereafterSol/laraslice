@@ -1,0 +1,23 @@
+/* LaraSlice RTL layer (P1 i18n).
+   Rule: layout CSS uses LOGICAL properties only, so dir=rtl flips the
+   page with no second stylesheet. This file carries the few things
+   logical properties cannot express (directional icons, numerals). */
+
+/* Directional icons (chevrons/arrows) mirror in RTL; symmetric icons don't. */
+[dir="rtl"] .rtl-flip { transform: scaleX(-1); }
+
+/* Numbers, dates, codes and latin identifiers stay LTR inside RTL text. */
+[dir="rtl"] .ltr-embed, [dir="rtl"] bdi, [dir="rtl"] code { direction: ltr; unicode-bidi: embed; }
+
+/* Arabic/Urdu script needs more line-height; letter-spacing breaks joining. */
+[dir="rtl"] body { line-height: 1.7; letter-spacing: normal; }
+[dir="rtl"] .uppercase, [dir="rtl"] [class*="tracking-"] { letter-spacing: normal; text-transform: none; }
+
+/* Logical helpers for hand-written CSS (prefer these over left/right). */
+.ms-auto { margin-inline-start: auto; }
+.me-auto { margin-inline-end: auto; }
+.text-start { text-align: start; }
+.text-end { text-align: end; }
+.border-s { border-inline-start: 1px solid currentColor; }
+.inset-s-0 { inset-inline-start: 0; }
+.inset-e-0 { inset-inline-end: 0; }

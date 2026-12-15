@@ -178,6 +178,25 @@ class AuthenticationHardeningTest extends TestCase
         $this->assertSame([], $allow);
     }
 
+    public function test_passkeys_enabled_toggle_hides_button_and_404s_endpoints(): void
+    {
+        // Default on: button visible, options endpoint answers.
+        $this->get('/login')->assertOk()->assertSee('Sign in with Passkey / Biometrics');
+        $this->getJson('/login/passkey/options')->assertOk();
+
+        config(['laraslice.auth.passkeys_enabled' => false]);
+
+        $this->get('/login')->assertOk()->assertDontSee('Sign in with Passkey / Biometrics');
+        $this->getJson('/login/passkey/options')->assertNotFound();
+        $this->postJson('/login/passkey/verify', [])->assertNotFound();
+        $this->getJson('/login/passkey/enroll-options')->assertNotFound();
+        $this->postJson('/login/passkey/enroll-verify', [])->assertNotFound();
+        // Password sign-in remains available while passkeys are off.
+        $this->makeUser(['email' => 'nopasskey@example.test']);
+        $this->post('/login', ['email' => 'nopasskey@example.test', 'password' => 'correct-horse-battery']);
+        $this->assertAuthenticated();
+    }
+
     public function test_api_login_enforces_mfa_and_issues_sanctum_tokens(): void
     {
         $this->requireMfaForEveryone();
@@ -221,7 +240,9 @@ class AuthenticationHardeningTest extends TestCase
         $user = $this->makeUser();
         $this->enrolTotp($user);
 
-        $response = $this->actingAs($user)->post('/admin/users/settings/2fa/regenerate-recovery-codes');
+        // Regeneration is a step-up action (P0 Left): confirm password inline.
+        $response = $this->actingAs($user)->post('/admin/users/settings/2fa/regenerate-recovery-codes',
+            ['current_password' => 'correct-horse-battery']);
         $codes = session('recovery_codes');
         $this->assertCount(8, $codes);
 

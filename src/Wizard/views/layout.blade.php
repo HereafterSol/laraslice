@@ -11,6 +11,9 @@
          through the host theme's .dark palette (the <html> class above); its
          amber primary is scoped to this page through the theme variables,
          replacing the old CDN Tailwind config. --}}
+    {{-- Theme runtime contract: brand dimensions + fixed-dark identity. --}}
+    <meta name="color-scheme" content="dark">
+    {!! \LaraSlice\Support\ThemeRuntime::restorerScriptTag(\LaraSlice\Support\SettingsUi::savedTheme(), null, true) !!}
     @if(file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif

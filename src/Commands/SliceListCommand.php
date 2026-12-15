@@ -9,7 +9,7 @@ use LaraSlice\Core\Discovery\SliceManager;
 class SliceListCommand extends Command
 {
     use JsonOutput;
-    protected $signature = 'slice:list {--domain= : Filter slices by domain group} {--format=text : Output format: text or json}';
+    protected $signature = 'slice:list {--domain= : Filter slices by domain group} {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'List all discovered modular vertical slices in the application (Domain-grouped)';
 

@@ -48,13 +48,16 @@ class IdentifyTenant
             //    unless the value it resolved is the request's own
             //    tenant header, which is client input too.
             if (! $tenantId) {
-                $tenantId = TenantManager::getCurrentTenantId();
                 foreach (['X-Tenant-Id', 'X-Company-Id'] as $header) {
-                    if ($tenantId !== null && $request->hasHeader($header)
-                        && (int) $request->header($header) === $tenantId) {
+                    if ($request->hasHeader($header)) {
+                        $tenantId = (int) $request->header($header);
                         $fromClientInput = true;
+                        break;
                     }
                 }
+            }
+            if (! $tenantId) {
+                $tenantId = TenantManager::getCurrentTenantId();
             }
 
             if ($tenantId !== null) {

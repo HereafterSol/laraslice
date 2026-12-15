@@ -3,19 +3,24 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Console\ConfirmableTrait;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Generator\SliceSeederService;
 
 class SliceSeedCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     use ConfirmableTrait;
 
     protected $signature = 'slice:seed 
                             {slice? : The name of the slice to seed} 
                             {--domain= : Seed all slices within a domain} 
                             {--count=10 : Number of sample records to generate per model}
-                            {--force : Allow seeding demo data in production}';
+                            {--force : Allow seeding demo data in production} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Seed realistic demo and relational data into modular slice tables';
 

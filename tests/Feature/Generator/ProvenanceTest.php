@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use Illuminate\Support\Carbon;
 use LaraSlice\Generator\Provenance;
 use LaraSlice\Generator\SliceGenerator;
 use LaraSlice\Generator\SliceModifier;
@@ -93,12 +94,31 @@ final class ProvenanceTest extends TestCase
 
     public function test_regeneration_gate_same_declaration_byte_identical_trees(): void
     {
-        $a = (new SliceGenerator($this->slicesPath.'/a', 'App\\Slices'))->generate('Fieldnote', $this->fields());
-        $b = (new SliceGenerator($this->slicesPath.'/b', 'App\\Slices'))->generate('Fieldnote', $this->fields());
+        // Deterministic clock (Round 13 WS-B): the migration
+        // filename carries a Y_m_d_His timestamp, so two
+        // regenerations straddling a wall-clock second boundary
+        // produced different trees with identical file contents
+        // (the Round 12 full-suite timing flake). The generator
+        // reads the Carbon clock, so freeze it -- no sleeping,
+        // no assertion weakened; the frozen filename itself is
+        // asserted exactly below.
+        Carbon::setTestNow('2026-12-14 07:21:21');
+        try {
+            $a = (new SliceGenerator($this->slicesPath.'/a', 'App\\Slices'))->generate('Fieldnote', $this->fields());
+            $b = (new SliceGenerator($this->slicesPath.'/b', 'App\\Slices'))->generate('Fieldnote', $this->fields());
+        } finally {
+            Carbon::setTestNow();
+        }
         $this->assertSame(Provenance::hashTree($a), Provenance::hashTree($b), 'Regenerating the same declaration must produce a byte-identical tree.');
         $pa = Provenance::read($a);
         $pb = Provenance::read($b);
         $this->assertSame($pa['files'], $pb['files']);
         $this->assertSame($pa['declaration_hash'], $pb['declaration_hash']);
+        $this->assertArrayHasKey(
+            'Migrations/2026_12_14_072121_create_fieldnotes_table.php',
+            $pa['files'],
+            'Migration filename must come from the (freezable) Carbon clock.'
+        );
+        $this->assertSame($pa['generated_at'], $pb['generated_at']);
     }
 }

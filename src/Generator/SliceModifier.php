@@ -110,7 +110,7 @@ class SliceModifier
         }
 
         // 1. Generate ONE single consolidated migration
-        $timestamp = date('Y_m_d_His');
+        $timestamp = now()->format('Y_m_d_His');
         $migrationSlug = count($fields) === 1
             ? 'add_'.Str::snake($fields[0]['name'])."_to_{$tableName}_table"
             : "update_{$tableName}_table_add_".count($fields).'_columns';
@@ -1369,7 +1369,7 @@ REL;
 
     private function nextMigrationTimestamp(string $sliceDir): string
     {
-        $timestamp = date('Y_m_d_His');
+        $timestamp = now()->format('Y_m_d_His');
         $latest = null;
         foreach (glob($sliceDir.'/Migrations/*.php') ?: [] as $migration) {
             if (preg_match('/^(\d{4}_\d{2}_\d{2}_\d{6})_/', basename($migration), $matches) === 1) {
@@ -1683,7 +1683,7 @@ REL;
 
         // 3. Generate Consolidated Migration if any schema changes
         $migrationFile = null;
-        $timestamp = date('Y_m_d_His');
+        $timestamp = now()->format('Y_m_d_His');
         if (! empty($upStatements)) {
             $migrationSlug = "update_{$tableName}_table_sync_schema";
             $migrationFile = $sliceDir."/Migrations/{$timestamp}_{$migrationSlug}.php";

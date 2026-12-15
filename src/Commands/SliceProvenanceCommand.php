@@ -19,7 +19,7 @@ final class SliceProvenanceCommand extends Command
 {
     use JsonOutput;
 
-    protected $signature = 'slice:provenance {slice : Slice name (directory under the slices path)} {--format=text : Output format: text or json}';
+    protected $signature = 'slice:provenance {slice : Slice name (directory under the slices path)} {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Verify a generated slice against its provenance manifest (hand-edit boundary)';
 

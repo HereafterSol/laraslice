@@ -3,14 +3,19 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\File;
 
 class SlicePublishCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:publish 
                             {slice? : The name of the core slice to publish (e.g. Users, Roles, Settings, Auth, Products)}
                             {--all : Publish all core slices into the application}
-                            {--force : Overwrite existing slices in app/Slices}';
+                            {--force : Overwrite existing slices in app/Slices} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Publish core LaraSlice slices into app/Slices for deep customization and project-level ownership';
 
@@ -31,6 +36,13 @@ class SlicePublishCommand extends Command
             $slicesToPublish = $availableSlices;
         } else {
             $sliceName = $this->argument('slice');
+            if (! $sliceName && $this->wantsJson()) {
+                // JSON mode never prompts: an agent must name the
+                // slice (or --all) instead of inheriting a default.
+                $this->error('slice:publish --json requires a slice name or --all.');
+
+                return self::FAILURE;
+            }
             if (! $sliceName) {
                 $choice = $this->choice(
                     'Which core slice would you like to publish to app/Slices?',

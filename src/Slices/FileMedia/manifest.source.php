@@ -66,6 +66,7 @@ return [
             'icon' => 'image',
             'description' => 'Operational media options. Changes apply immediately — no deploy or env edit needed. Allowed types can only be narrowed here, never widened past the declared list.',
             'fields' => [
+                ['handle' => 'enabled', 'key' => 'media.enabled', 'label' => 'Enable Media surface', 'type' => 'toggle', 'default' => '0', 'help' => 'Ships inert while off. Enabling registers the admin surface on the next request.'],
                 ['handle' => 'max_file_bytes', 'key' => 'media.max_file_bytes', 'label' => 'Max file size', 'type' => 'bytes_mb', 'default' => '10485760', 'help' => 'Applies to new uploads.'],
                 ['handle' => 'quota_files', 'key' => 'media.quota_files', 'label' => 'Per-user file quota (0 = unlimited)', 'type' => 'number', 'default' => '0'],
                 ['handle' => 'quota_bytes', 'key' => 'media.quota_bytes', 'label' => 'Per-user storage quota', 'type' => 'bytes_mb', 'default' => '0', 'help' => '0 = unlimited.'],

@@ -1293,6 +1293,7 @@
 /*  DIMENSION 3 — Radius. Switch: <html data-radius="…">                       */
 /* ========================================================================== */
 [data-radius='0'] { --radius: 0rem; }
+[data-radius='0.25'] { --radius: 0.25rem; }
 [data-radius='0.3'] { --radius: 0.3rem; }
 [data-radius='0.5'] { --radius: 0.5rem; }
 [data-radius='0.625'] { --radius: 0.625rem; }
@@ -1518,12 +1519,14 @@
 @keyframes blat-marquee-y { to { transform: translateY(-50%); } }
 
 /* ========================================================================== */
-/*  SOUL — Enterprise (composed preset). Switch: <html data-soul="enterprise"> */
+/*  SOUL — Enterprise (composed preset). Switch: <html data-soul="enterprise">   */
+/*  :where() = zero specificity: soul supplies DEFAULTS only; an explicit       */
+/*  data-radius/data-shadow dimension always wins (agy NF-01 cascade fix).      */
 /*  One attribute composed from the dimensions: tight radius, flat shadows,   */
 /*  a muted chart ramp, tabular figures on data tables. The default Soul is   */
 /*  unchanged; a project opts in when it wants the enterprise register.       */
 /* ========================================================================== */
-[data-soul='enterprise'] {
+:where([data-soul='enterprise']) {
     --radius: 0.25rem;
     --shadow-2xs: 0 1px 2px 0px oklch(0 0 0 / 0.03);
     --shadow-xs: 0 1px 2px 0px oklch(0 0 0 / 0.03);
@@ -1539,7 +1542,7 @@
     --chart-4: oklch(0.62 0.08 60);
     --chart-5: oklch(0.52 0.06 320);
 }
-[data-soul='enterprise'] table {
+:where([data-soul='enterprise']) table {
     font-variant-numeric: tabular-nums;
 }
 

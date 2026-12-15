@@ -20,8 +20,8 @@ Route::middleware(['web'])->group(function () {
     // FIDO2 / WebAuthn Passkeys Authentication & Enrollment
     Route::get('/login/passkey/options', [AuthWebController::class, 'passkeyLoginOptions'])->name('login.passkey.options');
     Route::post('/login/passkey/verify', [AuthWebController::class, 'passkeyLoginVerify'])->middleware('throttle:laraslice-login')->name('login.passkey.verify');
-    Route::get('/login/passkey/enroll-options', [AuthWebController::class, 'passkeyEnrollOptions'])->name('login.passkey.enroll.options');
-    Route::post('/login/passkey/enroll-verify', [AuthWebController::class, 'passkeyEnrollVerify'])->name('login.passkey.enroll.verify');
+    Route::get('/login/passkey/enroll-options', [AuthWebController::class, 'passkeyEnrollOptions'])->middleware('throttle:laraslice-mfa')->name('login.passkey.enroll.options');
+    Route::post('/login/passkey/enroll-verify', [AuthWebController::class, 'passkeyEnrollVerify'])->middleware('throttle:laraslice-mfa')->name('login.passkey.enroll.verify');
 
     // Team-mode OIDC SSO (client IdP + air-gapped on-prem IdP)
     Route::get('/auth/oidc/{provider}/redirect', [OidcController::class, 'redirect'])->name('auth.oidc.redirect');

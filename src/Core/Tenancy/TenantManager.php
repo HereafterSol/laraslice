@@ -56,16 +56,22 @@ class TenantManager
 
         $tenantKey = Config::get('laraslice.tenancy.tenant_key', 'company_id');
 
-        // 1. Session active company / tenant
-        if (Session::has('active_tenant_id')) {
-            return (int) Session::get('active_tenant_id');
-        }
-        if (Session::has('active_company_id')) {
-            return (int) Session::get('active_company_id');
+        $user = auth()->user();
+
+        // 1. Session active company / tenant — a claim, honoured only
+        // for a caller who actually belongs to that tenant. An
+        // anonymous session/header can never establish scope.
+        foreach (['active_tenant_id', 'active_company_id'] as $sessionKey) {
+            if (Session::has($sessionKey)) {
+                $claimed = (int) Session::get($sessionKey);
+                if ($user && static::userMayActInTenant($user, $claimed)) {
+                    return $claimed;
+                }
+                break;
+            }
         }
 
         // 2. Authenticated user attribute
-        $user = auth()->user();
         if ($user) {
             if (isset($user->{$tenantKey}) && $user->{$tenantKey} !== null) {
                 return (int) $user->{$tenantKey};
@@ -78,12 +84,15 @@ class TenantManager
             }
         }
 
-        // 3. Request Header (API / Webhooks)
-        if (request()->hasHeader('X-Tenant-Id')) {
-            return (int) request()->header('X-Tenant-Id');
-        }
-        if (request()->hasHeader('X-Company-Id')) {
-            return (int) request()->header('X-Company-Id');
+        // 3. Request Header (API / Webhooks) — same membership rule.
+        foreach (['X-Tenant-Id', 'X-Company-Id'] as $header) {
+            if (request()->hasHeader($header)) {
+                $claimed = (int) request()->header($header);
+                if ($user && static::userMayActInTenant($user, $claimed)) {
+                    return $claimed;
+                }
+                break;
+            }
         }
 
         return null;
@@ -93,7 +102,7 @@ class TenantManager
      * Membership check for client-supplied scope (G2, 9 Dec 2026;
      * C7 rule 2 + rule 6): a caller may establish tenant context for
      * a tenant only when they actually belong to it. Belonging means:
-     *  - the caller holds a platform role (super-admin / super-dev —
+     *  - the caller is super-admin (or super-dev under scope 'all' —
      *    the declared platform-admin exception), or
      *  - the caller's own tenant attribute (the configured tenant
      *    key, then company_id / tenant_id) equals the tenant, or
@@ -110,7 +119,8 @@ class TenantManager
 
         try {
             if (\LaraSlice\Core\Security\Access::isSuperAdmin($user)
-                || \LaraSlice\Core\Security\Access::isSuperDev($user)) {
+                || (\LaraSlice\Core\Security\Access::isSuperDev($user)
+                    && \LaraSlice\Core\Security\Access::superDevScope() === 'all')) {
                 return true;
             }
         } catch (\Throwable) {

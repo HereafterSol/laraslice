@@ -1,0 +1,2 @@
+{-- sc-tabs: Blade seat, contract data-primitive="tabs" (docs/design/SEAT-RENDERERS.md) --}
+<div class="sc-tabs" data-primitive="tabs" data-state="default" role="tablist" aria-label="Register views"><button role="tab" aria-selected="true" class="sc-tab">All staff</button><button role="tab" aria-selected="false" class="sc-tab">Overdue</button><button role="tab" aria-selected="false" class="sc-tab">Expiring</button></div>

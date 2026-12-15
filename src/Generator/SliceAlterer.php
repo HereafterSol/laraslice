@@ -283,7 +283,7 @@ PHP;
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
-        $timestamp = time();
+        $timestamp = now()->timestamp;
         do {
             $path = $dir.'/'.date('Y_m_d_His', $timestamp)."_add_columns_to_{$table}_table.php";
             $timestamp++;

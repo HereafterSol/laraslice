@@ -74,9 +74,9 @@ class WorkflowWebController extends Controller
         $workflow = Workflow::create([
             'name' => $validated['name'],
             'slug' => Str::snake($validated['slug']),
-            'domain' => $validated['domain'],
-            'slice_name' => $validated['slice_name'],
-            'entity_model' => $validated['entity_model'],
+            'domain' => $validated['domain'] ?? null,
+            'slice_name' => $validated['slice_name'] ?? null,
+            'entity_model' => $validated['entity_model'] ?? null,
             'is_active' => true,
         ]);
 
@@ -84,7 +84,7 @@ class WorkflowWebController extends Controller
         WorkflowState::create([
             'workflow_id' => $workflow->id,
             'slug' => 'draft',
-            'label' => $validated['initial_state_label'] ?: 'Draft',
+            'label' => ($validated['initial_state_label'] ?? null) ?: 'Draft',
             'badge_color' => 'slate',
             'icon' => 'file-text',
             'is_initial' => true,
@@ -126,9 +126,9 @@ class WorkflowWebController extends Controller
             'workflow_id' => $workflow->id,
             'slug' => $slug,
             'label' => $validated['label'],
-            'badge_color' => $validated['badge_color'] ?: 'slate',
-            'icon' => $validated['icon'] ?: 'circle',
-            'sla_hours' => $validated['sla_hours'] ?: null,
+            'badge_color' => ($validated['badge_color'] ?? null) ?: 'slate',
+            'icon' => ($validated['icon'] ?? null) ?: 'circle',
+            'sla_hours' => ($validated['sla_hours'] ?? null) ?: null,
             'is_initial' => ! empty($validated['is_initial']),
             'is_terminal' => ! empty($validated['is_terminal']),
             'position' => $maxPos + 10,
@@ -152,8 +152,8 @@ class WorkflowWebController extends Controller
 
         $state->update([
             'label' => $validated['label'],
-            'badge_color' => $validated['badge_color'] ?: 'slate',
-            'sla_hours' => $validated['sla_hours'] ?: null,
+            'badge_color' => ($validated['badge_color'] ?? null) ?: 'slate',
+            'sla_hours' => ($validated['sla_hours'] ?? null) ?: null,
             'is_terminal' => ! empty($validated['is_terminal']),
             'is_initial' => ! empty($validated['is_initial']),
         ]);
@@ -206,8 +206,8 @@ class WorkflowWebController extends Controller
             'label' => $validated['label'],
             'from_state_slug' => $validated['from_state_slug'],
             'to_state_slug' => $validated['to_state_slug'],
-            'button_color' => $validated['button_color'] ?: 'primary',
-            'permission_gate' => $validated['permission_gate'] ?: null,
+            'button_color' => ($validated['button_color'] ?? null) ?: 'primary',
+            'permission_gate' => ($validated['permission_gate'] ?? null) ?: null,
             'requires_remarks' => ! empty($validated['requires_remarks']),
             'requires_attachment' => ! empty($validated['requires_attachment']),
             'position' => $maxPos + 10,
@@ -216,9 +216,9 @@ class WorkflowWebController extends Controller
         if (! empty($validated['routing_type']) || ! empty($validated['target_role']) || ! empty($validated['target_department'])) {
             WorkflowRoutingRule::create([
                 'transition_id' => $transition->id,
-                'routing_type' => $validated['routing_type'] ?: 'role',
-                'target_role' => $validated['target_role'] ?: null,
-                'target_department' => $validated['target_department'] ?: null,
+                'routing_type' => ($validated['routing_type'] ?? null) ?: 'role',
+                'target_role' => ($validated['target_role'] ?? null) ?: null,
+                'target_department' => ($validated['target_department'] ?? null) ?: null,
                 'notify_parties' => true,
             ]);
         }
@@ -248,8 +248,8 @@ class WorkflowWebController extends Controller
             'label' => $validated['label'],
             'from_state_slug' => $validated['from_state_slug'],
             'to_state_slug' => $validated['to_state_slug'],
-            'button_color' => $validated['button_color'] ?: 'primary',
-            'permission_gate' => $validated['permission_gate'] ?: null,
+            'button_color' => ($validated['button_color'] ?? null) ?: 'primary',
+            'permission_gate' => ($validated['permission_gate'] ?? null) ?: null,
             'requires_remarks' => ! empty($validated['requires_remarks']),
             'requires_attachment' => ! empty($validated['requires_attachment']),
         ]);
@@ -258,9 +258,9 @@ class WorkflowWebController extends Controller
             $transition->routingRule()->updateOrCreate(
                 ['transition_id' => $transition->id],
                 [
-                    'routing_type' => $validated['routing_type'] ?: 'role',
-                    'target_role' => $validated['target_role'] ?: null,
-                    'target_department' => $validated['target_department'] ?: null,
+                    'routing_type' => ($validated['routing_type'] ?? null) ?: 'role',
+                    'target_role' => ($validated['target_role'] ?? null) ?: null,
+                    'target_department' => ($validated['target_department'] ?? null) ?: null,
                     'notify_parties' => true,
                 ]
             );

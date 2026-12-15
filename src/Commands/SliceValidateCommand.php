@@ -13,7 +13,7 @@ class SliceValidateCommand extends Command
     protected $signature = 'slice:validate
                             {path? : Path to a slice.yaml (omit with --all)}
                             {--all : Validate every discovered slice manifest}
-                            {--schema= : Override path to slice-v0.1.json} {--format=text : Output format: text or json}';
+                            {--schema= : Override path to slice-v0.1.json} {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Validate slice YAML/JSON against Slice YAML v0.1 (closed formatters & field types)';
 

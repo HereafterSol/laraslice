@@ -2,7 +2,7 @@
  "profile": "C10 UI Profile v0.1",
  "derived": "2026-12-09",
  "derivation": "Reachable from slice views + starter layouts/blocks + PHP generator references, plus media-pilot and form-contract needs (empty state family, file-upload, pagination family, select family, checkbox, switch, skeleton). Transitive closure over component-to-component references. media-thumb added in Step 4 (media pilot need). Reference mechanisms include <x-ui.*> tags, @include('components.ui.*') and PHP-emitted names (Step 5 workbench catch).",
- "count": 115,
+ "count": 118,
  "components": [
   "ai-copilot-bubble",
   "alert-dialog",

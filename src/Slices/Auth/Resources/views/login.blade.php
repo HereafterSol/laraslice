@@ -83,6 +83,7 @@
                 </button>
             </form>
 
+            @if(\LaraSlice\Slices\Users\Services\WebAuthnService::enabled())
             <!-- Divider -->
             <div class="relative my-5">
                 <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-800"></div></div>
@@ -97,6 +98,7 @@
                 </button>
                 <p class="text-[11px] text-slate-500 text-center mt-2">1-tap instant sign in via Windows Hello, Touch ID, or Face ID</p>
             </div>
+            @endif
         </div>
 
         <div class="text-center mt-6 text-xs text-slate-500">

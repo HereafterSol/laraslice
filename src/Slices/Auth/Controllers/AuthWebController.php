@@ -101,7 +101,7 @@ class AuthWebController extends Controller
         ]);
 
         // Check if user has an active, confirmed factor (Passkey OR Authenticator TOTP)
-        $hasPasskeys = $user->passkeys()->whereNull('revoked_at')->exists();
+        $hasPasskeys = WebAuthnService::enabled() && $user->passkeys()->whereNull('revoked_at')->exists();
         $hasTotp = in_array($user->mfa_channel, ['totp', 'both']) && ! empty($user->mfa_confirmed_at) && ! empty($user->mfa_secret);
         $isEnrolled = ($hasPasskeys || $hasTotp);
 
@@ -148,7 +148,7 @@ class AuthWebController extends Controller
             return redirect()->route('login')->with('error', 'Session timed out. Please sign in again.');
         }
 
-        $hasPasskeys = $user->passkeys()->whereNull('revoked_at')->exists();
+        $hasPasskeys = WebAuthnService::enabled() && $user->passkeys()->whereNull('revoked_at')->exists();
         $hasTotp = in_array($user->mfa_channel, ['totp', 'both']) && ! empty($user->mfa_confirmed_at) && ! empty($user->mfa_secret);
 
         if (! $hasPasskeys && ! $hasTotp) {
@@ -364,7 +364,8 @@ class AuthWebController extends Controller
             'secret' => $user->mfa_secret,
             'otpauthUri' => $otpauthUri,
             'qrSvg' => $qr->svg($otpauthUri),
-            'preferredMethod' => SecurityPolicyService::preferredMethodFor($user),
+            'preferredMethod' => WebAuthnService::enabled() ? SecurityPolicyService::preferredMethodFor($user) : 'totp',
+            'passkeysEnabled' => WebAuthnService::enabled(),
         ]);
     }
 
@@ -389,7 +390,7 @@ class AuthWebController extends Controller
         }
 
         // Lock in confirmation
-        $hasPasskeys = $user->passkeys()->whereNull('revoked_at')->exists();
+        $hasPasskeys = WebAuthnService::enabled() && $user->passkeys()->whereNull('revoked_at')->exists();
         $user->mfa_channel = $hasPasskeys ? 'both' : 'totp';
         $user->mfa_confirmed_at = now();
         $user->save();
@@ -434,6 +435,7 @@ class AuthWebController extends Controller
      */
     public function passkeyEnrollOptions(Request $request): JsonResponse
     {
+        WebAuthnService::abortUnlessEnabled();
         $user = $this->pendingUser();
         if (! $user) {
             return response()->json(['error' => 'Unauthenticated session'], 401);
@@ -454,6 +456,7 @@ class AuthWebController extends Controller
      */
     public function passkeyEnrollVerify(Request $request): JsonResponse
     {
+        WebAuthnService::abortUnlessEnabled();
         $user = $this->pendingUser();
         if (! $user) {
             return response()->json(['success' => false, 'message' => 'Session expired. Please sign in again.'], 401);
@@ -527,12 +530,12 @@ class AuthWebController extends Controller
      */
     public function passkeyLoginOptions(Request $request): JsonResponse
     {
-        // Username-first: offer only the pending (or named) account's credentials.
-        // With neither, the browser falls back to discoverable passkeys.
+        WebAuthnService::abortUnlessEnabled();
+        // Only a password-verified pending-MFA session may learn its own
+        // credential ids. A caller-supplied email must never disclose
+        // another account's credential ids (enumeration + targeting);
+        // anonymous sign-in uses discoverable passkeys instead.
         $user = $this->pendingUser();
-        if (! $user && $request->filled('email')) {
-            $user = $this->attempts->findUser((string) $request->query('email'));
-        }
 
         $service = new WebAuthnService;
         $options = $service->getLoginArgs($user);
@@ -545,6 +548,7 @@ class AuthWebController extends Controller
      */
     public function passkeyLoginVerify(Request $request): JsonResponse
     {
+        WebAuthnService::abortUnlessEnabled();
         $request->validate([
             'clientDataJSON' => 'required|string',
             'authenticatorData' => 'required|string',
@@ -641,11 +645,12 @@ class AuthWebController extends Controller
     protected function markMfaVerified(): void
     {
         session(['mfa_verified_at' => now()->timestamp]);
+        \LaraSlice\Core\Security\Access::markStepUp();
     }
 
     protected function hasEnrolledFactor(User $user): bool
     {
-        return $user->passkeys()->whereNull('revoked_at')->exists()
+        return (WebAuthnService::enabled() && $user->passkeys()->whereNull('revoked_at')->exists())
             || (in_array($user->mfa_channel, ['totp', 'both']) && ! empty($user->mfa_confirmed_at) && ! empty($user->mfa_secret));
     }
 
@@ -673,6 +678,11 @@ class AuthWebController extends Controller
      */
     protected function homeUrl(): string
     {
+        $configured = config('laraslice.auth.home_url');
+        if (is_string($configured) && $configured !== '') {
+            return url($configured);
+        }
+
         return Route::has('dashboard') ? route('dashboard') : url('/admin/users/settings');
     }
 }

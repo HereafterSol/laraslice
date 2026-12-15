@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Generator\SliceAbsorber;
@@ -31,11 +32,15 @@ use Symfony\Component\Yaml\Yaml;
  */
 class SliceAbsorbCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:absorb
                             {slice? : Slice name (omit with --all, or use --path for a specific twin)}
                             {--path= : Explicit slice directory (disambiguates name twins)}
                             {--all : Analyse every discovered slice}
-                            {--write : Write the declarable proposals into the Hearts (default is a dry-run report)}';
+                            {--write : Write the declarable proposals into the Hearts (default is a dry-run report)} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Absorb hand knowledge from a slice\'s generated artefacts back into its Heart (reverse of slice:regen-artefacts)';
 

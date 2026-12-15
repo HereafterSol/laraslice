@@ -6,6 +6,8 @@
 
 <h1 align="center">🍰 LaraSlice Framework</h1>
 
+> **AI agents:** start at [`llms.txt`](llms.txt) — the load ladder with token costs; never load the whole tree.
+
 <p align="center">
   <strong>Clean Architecture & Autonomous Vertical Slice Modular Framework for Laravel & Flutter</strong><br>
   <em>Engineered with purpose by <a href="https://hereaftersol.com" target="_blank">Hereafter Solutions (H. Sol)</a> • Digital Marketing & Growth by <a href="https://brandup247.com" target="_blank">BrandUp</a></em>

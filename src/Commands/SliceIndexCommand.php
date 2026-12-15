@@ -24,7 +24,7 @@ class SliceIndexCommand extends Command
                             {--format=table : Output format: table, json or md}
                             {--output= : Write to this file instead of stdout}
                             {--agents : Generate AGENTS.md + CLAUDE.md in the app root}
-                            {--force : With --agents, overwrite existing files}';
+                            {--force : With --agents, overwrite existing files} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Discovery index of all LaraSlice commands (table / JSON / Markdown); --agents generates the AGENTS.md guide';
 
@@ -32,6 +32,11 @@ class SliceIndexCommand extends Command
     {
         if ($this->option('agents')) {
             $status = AgentGuide::write((bool) $this->option('force'));
+            if ($this->option('json')) {
+                $this->line((string) json_encode(['success' => true, 'agents' => $status], JSON_UNESCAPED_SLASHES));
+
+                return self::SUCCESS;
+            }
             foreach ($status as $file => $state) {
                 $this->line($state === 'written'
                     ? "✅ {$file} generated at ".base_path($file)
@@ -42,7 +47,7 @@ class SliceIndexCommand extends Command
         }
 
         $rows = CommandIndex::collect();
-        $format = strtolower((string) $this->option('format'));
+        $format = $this->option('json') ? 'json' : strtolower((string) $this->option('format'));
         $content = match ($format) {
             'json' => CommandIndex::toJson($rows),
             'md', 'markdown' => CommandIndex::toMarkdownTable($rows).PHP_EOL,

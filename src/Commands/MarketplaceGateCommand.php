@@ -19,7 +19,7 @@ final class MarketplaceGateCommand extends Command
                             {bundle : Path to candidate slice bundle directory}
                             {--key-id= : Trusted key ID}
                             {--secret= : Trusted key HMAC secret}
-                            {--format=text : Output format: text or json}';
+                            {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Evaluate a candidate slice bundle against D18 closed-marketplace pre-opening security gates.';
 

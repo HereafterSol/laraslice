@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -32,7 +33,11 @@ use LaraSlice\Core\Discovery\SliceManager;
  */
 final class SliceLinksCommand extends Command
 {
-    protected $signature = 'slice:links';
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
+    protected $signature = 'slice:links {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Audit slice navigation links: index/show route presence and route ownership. Writes nothing.';
 

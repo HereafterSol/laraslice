@@ -125,6 +125,99 @@ final class NavHtml
     }
 
     /**
+     * Mobile bottom navigation (Phase A mobile reachability):
+     * derived from the same grouped structure as the sidebar
+     * via NavStructure::mobileNav() — primary destinations in
+     * the bar, everything else in a More sheet, installed
+     * slices included. Visible below md only; the sidebar
+     * drawer remains the full surface. Named toggle:
+     * laraslice.nav.mobile_bottom_nav (default on); passing
+     * $enabled overrides it (tests, host layouts).
+     *
+     * @param  array<int, array{title: string, items: array<int, array<string, mixed>>}>  $navMain
+     */
+    public static function mobileBottomNav(array $navMain, ?bool $enabled = null): string
+    {
+        if ($enabled === null) {
+            try {
+                $enabled = (bool) config('laraslice.nav.mobile_bottom_nav', true);
+            } catch (\Throwable) {
+                $enabled = true;
+            }
+        }
+        if (! $enabled || $navMain === []) {
+            return '';
+        }
+        $mobile = NavStructure::mobileNav($navMain);
+        if ($mobile['primary'] === []) {
+            return '';
+        }
+
+        // Self-contained ls-mnav CSS (like ls-nav-* for the
+        // sidebar): utility classes inside a PHP string are not
+        // guaranteed to reach a host's Tailwind scan, so the
+        // bar must style itself. md:hidden stays as a belt on
+        // top of the media query below.
+        $link = static fn (array $item, string $class) => '<a href="'.e((string) ($item['url'] ?? '')).'" data-nav-link class="'.$class.'">'
+            .self::icon((string) ($item['icon'] ?? 'box'), 'ls-mnav-icon')
+            .'<span class="ls-mnav-label">'.e((string) ($item['title'] ?? '')).'</span></a>';
+
+        $primary = '';
+        foreach ($mobile['primary'] as $item) {
+            $primary .= $link($item, 'ls-mnav-item');
+        }
+
+        $more = '';
+        if ($mobile['overflow'] !== []) {
+            $sheet = '';
+            foreach ($mobile['overflow'] as $group) {
+                $sheet .= '<div class="ls-mnav-group">'.e($group['title']).'</div>';
+                foreach ($group['items'] as $item) {
+                    $sheet .= $link($item, 'ls-mnav-sheet-item');
+                }
+            }
+            $more = '<details class="ls-mnav-more">'
+                .'<summary class="ls-mnav-item ls-mnav-summary">'
+                .self::icon('menu', 'ls-mnav-icon').'<span class="ls-mnav-label">More</span></summary>'
+                .'<div class="ls-mnav-sheet">'.$sheet.'</div></details>';
+        }
+
+        $css = '<style>'
+            .'nav.ls-mnav{position:fixed;inset-inline:0;bottom:0;z-index:40;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;'
+            .'margin:0;padding:0;padding-bottom:env(safe-area-inset-bottom);min-height:56px;'
+            .'border-top:1px solid var(--border,#e5e7eb);background:var(--background,#fff)}'
+            .'@media (min-width:768px){nav.ls-mnav{display:none}}'
+            .'nav.ls-mnav .ls-mnav-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;'
+            .'gap:3px;margin:0;padding:8px 4px;border:0;border-radius:0;background:transparent;'
+            .'font-size:11px;line-height:1.15;font-weight:600;text-decoration:none;'
+            .'color:var(--muted-foreground,#64748b)}'
+            .'nav.ls-mnav .ls-mnav-item:hover{background:transparent;color:var(--primary,#14264c)}'
+            .'nav.ls-mnav .ls-mnav-item[data-active="true"]{color:var(--primary,#14264c)}'
+            .'nav.ls-mnav .ls-mnav-icon{width:20px;height:20px;flex-shrink:0;display:block}'
+            .'nav.ls-mnav .ls-mnav-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+            .'nav.ls-mnav .ls-mnav-more{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:stretch;margin:0}'
+            .'nav.ls-mnav .ls-mnav-summary{width:100%;cursor:pointer;list-style:none}'
+            .'nav.ls-mnav .ls-mnav-summary::-webkit-details-marker{display:none}'
+            .'nav.ls-mnav .ls-mnav-sheet{position:absolute;bottom:calc(100% + 8px);inset-inline-end:8px;width:18rem;'
+            .'max-width:92vw;max-height:70vh;overflow-y:auto;z-index:50;border:1px solid var(--border,#e5e7eb);'
+            .'border-radius:16px;background:var(--background,#fff);color:var(--foreground,#10203c);padding-bottom:8px;'
+            .'box-shadow:0 20px 40px rgba(0,0,0,.18)}'
+            .'nav.ls-mnav .ls-mnav-group{padding:12px 16px 4px;font-size:11px;font-weight:600;'
+            .'text-transform:uppercase;letter-spacing:.05em;color:var(--muted-foreground,#64748b)}'
+            .'nav.ls-mnav a.ls-mnav-sheet-item{display:flex;flex-direction:row;align-items:center;gap:12px;'
+            .'margin:0;padding:10px 16px;border-radius:0;font-size:14px;font-weight:500;text-decoration:none;'
+            .'color:var(--foreground,#10203c)}'
+            .'nav.ls-mnav a.ls-mnav-sheet-item:hover{background:rgba(20,38,76,.06);color:var(--primary,#14264c)}'
+            .'nav.ls-mnav a.ls-mnav-sheet-item[data-active="true"]{color:var(--primary,#14264c);font-weight:600}'
+            .'</style>';
+
+        $defs = self::defs($navMain, ['menu']);
+
+        return $css.$defs.'<nav data-ls-mobile-nav aria-label="Primary" class="ls-mnav md:hidden">'
+            .$primary.$more.'</nav>';
+    }
+
+    /**
      * @param  array<int, array{title: string, items: array<int, array<string, mixed>>}>  $navMain
      * @return array<int, mixed>
      */
@@ -154,9 +247,9 @@ final class NavHtml
      *
      * @param  array<int, array{title: string, items: array<int, array<string, mixed>>}>  $navMain
      */
-    private static function defs(array $navMain): string
+    private static function defs(array $navMain, array $extraIcons = ['chevron-right']): string
     {
-        $names = ['chevron-right' => true];
+        $names = array_fill_keys($extraIcons, true);
         foreach ($navMain as $group) {
             foreach ($group['items'] ?? [] as $item) {
                 $names[(string) ($item['icon'] ?? 'box')] = true;
@@ -298,7 +391,7 @@ final class NavHtml
                 // Presentation attributes live on the root in
                 // Lucide markup; carry them onto the symbol so
                 // the paths inherit them through <use>.
-                $keep = trim((string) preg_replace('/\s*(xmlns|width|height|class|viewBox)="[^"]*"/', '', $attrs));
+                $keep = trim((string) preg_replace('/\s*(?<![-\w])(xmlns|width|height|class|viewBox)="[^"]*"/', '', $attrs));
                 self::$symbols[$name] = '<symbol id="ls-i-'.e($name).'" viewBox="'.e($viewBox).'"'.($keep !== '' ? ' '.$keep : '').'>'.$m[2].'</symbol>';
             }
         }
@@ -346,6 +439,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (parent) {
         var toggle = parent.querySelector('[data-nav-toggle]');
         if (toggle && parent.getAttribute('data-state') !== 'open') toggle.click();
+    }
+    var more = best.closest('.ls-mnav-more');
+    if (more) {
+        var summary = more.querySelector('.ls-mnav-summary');
+        if (summary) summary.setAttribute('data-active', 'true');
     }
 });
 </script>

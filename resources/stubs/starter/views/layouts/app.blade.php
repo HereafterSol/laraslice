@@ -33,17 +33,9 @@
     </head>
     <body class="min-h-screen bg-background text-foreground antialiased font-sans text-sm flex flex-col selection:bg-primary/20 selection:text-primary {{ request()->routeIs('laraslice.studio') ? 'studio-host' : '' }}"
           x-data="{
-              searchOpen: false,
-              themeMode: localStorage.getItem('theme:mode') || 'light',
-              toggleTheme() {
-                  this.themeMode = this.themeMode === 'dark' ? 'light' : 'dark';
-                  localStorage.setItem('theme:mode', this.themeMode);
-                  if (this.themeMode === 'dark') {
-                      document.documentElement.classList.add('dark');
-                  } else {
-                      document.documentElement.classList.remove('dark');
-                  }
-              }
+              searchOpen: false
+              // Theme: $store.theme is the single mutation API
+              // (toggle/setMode/apply) — no parallel themeMode here.
           }"
           @keydown.window.cmd.k.prevent="searchOpen = true"
           @keydown.window.ctrl.k.prevent="searchOpen = true"
@@ -263,7 +255,7 @@
                             <x-layout.notification-bell />
 
                             <!-- Theme Toggle (Light / Dark) -->
-                            <button type="button" @click="toggleTheme()"
+                            <button type="button" @click="$store.theme.toggle()"
                                     class="size-8 rounded-lg border border-input bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer"
                                     title="Toggle Dark / Light Mode">
                                 <x-lucide-sun class="size-4 dark:hidden" />
@@ -288,12 +280,17 @@
                     <div class="sticky top-12 z-20 min-w-0">@stack('filterbar')</div>
 
                     {{-- Main Content Body --}}
-                    <main class="@container/main flex flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-5 w-full">
+                    <main class="@container/main flex flex-1 flex-col gap-4 px-4 pt-4 pb-24 md:pb-4 lg:px-6 lg:py-5 w-full">
                         @yield('content')
                         {{ $slot ?? '' }}
                     </main>
                 </x-ui.sidebar-inset>
             </x-ui.sidebar-provider>
+
+            {{-- Mobile bottom nav: derived from the same $navMain
+                 as the sidebar (installed slices included);
+                 laraslice.nav.mobile_bottom_nav toggles it. --}}
+            {!! \LaraSlice\Support\NavHtml::mobileBottomNav($navMain) !!}
 
             <!-- Command Palette Modal (Cmd+K) -->
             <x-ui.command-dialog x-model="searchOpen">

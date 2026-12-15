@@ -11,6 +11,21 @@ class WebAuthnService
 {
     protected ?WebAuthn $webauthn = null;
 
+    /**
+     * Master passkey toggle (laraslice.auth.passkeys_enabled, default true).
+     * A stale published config without the key keeps passkeys on.
+     */
+    public static function enabled(): bool
+    {
+        return (bool) config('laraslice.auth.passkeys_enabled', true);
+    }
+
+    /** 404 every passkey endpoint when the toggle is off. */
+    public static function abortUnlessEnabled(): void
+    {
+        abort_unless(self::enabled(), 404);
+    }
+
     public function getWebAuthnInstance(): WebAuthn
     {
         if ($this->webauthn !== null) {
@@ -50,7 +65,7 @@ class WebAuthnService
         );
 
         $challenge = $this->b64encode($webauthn->getChallenge()->getBinaryString());
-        session(['webauthn_challenge' => $challenge]);
+        session(['webauthn_challenge' => $challenge, 'webauthn_challenge_expires_at' => now()->timestamp + 300]);
 
         return [
             'args' => $args,
@@ -61,7 +76,9 @@ class WebAuthnService
     public function processRegister(User $user, string $clientDataJSON, string $attestationObject, ?string $label = 'Passkey'): UserPasskey
     {
         $challengeB64 = session('webauthn_challenge');
-        if (! $challengeB64) {
+        $expiresAt = (int) session('webauthn_challenge_expires_at', 0);
+        session()->forget(['webauthn_challenge', 'webauthn_challenge_expires_at']);
+        if (! $challengeB64 || $expiresAt < now()->timestamp) {
             throw new \RuntimeException('WebAuthn registration challenge missing or expired.');
         }
 
@@ -77,7 +94,6 @@ class WebAuthnService
             false
         );
 
-        session()->forget('webauthn_challenge');
 
         $credId = $this->b64encode($data->credentialId);
         $hasTotpConfirmed = in_array($user->mfa_channel, ['totp', 'both']);
@@ -116,7 +132,7 @@ class WebAuthnService
         $userVerification = config('laraslice.auth.passkey_user_verification', 'preferred');
         $args = $webauthn->getGetArgs($ids, 60, true, true, true, true, true, $userVerification);
         $challenge = $this->b64encode($webauthn->getChallenge()->getBinaryString());
-        session(['webauthn_login_challenge' => $challenge]);
+        session(['webauthn_login_challenge' => $challenge, 'webauthn_login_challenge_expires_at' => now()->timestamp + 300]);
 
         return [
             'args' => $args,
@@ -127,7 +143,9 @@ class WebAuthnService
     public function processLogin(string $clientDataJSON, string $authenticatorData, string $signature, string $credentialIdB64): User
     {
         $challengeB64 = session('webauthn_login_challenge');
-        if (! $challengeB64) {
+        $expiresAt = (int) session('webauthn_login_challenge_expires_at', 0);
+        session()->forget(['webauthn_login_challenge', 'webauthn_login_challenge_expires_at']);
+        if (! $challengeB64 || $expiresAt < now()->timestamp) {
             throw new \RuntimeException('WebAuthn login challenge missing or expired.');
         }
 
@@ -159,11 +177,10 @@ class WebAuthnService
 
         $counter = $webauthn->getSignatureCounter();
         $passkey->update([
-            'sign_count' => is_int($counter) && $counter > 0 ? $counter : 0,
+            'sign_count' => is_int($counter) && $counter > (int) $passkey->sign_count ? $counter : (int) $passkey->sign_count,
             'last_used_at' => now(),
         ]);
 
-        session()->forget('webauthn_login_challenge');
 
         return $passkey->user;
     }

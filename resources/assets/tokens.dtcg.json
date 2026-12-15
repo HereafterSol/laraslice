@@ -1,0 +1,53 @@
+{
+  "$description": "LaraSlice Soul tokens, DTCG format, generated from design.slice.yaml prov=cab7496df8923cd9",
+  "color": {
+    "navy-900": {
+      "$value": "#0d1a33",
+      "$type": "color"
+    },
+    "navy-800": {
+      "$value": "#14264c",
+      "$type": "color"
+    },
+    "navy-600": {
+      "$value": "#2a4bb0",
+      "$type": "color"
+    },
+    "navy-100": {
+      "$value": "#dbe6f7",
+      "$type": "color"
+    },
+    "navy-50": {
+      "$value": "#eef3fb",
+      "$type": "color"
+    },
+    "gold-500": {
+      "$value": "#c9a227",
+      "$type": "color"
+    },
+    "gold-100": {
+      "$value": "#f7ecc8",
+      "$type": "color"
+    }
+  },
+  "radius": {
+    "card": {
+      "$value": "16px",
+      "$type": "dimension"
+    },
+    "control": {
+      "$value": "12px",
+      "$type": "dimension"
+    }
+  },
+  "font": {
+    "display": {
+      "$value": "Libre Franklin",
+      "$type": "fontFamily"
+    },
+    "body": {
+      "$value": "Public Sans",
+      "$type": "fontFamily"
+    }
+  }
+}

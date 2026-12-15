@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Conformance\ConformanceRunner;
 
 /**
@@ -20,9 +21,13 @@ use LaraSlice\Core\Conformance\ConformanceRunner;
  */
 class SliceCorpusCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:corpus
                             {--dir= : Corpus directory (default: the framework conformance corpus)}
-                            {--write-table : Regenerate conformance/fidelity-table.md from this run}';
+                            {--write-table : Regenerate conformance/fidelity-table.md from this run} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Run the cross-runtime conformance corpus against this runtime\'s metadata projection';
 

@@ -77,4 +77,35 @@ final class DesignAssetTest extends TestCase
         $this->assertStringContainsString('@click="saveToLibrary()"', $panel);
         $this->assertStringContainsString('@click="deleteLibraryItem()"', $panel);
     }
+
+    public function test_design_mount_awaits_factory_before_injecting_markup(): void
+    {
+        // R31 race: Alpine's MutationObserver initializes x-data on
+        // injection, so markup landing before window.blueprintStudio
+        // exists cascaded "blueprintStudio is not defined" (141 JS
+        // errors). The factory await must precede the injection in
+        // _mountDesignOnce, concurrent mounts share one in-flight
+        // promise, and a rejected factory load is never cached.
+        $root = dirname(__DIR__, 3);
+        $shell = (string) file_get_contents($root.'/src/Wizard/views/studio-shell.blade.php');
+
+        $mount = strpos($shell, 'async _mountDesignOnce(gen)');
+        $this->assertNotFalse($mount);
+        $body = substr($shell, $mount);
+        $awaitFactory = strpos($body, 'await factoryPromise;');
+        $inject = strpos($body, 'el.innerHTML = html;');
+        $this->assertNotFalse($awaitFactory);
+        $this->assertNotFalse($inject);
+        $this->assertLessThan($inject, $awaitFactory,
+            'factory must resolve before panel markup is injected');
+
+        $this->assertStringContainsString('if (this._designMounting)', $shell,
+            'concurrent Design opens share one mount');
+        $this->assertStringContainsString('window.__designFactoryPromise = null;', $shell,
+            'a failed factory load must not poison later opens');
+
+        $panel = (string) file_get_contents($root.'/src/Wizard/views/partials/design-panel.blade.php');
+        $this->assertStringContainsString('window.__jsYamlPromise = null;', $panel,
+            'a failed js-yaml load must not poison later opens');
+    }
 }

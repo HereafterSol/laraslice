@@ -59,4 +59,15 @@ return [
         ],
         'deviations' => 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.',
     ],
+    'settings' => [
+        [
+            'handle' => 'dataimport',
+            'title' => 'Data Import',
+            'icon' => 'upload',
+            'description' => 'Admin Mode gate. Changes apply immediately — no deploy or env edit needed.',
+            'fields' => [
+                ['handle' => 'enabled', 'key' => 'dataimport.enabled', 'label' => 'Enable Data Import surface', 'type' => 'toggle', 'default' => '0', 'help' => 'Tabular imports ship inert while off. Enabling registers the import surface on the next request.'],
+            ],
+        ],
+    ],
 ];

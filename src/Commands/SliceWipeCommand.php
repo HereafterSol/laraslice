@@ -3,17 +3,22 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Commands\Concerns\PromptsSafely;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Generator\SliceSeederService;
 
 class SliceWipeCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     use PromptsSafely;
     protected $signature = 'slice:wipe 
                             {slice? : The name of the slice to wipe} 
                             {--domain= : Wipe all slices within a domain} 
-                            {--force : Skip confirmation prompt}';
+                            {--force : Skip confirmation prompt} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Wipe (truncate) all records from tables of a slice or domain';
 

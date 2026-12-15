@@ -40,6 +40,32 @@ final class NavStructure
      * @param  array<int, array<string, mixed>>  $slices
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * Installed-slice marker (SliceContract §7.20 experimental):
+     * a slice installed from a marketplace/registry/zip — declared
+     * as `installed: true`, `source: marketplace|registry|zip`
+     * (or a `registry:`/`zip:` prefixed source), or
+     * `navigation.installed: true` — contributes its nav entry to
+     * the one "Installed Slices" group instead of scattering
+     * through domain groups. A slice that declares its own
+     * navigation group keeps it (the installed group is the
+     * default, not a cage); core/system slices never land here.
+     * Visibility stays capability-gated upstream in
+     * SliceManager::getNavigableSlices() (navigation.permission /
+     * roles) — this only decides grouping.
+     */
+    public static function isInstalled(array $raw, array $navigation = []): bool
+    {
+        if (filter_var($raw['installed'] ?? $navigation['installed'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return true;
+        }
+        $source = strtolower(trim((string) ($raw['source'] ?? '')));
+
+        return in_array($source, ['marketplace', 'registry', 'zip'], true)
+            || str_starts_with($source, 'registry:')
+            || str_starts_with($source, 'zip:');
+    }
+
     public static function dedupeSlices(array $slices): array
     {
         $seen = [];
@@ -125,11 +151,21 @@ final class NavStructure
         $navDomains = [];
         $navUngrouped = [];
         $navCore = [];
+        $navInstalled = [];
+        // §7.20 installed group: config toggle, default on.
+        $installedGroup = (bool) config('laraslice.nav.installed_group', true);
         foreach ($slices as $s) {
             $grp = $s['group'] ?? null;
             if (! empty($s['core']) || AdminMode::isSystemSlice($s)) {
                 // System surface: Admin mode only, never business.
                 $navCore[] = $sliceNavItem($s);
+            } elseif ($installedGroup && ! empty($s['installed'])
+                && (! $grp || $grp === 'Vertical Slices' || $grp === ($s['domain'] ?? null))) {
+                // Marketplace-installed slice without a group of
+                // its own: the one Installed Slices group. An
+                // explicitly declared group (≠ its domain default)
+                // still wins.
+                $navInstalled[] = $sliceNavItem($s);
             } elseif ($grp && $grp !== 'Vertical Slices') {
                 $navDomains[$grp][] = $sliceNavItem($s);
             } else {
@@ -147,6 +183,26 @@ final class NavStructure
         foreach ($navDomains as $groupName => $items) {
             $navMain[] = ['title' => $groupName, 'items' => self::withSections($items)];
         }
+        $lifecycleItems = InstalledSliceNav::items(auth()->user());
+        foreach ($lifecycleItems as $lItem) {
+            $navInstalled[] = [
+                'title' => $lItem['title'],
+                'url' => $lItem['url'],
+                'icon' => self::resolveLucide($lItem['icon'] ?? 'package'),
+                'order' => 100,
+                'section' => null,
+                'installed' => true,
+                'children' => [],
+            ];
+        }
+        if ($installedGroup && ! empty($navInstalled)) {
+            // Absent when nothing is installed — never an empty heading.
+            $navMain[] = [
+                'title' => (string) config('laraslice.nav.installed_group_label', 'Installed Slices'),
+                'installed' => true,
+                'items' => $navInstalled,
+            ];
+        }
         if (! empty($navUngrouped)) {
             $navMain[] = ['title' => 'Vertical Slices', 'items' => $navUngrouped];
         }
@@ -161,6 +217,79 @@ final class NavStructure
             'mode' => $mode,
             'canAdminMode' => $canAdminMode,
         ];
+    }
+
+    /**
+     * Mobile bottom-nav model, derived from the same grouped
+     * structure the sidebar renders — never a hand-written
+     * duplicate list (Phase A derived-surface rule). Primary
+     * destinations are the first item of each group, capped;
+     * the Installed Slices group is never the one squeezed
+     * out (marketplace slices must stay reachable on mobile,
+     * §7.20). Everything else rides in the overflow, grouped
+     * as declared, so no destination is lost or duplicated
+     * across the two surfaces.
+     *
+     * @param  array<int, array{title: string, items: array<int, array<string, mixed>>}>  $navMain
+     * @return array{primary: array<int, array<string, mixed>>, overflow: array<int, array{title: string, items: array<int, array<string, mixed>>}>}
+     */
+    public static function mobileNav(array $navMain, int $maxPrimary = 4): array
+    {
+        $installedLabel = 'Installed Slices';
+        try {
+            $installedLabel = (string) config('laraslice.nav.installed_group_label', $installedLabel);
+        } catch (\Throwable) {
+            // No app bound (unit context): the default label stands.
+        }
+
+        $groups = [];
+        foreach ($navMain as $group) {
+            $items = array_values(array_filter(
+                $group['items'] ?? [],
+                static fn ($i) => empty($i['header']) && (string) ($i['url'] ?? '') !== ''
+            ));
+            if ($items !== []) {
+                $title = (string) ($group['title'] ?? '');
+                $isInstalledGroup = ($title === $installedLabel)
+                    || ! empty($group['installed'])
+                    || collect($items)->every(static fn ($i) => ! empty($i['installed']));
+                $groups[] = [
+                    'title' => $title,
+                    'installed' => $isInstalledGroup,
+                    'items' => $items,
+                ];
+            }
+        }
+
+        // Installed slices NEVER auto-join the bottom bar: they stay in
+        // the overflow (More/sheet), keeping the bottom bar max 5 items
+        // (up to $maxPrimary primary destinations + 1 More sheet trigger).
+        $primary = [];
+        $primaryUrls = [];
+        foreach ($groups as $group) {
+            if ($group['installed']) {
+                continue;
+            }
+            if (count($primary) >= $maxPrimary) {
+                break;
+            }
+            $item = $group['items'][0] + ['group' => $group['title']];
+            $primary[] = $item;
+            $primaryUrls[(string) $item['url']] = true;
+        }
+
+        $overflow = [];
+        foreach ($groups as $group) {
+            $items = array_values(array_filter(
+                $group['items'],
+                static fn ($i) => ! isset($primaryUrls[(string) $i['url']])
+            ));
+            if ($items !== []) {
+                $overflow[] = ['title' => $group['title'], 'items' => $items];
+            }
+        }
+
+        return ['primary' => $primary, 'overflow' => $overflow];
     }
 
     /**

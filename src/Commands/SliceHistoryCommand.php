@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Support\DeclarationHistory;
 
 /**
@@ -16,14 +17,15 @@ use LaraSlice\Support\DeclarationHistory;
  */
 class SliceHistoryCommand extends Command
 {
-    protected $signature = 'slice:history {--record : Record a pass now (normally automatic via slice:cache / slice:sync)} {--actor= : Who is recording (default: cli)} {--diff= : Show the unified diffs of one entry id} {--format= : Output format: text (default) or json}';
+    use JsonOutput;
+    protected $signature = 'slice:history {--record : Record a pass now (normally automatic via slice:cache / slice:sync)} {--actor= : Who is recording (default: cli)} {--diff= : Show the unified diffs of one entry id} {--format= : Output format: text (default) or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Declaration history: list, record and diff changes to the Mind, Bodies and Hearts (porting/history/)';
 
     public function handle(): int
     {
         $history = new DeclarationHistory;
-        $json = $this->option('format') === 'json';
+        $json = $this->wantsJson();
 
         try {
             if ($this->option('diff')) {

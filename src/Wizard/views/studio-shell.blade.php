@@ -196,6 +196,11 @@ window.__loadDesignFactory = window.__loadDesignFactory || function () {
         s.onload = function () { window.blueprintStudio ? resolve(window.blueprintStudio) : reject(new Error('design factory asset did not define the editor')); };
         s.onerror = function () { reject(new Error('design factory failed to load')); };
         document.head.appendChild(s);
+    }).catch(function (e) {
+        /* Never cache a rejection: a transient load failure must not
+           poison every later Design open in this page (R31). */
+        window.__designFactoryPromise = null;
+        throw e;
     });
     return window.__designFactoryPromise;
 };
@@ -250,6 +255,8 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
         operateLoaded: false,
         historyLoaded: false,
         designLoaded: false,
+        _designMounting: null,
+        _designGen: 0,
         wizardLoaded: false,
         wizardMountedTabs: { create: false, manage: false },
         schemaLoaded: false,
@@ -544,10 +551,23 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
             const el = document.getElementById('one-studio-design');
             if (el) { el.innerHTML = '<p class="text-sm text-muted-foreground">Loading Design…</p>'; }
             this.designLoaded = false;
+            this._designGen++;
             await this.mountDesign();
         },
         async mountDesign() {
             if (this.designLoaded) return;
+            /* Re-entrancy guard (R31): concurrent opens share one
+               mount; a slice switch during the mount bumps _designGen,
+               the stale mount aborts before injecting, and this
+               continuation re-mounts for the new slice. */
+            if (this._designMounting) {
+                return this._designMounting.then(() => this.designLoaded ? undefined : this.mountDesign());
+            }
+            this._designMounting = this._mountDesignOnce(this._designGen)
+                .finally(() => { this._designMounting = null; });
+            return this._designMounting;
+        },
+        async _mountDesignOnce(gen) {
             const el = document.getElementById('one-studio-design');
             if (!el) return;
             // Forward studio deep-link params (slice / template / source) to the panel.
@@ -561,15 +581,32 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
             } catch (e) {}
             const base = @js(route('laraslice.studio.panel', ['mode' => 'design']));
             const url = fwd.toString() ? base + '?' + fwd.toString() : base;
+            /* Race guard (R31, 141 JS errors): Alpine's MutationObserver
+               initializes x-data the moment markup lands in the DOM, so
+               injecting the panel before window.blueprintStudio exists
+               cascades "blueprintStudio is not defined" through every
+               binding. Fetch and factory load run in parallel, but the
+               markup is injected only after BOTH resolve. */
+            const factoryPromise = window.__loadDesignFactory
+                ? window.__loadDesignFactory()
+                : Promise.resolve(null);
             const res = await fetch(url, {
                 headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
             });
             if (!res.ok) {
+                factoryPromise.catch(() => {});
                 await window.__lsPanelError(el, res, 'Design');
-                this.designLoaded = true;
+                if (gen === this._designGen) this.designLoaded = true;
                 return;
             }
             const html = await res.text();
+            try {
+                await factoryPromise;
+            } catch (e) {
+                el.innerHTML = '<p class="text-sm text-destructive">The Design editor failed to load. Check your connection, then open Design again.</p>';
+                return;
+            }
+            if (gen !== this._designGen) return;
             el.innerHTML = html;
             el.querySelectorAll('script').forEach((oldScript) => {
                 const s = document.createElement('script');
@@ -581,14 +618,6 @@ function oneStudioShell(initialMode, hasSlices, sliceCount) {
                 document.body.appendChild(s);
                 oldScript.remove();
             });
-            // The panel's component factory is a shared asset now:
-            // Alpine must not initialize the panel before it exists.
-            try {
-                if (window.__loadDesignFactory) await window.__loadDesignFactory();
-            } catch (e) {
-                el.innerHTML = '<p class="text-sm text-destructive">The Design editor failed to load. Check your connection, then open Design again.</p>';
-                return;
-            }
             this.designLoaded = true;
             if (window.Alpine && typeof window.Alpine.initTree === 'function') {
                 window.Alpine.initTree(el);

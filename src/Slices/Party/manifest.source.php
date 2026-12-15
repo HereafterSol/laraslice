@@ -57,4 +57,15 @@ return [
         'group' => 'Platform',
         'permission' => 'party.view',
     ],
+    'settings' => [
+        [
+            'handle' => 'party',
+            'title' => 'Party',
+            'icon' => 'users',
+            'description' => 'Admin Mode gate. Changes apply immediately — no deploy or env edit needed.',
+            'fields' => [
+                ['handle' => 'enabled', 'key' => 'party.enabled', 'label' => 'Activate Party domain', 'type' => 'toggle', 'default' => '0', 'help' => 'Party identity behaviour attaches to Users only while active. The Parties surface stays reachable either way.'],
+            ],
+        ],
+    ],
 ];

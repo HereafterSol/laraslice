@@ -3,17 +3,22 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Commands\Concerns\PromptsSafely;
 use LaraSlice\Core\Discovery\SliceManager;
 
 class SliceDestroyCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     use PromptsSafely;
     protected $signature = 'slice:destroy 
                             {slice? : The name of the slice to destroy} 
                             {--domain= : Destroy all slices within a domain} 
                             {--mode=complete : Destruction mode (complete, code_only, db_only, wipe_data)} 
-                            {--force : Skip confirmation prompt}';
+                            {--force : Skip confirmation prompt} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Safely tear down a slice or domain (drop tables, clean migrations, delete files)';
 

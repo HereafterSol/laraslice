@@ -155,7 +155,7 @@
                         <p class="text-[11px] text-slate-400 mb-3">
                             Enter the single-use code issued by your Administrator or generated from your trusted workstation's Settings:
                         </p>
-                        <input id="mfa_challenge_device_code" type="text" name="device_code" maxlength="14" placeholder="DEV-XXXXXX" required
+                        <input id="mfa_challenge_device_code" type="text" name="device_code" maxlength="18" placeholder="DEV-XXXXXXXXXX" required
                             class="w-full bg-slate-900 border border-amber-500/40 rounded-xl px-4 py-3 text-white text-center font-mono font-bold text-lg tracking-widest uppercase focus:outline-none focus:border-amber-500">
                     </div>
 
@@ -242,7 +242,7 @@
                             Administrator Device Code
                         </label>
                         <div class="flex items-center gap-2">
-                            <input id="mfa_challenge_device_code_2" type="text" name="device_code" maxlength="14" placeholder="DEV-XXXXXX" required
+                            <input id="mfa_challenge_device_code_2" type="text" name="device_code" maxlength="18" placeholder="DEV-XXXXXXXXXX" required
                                 class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs tracking-widest uppercase focus:outline-none focus:border-indigo-500">
                             <button type="submit" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg transition shrink-0">
                                 Verify

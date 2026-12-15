@@ -19,7 +19,8 @@ use PDO;
  * out of Slice Studio with a 403.
  *
  * Guarantees:
- *  1. `super-dev` is a whole-system developer master key (Access::allows bypass).
+ *  1. `super-dev` is platform-scoped by default; whole-system only under
+ *     laraslice.access.super_dev_scope = 'all' (explicit opt-in).
  *  2. ETL never wipe+replaces framework auth tables by default.
  *  3. `users` merges by email — existing accounts are never deleted.
  *  4. Post-port reconciliation is idempotent and repairs wiped RBAC.
@@ -71,8 +72,15 @@ final class RbacProtectionTest extends TestCase
     {
         $dev = $this->makeDevUser();
 
+        // Default platform scope: studio/platform yes, business no.
         $this->assertTrue(Access::allows($dev, 'studio.access'));
         $this->assertTrue(Access::allows($dev, ['studio.wipe', 'domain.delete']));
+        $this->assertFalse(Access::allows($dev, 'domain.delete'));
+        $this->assertFalse(Access::allows($dev, 'some.nonexistent.permission'));
+        $this->assertFalse($dev->hasPermission('register.export'));
+
+        // Legacy whole-system master key is an explicit host opt-in.
+        config(['laraslice.access.super_dev_scope' => 'all']);
         $this->assertTrue(Access::allows($dev, 'some.nonexistent.permission'));
     }
 

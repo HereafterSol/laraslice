@@ -3,11 +3,16 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Slices\Workflows\Services\SlaEscalationManager;
 
 class WorkflowSlaCheckCommand extends Command
 {
-    protected $signature = 'workflow:sla-check {--notify : Dispatch notifications to assigned supervisors}';
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
+    protected $signature = 'workflow:sla-check {--notify : Dispatch notifications to assigned supervisors} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Scan active entities across all workflows for SLA breaches and escalations';
 

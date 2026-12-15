@@ -66,4 +66,15 @@ return [
         ],
         'deviations' => 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.',
     ],
+    'settings' => [
+        [
+            'handle' => 'apitokens',
+            'title' => 'API Tokens',
+            'icon' => 'key-round',
+            'description' => 'Admin Mode gate. Changes apply immediately — no deploy or env edit needed.',
+            'fields' => [
+                ['handle' => 'enabled', 'key' => 'apitokens.enabled', 'label' => 'Enable API Tokens surface', 'type' => 'toggle', 'default' => '0', 'help' => 'Token management ships inert while off; issued tokens keep authenticating. Enabling registers the admin surface on the next request.'],
+            ],
+        ],
+    ],
 ];

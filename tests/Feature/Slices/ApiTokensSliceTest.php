@@ -2,8 +2,10 @@
 
 namespace LaraSlice\Tests\Feature\Slices;
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use LaraSlice\Slices\ApiTokens\Exceptions\ApiTokenException;
 use LaraSlice\Slices\ApiTokens\Models\ApiPersonalAccessToken;
 use LaraSlice\Slices\ApiTokens\Services\ApiTokenService;
@@ -44,6 +46,58 @@ class ApiTokensSliceTest extends TestCase
             'email' => $email,
             'password' => 'correct-horse-battery',
         ])->assertOk()->json('data.token');
+    }
+
+    /**
+     * SC-01 ordering regression: the revocation migration
+     * (2026_12_09_000010) runs BEFORE Sanctum's table exists on
+     * hosts that never published Sanctum's migration — it
+     * no-ops and is recorded as run. The heal migration
+     * (2026_12_12_000011) must then cover both orderings:
+     * table still missing, and table created afterwards
+     * without the revocation columns.
+     */
+    public function test_heal_migration_covers_revocation_before_table_ordering(): void
+    {
+        $migrations = dirname(__DIR__, 3).'/src/Slices/ApiTokens/Migrations';
+        $revocation = require $migrations.'/2026_12_09_000010_add_revocation_to_personal_access_tokens_table.php';
+        $heal = require $migrations.'/2026_12_12_000011_create_personal_access_tokens_if_missing.php';
+
+        // Ordering 1: revocation runs with no table (no-op),
+        // Sanctum's table appears later without revocation
+        // columns, heal adds them.
+        Schema::dropIfExists('personal_access_tokens');
+        $revocation->up();
+        $this->assertFalse(Schema::hasTable('personal_access_tokens'));
+
+        Schema::create('personal_access_tokens', function (Blueprint $table) {
+            $table->id();
+            $table->morphs('tokenable');
+            $table->string('name');
+            $table->string('token', 64)->unique();
+            $table->text('abilities')->nullable();
+            $table->timestamp('last_used_at')->nullable();
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamps();
+        });
+        $this->assertFalse(Schema::hasColumn('personal_access_tokens', 'revoked_at'));
+
+        $heal->up();
+        $this->assertTrue(Schema::hasColumn('personal_access_tokens', 'revoked_at'));
+        $this->assertTrue(Schema::hasColumn('personal_access_tokens', 'revoked_reason'));
+
+        // Ordering 2: table never appears; heal creates the
+        // Sanctum shape plus revocation columns.
+        Schema::dropIfExists('personal_access_tokens');
+        $heal->up();
+        $this->assertTrue(Schema::hasTable('personal_access_tokens'));
+        foreach (['tokenable_type', 'tokenable_id', 'name', 'token', 'abilities', 'last_used_at', 'expires_at', 'revoked_at', 'revoked_reason'] as $column) {
+            $this->assertTrue(Schema::hasColumn('personal_access_tokens', $column), $column);
+        }
+
+        // Idempotent: a second heal run changes nothing.
+        $heal->up();
+        $this->assertTrue(Schema::hasColumn('personal_access_tokens', 'revoked_at'));
     }
 
     public function test_gate_on_registers_the_slice_routes(): void

@@ -548,7 +548,8 @@ class SettingsUi
      * else is brand, and brand is the organisation's — saved
      * server-side from Settings → Theme.
      */
-    public const THEME_DIMENSIONS = ['base', 'preset', 'radius', 'font', 'shadow', 'spacing', 'tracking', 'inputStyle', 'fontHeading', 'soul'];
+    /** Canonical table: ThemeRuntime::DIMENSIONS (Step 3 contract). */
+    public const THEME_DIMENSIONS = ['base', 'preset', 'radius', 'font', 'fontHeading', 'shadow', 'spacing', 'tracking', 'inputStyle', 'soul'];
 
     /**
      * The server-saved customizer theme (Settings → Theme,
@@ -564,6 +565,10 @@ class SettingsUi
      */
     public static function savedTheme(): array
     {
+        self::scopeBoundCache();
+        if (array_key_exists('__savedTheme', self::$boundRowCache)) {
+            return self::$boundRowCache['__savedTheme'];
+        }
         try {
             if (! Schema::hasTable('settings')) {
                 return [];
@@ -574,12 +579,15 @@ class SettingsUi
             $out = [];
             foreach (self::THEME_DIMENSIONS as $dimension) {
                 $value = $rows['theme.'.$dimension] ?? null;
-                if (is_string($value) && $value !== '') {
+                // Contract fallback: a stale/foreign saved value
+                // outside the allow-list is dropped here, so it
+                // can never reach <html> as a dead attribute.
+                if (ThemeRuntime::isAllowed($dimension, $value)) {
                     $out[$dimension] = $value;
                 }
             }
 
-            return $out;
+            return self::$boundRowCache['__savedTheme'] = $out;
         } catch (\Throwable) {
             return [];
         }

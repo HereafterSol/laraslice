@@ -139,8 +139,11 @@ class McpServer
             // front (the reference design's move): a client that
             // follows it never has to discover the flow from a
             // refusal.
-            'instructions' => 'Write tools (toggle_slice, seed_slice, scaffold_slice, wipe_slice_data, '
-                .'destroy_slice, prune_audit_logs) are TWO-PHASE with OUT-OF-BAND approval (Decision 13). '
+            'instructions' => 'Declaration loop: declaration_validate / declaration_draft / declaration_diff / '
+                .'declaration_plan are read-only; declaration_apply requires the exact plan_hash from '
+                .'declaration_plan (hash-pinned) and declaration_undo reverses the last journalled apply. '
+                .'Write tools (toggle_slice, seed_slice, scaffold_slice, wipe_slice_data, '
+                .'destroy_slice, prune_audit_logs, declaration_apply, declaration_undo) are TWO-PHASE with OUT-OF-BAND approval (Decision 13). '
                 .'A call without a proposal_id does not execute: it records a server-side proposal and '
                 .'returns status "requires_confirmation" with the proposal (spec) and its id. Show the '
                 .'proposal to the user. A human approver — a different principal, never you — must '
@@ -150,7 +153,8 @@ class McpServer
                 .'environment, and execute at most once; a repeated confirm returns the recorded '
                 .'outcome instead of executing again. There is no confirmation token and no way to '
                 .'approve your own proposal. Read tools (list_slices, get_slice_schema, '
-                .'query_database_metrics, get_page_context) execute immediately.',
+                .'query_database_metrics, get_page_context, declaration_validate, declaration_draft, '
+                .'declaration_diff, declaration_plan) execute immediately.',
         ];
     }
 
@@ -326,6 +330,11 @@ class McpServer
         'wipe_slice_data' => ['abilities' => ['system.slices.wipe', 'slice.wipe'], 'destructive' => true],
         'destroy_slice' => ['abilities' => ['system.slices.delete', 'slice.delete'], 'destructive' => true],
         'prune_audit_logs' => ['abilities' => ['studio.wipe'], 'destructive' => true],
+        // Declaration loop (WS3): apply/undo are write tools
+        // behind the same two-phase approval; apply additionally
+        // requires the exact plan_hash from declaration_plan.
+        'declaration_apply' => ['abilities' => ['studio.create'], 'destructive' => false],
+        'declaration_undo' => ['abilities' => ['studio.create', 'system.slices.delete'], 'destructive' => true],
     ];
 
     /**
@@ -698,6 +707,26 @@ class McpServer
                     'success' => $exitCode === 0,
                     'output' => Artisan::output(),
                 ];
+
+            case 'declaration_validate':
+                return app(DeclarationTools::class)->validate($args);
+
+            case 'declaration_draft':
+                return app(DeclarationTools::class)->draft($args);
+
+            case 'declaration_diff':
+                return app(DeclarationTools::class)->diff($args);
+
+            case 'declaration_plan':
+                return app(DeclarationTools::class)->plan($args);
+
+            case 'declaration_apply':
+                // Reached only after the two-phase gate claimed an
+                // approved proposal; plan_hash is verified inside.
+                return app(DeclarationTools::class)->apply($args, $this->proposerPrincipal(), $this->claimedProposalId);
+
+            case 'declaration_undo':
+                return app(DeclarationTools::class)->undo($args, $this->proposerPrincipal(), $this->claimedProposalId);
 
             case 'get_page_context':
                 $path = $args['path'] ?? '/';

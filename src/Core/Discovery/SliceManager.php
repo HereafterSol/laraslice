@@ -1537,6 +1537,12 @@ BLADE;
             }
         }
         $export = ($slice->raw['ui']['directory']['export'] ?? true) !== false;
+        // Host-provided principal registry: the core Users
+        // directory (and its generated export) stays
+        // unregistered — no parallel duplicate surface.
+        if ($slice->name === 'Users' && ! config('laraslice.users.web_ui_enabled', true)) {
+            $export = false;
+        }
         $import = is_array($slice->raw['ui']['directory']['import'] ?? null);
         $seed = is_array($slice->raw['ui']['directory']['reference_sets'] ?? null);
         $invite = is_array($slice->raw['ui']['directory']['invite'] ?? null);
@@ -4105,6 +4111,17 @@ BLADE;
                 }
             }
 
+            // A slice that declares a navigation route whose
+            // route is not registered is gated off (its HTTP
+            // surface ships inert) or broken — either way the
+            // sidebar must not invent a dead fallback URL for
+            // it. Admin Mode surfaces gated core slices through
+            // AdminContributions with the named reason and the
+            // Settings toggle instead.
+            if ($route === null && ! empty($slice->navigation['route']) && empty($slice->navigation['url'])) {
+                continue;
+            }
+
             $defaultPath = '/'.($groupSlug ? "{$groupSlug}/{$snake}" : $snake);
             $url = $slice->navigation['url'] ?? ($route ? route($route) : url($defaultPath));
             $icon = $slice->navigation['icon'] ?? $slice->icon ?? 'package';
@@ -4227,6 +4244,13 @@ BLADE;
                 'multitenant' => $slice->multitenant,
                 'tenant_key' => $slice->tenant_key,
                 'core' => (bool) ($slice->raw['core'] ?? false),
+                // §7.20: marketplace-installed marker for the
+                // Installed Slices nav group (grouping only;
+                // permission/roles gates above already ran).
+                'installed' => \LaraSlice\Support\NavStructure::isInstalled(
+                    is_array($slice->raw ?? null) ? $slice->raw : [],
+                    is_array($slice->navigation ?? null) ? $slice->navigation : []
+                ),
                 'permission' => $requiredPermission,
                 'children' => $children,
             ];
@@ -4263,6 +4287,7 @@ BLADE;
                     'multitenant' => $slice->multitenant,
                     'tenant_key' => $slice->tenant_key,
                     'core' => false,
+                    'installed' => false,
                     'permission' => $requiredPermission,
                     'children' => [],
                 ];
@@ -4559,13 +4584,17 @@ BLADE;
             }
         }
 
-        // Ensure super-admin and super-dev roles automatically receive all synced
-        // permissions by default. super-dev is the developer master key: whole-system
-        // access including all studios, immune to legacy data ports.
+        // Super-admin receives all synced permissions. Super-dev receives
+        // only platform permissions by default (Access::superDevScope);
+        // the legacy whole-system master key requires scope 'all'.
         try {
             if (Schema::hasTable('roles') && Schema::hasTable('permission_role')) {
-                $allPermIds = DB::table('permissions')->pluck('id');
+                $allPerms = DB::table('permissions')->get(['id', 'slug']);
                 foreach (['super-admin', 'super-dev'] as $privilegedSlug) {
+                    $allPermIds = ($privilegedSlug === 'super-dev'
+                        && \LaraSlice\Core\Security\Access::superDevScope() !== 'all')
+                        ? $allPerms->filter(fn ($p) => \LaraSlice\Core\Security\Access::abilityIsPlatform((string) $p->slug))->pluck('id')
+                        : $allPerms->pluck('id');
                     $role = DB::table('roles')->where('slug', $privilegedSlug)->first();
                     if (! $role) {
                         continue;

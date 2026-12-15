@@ -19,7 +19,10 @@ final class SliceSbomCommand extends Command
 {
     use JsonOutput;
 
-    protected $signature = 'slice:sbom {--path= : Path to a composer.lock (default: the host app\'s)} {--out= : Write the SBOM to this file instead of stdout} {--dev : Include dev packages}';
+    // --json: stdout already IS one CycloneDX JSON object; the
+    // flag makes errors coded JSON and --out report a summary
+    // object instead of a prose line.
+    protected $signature = 'slice:sbom {--path= : Path to a composer.lock (default: the host app\'s)} {--out= : Write the SBOM to this file instead of stdout} {--dev : Include dev packages} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Generate a CycloneDX SBOM from composer.lock';
 
@@ -27,15 +30,11 @@ final class SliceSbomCommand extends Command
     {
         $path = (string) ($this->option('path') ?: base_path('composer.lock'));
         if (! is_file($path)) {
-            $this->error("composer.lock not found at {$path}");
-
-            return self::FAILURE;
+            return $this->codedError('E_LOCK_NOT_FOUND', "composer.lock not found at {$path}", self::FAILURE);
         }
         $lock = json_decode((string) file_get_contents($path), true);
         if (! is_array($lock)) {
-            $this->error("composer.lock at {$path} is not valid JSON");
-
-            return self::FAILURE;
+            return $this->codedError('E_LOCK_INVALID', "composer.lock at {$path} is not valid JSON", self::FAILURE);
         }
         $components = [];
         $sections = ['packages'];
@@ -89,6 +88,9 @@ final class SliceSbomCommand extends Command
         $out = $this->option('out');
         if (is_string($out) && $out !== '') {
             file_put_contents($out, $json);
+            if ($this->wantsJson()) {
+                return $this->emitJson(['success' => true, 'command' => 'slice:sbom', 'out' => $out, 'components' => count($components)]);
+            }
             $this->info('SBOM written to '.$out.' ('.count($components).' components)');
         } else {
             $this->line($json);

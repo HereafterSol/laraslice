@@ -100,8 +100,6 @@
     "prefer-stable": true,
     "homepage": "https://hereaftersol.com",
     "support": {
-        "website": "https://hereaftersol.com",
-        "marketing": "https://brandup247.com",
         "source": "https://github.com/hereaftersol/laraslice",
         "issues": "https://github.com/hereaftersol/laraslice/issues"
     }

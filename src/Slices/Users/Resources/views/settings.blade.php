@@ -221,7 +221,7 @@
                                 </div>
                             </div>
 
-                            <div class="flex justify-end pt-3">
+                            <div class="flex items-center justify-end gap-2 pt-3"><input type="password" name="current_password" placeholder="Current password (security confirm)" autocomplete="current-password" class="h-9 rounded-md border border-input bg-background px-3 text-sm" /><span class="text-xs text-muted-foreground">Only needed if you change your email</span>
                                 <x-ui.button type="submit" variant="default">Save Profile</x-ui.button>
                             </div>
                         </form>
@@ -363,6 +363,7 @@
                                         </button>
                                         <form action="{{ route('users.settings.issue_device_code') }}" method="POST">
                                             @csrf
+                                            <input type="password" name="current_password" placeholder="Current password (security confirm)" autocomplete="current-password" class="h-9 rounded-md border border-input bg-background px-3 text-sm" />
                                             <x-ui.button type="submit" variant="outline" size="sm">
                                                 <x-lucide-key-round class="size-3.5 mr-1 text-primary" />
                                                 Issue Device Code
@@ -370,6 +371,7 @@
                                         </form>
                                         <form action="{{ route('users.settings.2fa.toggle') }}" method="POST" onsubmit="return confirm('Are you sure you want to disable Two-Factor Authentication? Your account will only be protected by your password.')">
                                             @csrf
+                                            <input type="password" name="current_password" placeholder="Current password (security confirm)" autocomplete="current-password" class="h-9 rounded-md border border-input bg-background px-3 text-sm" />
                                             <x-ui.button type="submit" variant="destructive" size="sm">
                                                 Disable 2FA
                                             </x-ui.button>
@@ -377,6 +379,7 @@
                                     @else
                                         <form action="{{ route('users.settings.2fa.toggle') }}" method="POST">
                                             @csrf
+                                            <input type="password" name="current_password" placeholder="Current password (security confirm)" autocomplete="current-password" class="h-9 rounded-md border border-input bg-background px-3 text-sm" />
                                             <x-ui.button type="submit" :variant="$totpPending ? 'outline' : 'default'" size="sm">
                                                 {{ $totpPending ? 'Cancel setup' : 'Enable 2FA' }}
                                             </x-ui.button>
@@ -482,6 +485,7 @@
                                 @if($user->hasMfa())
                                     <form action="{{ route('users.settings.2fa.regenerate_codes') }}" method="POST" onsubmit="return confirm('Regenerate fresh backup codes? Any existing unused codes will be revoked.')">
                                         @csrf
+                                            <input type="password" name="current_password" placeholder="Current password (security confirm)" autocomplete="current-password" class="h-9 rounded-md border border-input bg-background px-3 text-sm" />
                                         <x-ui.button type="submit" variant="outline" size="sm">
                                             <x-lucide-refresh-cw class="size-3 mr-1" />
                                             Regenerate Codes
@@ -564,6 +568,7 @@
                                     @if(!$pk->revoked_at)
                                         <form action="{{ route('users.settings.passkey.destroy', $pk->id) }}" method="POST" onsubmit="return confirm('Revoke this biometric passkey?')">
                                             @csrf
+                                            <input type="password" name="current_password" placeholder="Current password (security confirm)" autocomplete="current-password" class="h-9 rounded-md border border-input bg-background px-3 text-sm" />
                                             @method('DELETE')
                                             <button type="submit" class="px-3 py-1.5 rounded-lg border border-red-500/30 text-red-500 hover:bg-red-500/10 text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer">
                                                 <x-lucide-trash-2 class="size-3.5" /> Revoke
@@ -771,11 +776,13 @@ async function registerPasskey() {
         if (!credential) throw new Error("Registration was cancelled.");
 
         const label = prompt("Enter a label for this device / passkey:", "My Workstation Passkey") || "Passkey";
+        const currentPassword = prompt("Confirm your current password to enrol this passkey:") || "";
 
         const verifyPayload = {
             clientDataJSON: bufferToBase64url(credential.response.clientDataJSON),
             attestationObject: bufferToBase64url(credential.response.attestationObject),
             label: label,
+            current_password: currentPassword,
             _token: "{{ csrf_token() }}"
         };
 

@@ -18,7 +18,7 @@ final class CapabilityParityCommand extends Command
     protected $signature = 'slice:parity
                             {--write : Write regenerated capability-parity-matrix.{md,json}}
                             {--check : Fail if committed matrix files differ from generated output}
-                            {--format=text : Output format: text or json}';
+                            {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Generate or CI-verify capability-parity-matrix.{md,json} from *.agent-surface.json manifests.';
 

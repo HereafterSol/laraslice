@@ -14,7 +14,7 @@ description: Core reference for LaraSlice (Laravel): architecture, the Heart (sl
 - **JEV honesty:** Internal UI synthesis is Body→kit (`docs/KIT-CONTRACT.md`), not the TypeSafe Jev product API; optional TypeSafe closed-choice helper is backlog-only and separate from `JevDecisionService` (see `docs/BACKLOG.md` UI/JEV items).
 - **Study evidence discipline (Craft Anything lessons, 13 Nov 2026 — hands-on trial, report in the real-test programme folder):** (1) Every port's Study step runs a **scripted walkthrough** (login → one list → one record; DOM + accessibility tree + screenshot + network outline captured after every step) — ad-hoc screenshots and manual clicking are not a study. Re-running the walkthrough after fixes is the regression check. (2) **Mine the rendered DOM for the field inventory** (rendered field names/types, in rendered order) and reconcile it against the declaration — a rendered-vs-declared count gap is a checklist, never a surprise; the DOM's order is the order the user sees, so it outranks schema-file order. (3) Every surface's check records an **evidence ledger**: what was examined, what was NOT examined, and the artefact — a partial check reported as complete is a QA failure. (4) Grade Study on **two columns separately: surface vs behaviour**. Sight-only study provably yields zero behaviour (no depends_on, fetch_from, computed values, naming series, conversions); those facts MUST come from source mining (controllers/meta) — a visually perfect study is not a complete one. (5) Gate V compare captures at **1440 / 768 / 390** and carries a per-surface parity score with a pass threshold — "close" is a number with a floor, not a judgement call.
 
-This skill provides comprehensive instructions for AI agents and developers working on **LaraSlice** applications. It covers the Three-Layer Packaging Model (ADR-001), Vertical Slice Architecture, Pure BlatUI tokens, Declarative Schema Builder, multi-table aggregate patterns, cross-slice communication, and AI-assisted workflows.
+Covers: Three-Layer Packaging (ADR-001), Vertical Slice Architecture, BlatUI tokens, Declarative Schema Builder, multi-table aggregates, cross-slice communication, AI workflows.
 
 > **Orientation — the wider standard:** LaraSlice is the reference implementation (Laravel runtime) of a runtime-neutral slice-declaration standard (working codename *trilogy*; public name undecided, status 0.x Draft). The standard's core-slice declarations (Users, Auth, and the Tier 0 contracts beneath them) were generalised from the slices this skill ships. The two skills are never co-loaded: the entire interface is a thin bridge plus a machine-readable, checksum-pinned conformance manifest in the standard's repository (`conformance/laraslice-bridge.md`, `conformance/laraslice-manifest.json`; vocabulary reconciled by its ADR-000). Nothing in LaraSlice depends on the standard — if the bridge and the framework ever disagree, LaraSlice keeps working exactly as documented here.
 
@@ -417,45 +417,7 @@ All administrative slice views extend `layouts.app` / `<x-layouts.app>` (Dashboa
 
 ## 7. Working with CLI Commands
 
-LaraSlice provides a comprehensive, standardized suite of console commands across the `slice:*` and `laraslice:*` namespaces. Core read/gate commands accept `--format=json` (e.g. `slice:list`, `slice:history`, `slice:drift`, `slice:conformance`, `slice:approvals`, `slice:provenance`, `slice:portability`) with per-finding fix hints for agents, and coded errors instead of interactive prompts in non-TTY contexts — an agent must never hang waiting on stdin.
-
-### Discovery, Blueprint & Scaffolding
-- `php artisan slice:list {--domain=}`: Display all registered slices with Domain, Models, Version, and Status.
-- `php artisan slice:make <SliceName> [<SliceName2> ...] {--domain=} {--workflow} {--field=*} {--flutter}`: Scaffold complete end-to-end vertical slices.
-- `php artisan slice:field <SliceName> [field]`: Enhance an existing slice with new field(s) in a single consolidated migration (October CMS Builder style). It writes the fields into the slice's Heart (`slice.yaml`) — fields have one home; see §2's "Fields — the one story".
-- `php artisan slice:ai "<prompt>" {--flutter}`: Natural language AI generator that automatically infers slice models, fields, and workflows.
-- `php artisan slice:blueprint:validate <path>`: Validate versioned YAML/JSON blueprints.
-- `php artisan slice:blueprint:plan <path> {--format=table|json}`: Show deterministic schema and file plan before writing code.
-- `php artisan slice:blueprint:apply <path> {--plan-hash=} {--yes}`: Apply a reviewed blueprint with SHA-256 plan hash verification.
-- `php artisan slice:export:flutter <SliceName>`: Scaffold native Flutter models, typed HTTP client, and responsive CRUD views.
-
-### Lifecycle, Data & Studio Operations
-- `php artisan slice:seed {slice?} {--domain=} {--count=10}`: Seed realistic relational demo data for an individual slice or entire domain.
-- `php artisan slice:regen-artefacts <SliceName> {--write}`: Re-sync a slice's generated artefacts (service, model, record views AND the three Contracts) from its Heart. A name-keyed loss detector (`property:`/`method:`/`trait:`/`sortable:`) blocks the write when regeneration would drop hand-written code — regen never silently loses declarations or code.
-- `php artisan slice:absorb {slice?}`: The reverse path — read hand edits in generated files back into the Heart as declared proposals (declarable · vocabulary-gap · hand-owned). Absorb and regen are exact inverses; a clean round trip reports 0/0.
-- `php artisan slice:alter <SliceName> {--write}`: Additive-only Heart→database alter: generates one guarded migration for NEW declared columns and refuses — by name — type/length/nullability changes and unsafe NOT NULL adds. Undeclared database columns are named, never dropped.
-- `php artisan slice:corpus {--write}`: Run the cross-runtime conformance corpus (declaration set + shared assertions + fidelity table) against this runtime's metadata projection. A second runtime is judged by the same corpus; a corrupted corpus entry fails the run.
-- `php artisan slice:toggle {slice?} {--domain=} {--enable} {--disable}`: Toggle activation status (shows or hides in navigation, enables/suspends routes).
-- `php artisan media:prune-orphans {--dry-run}`: Prune File/Media orphans (SliceContract File/Media slice 0.1.0, FM-R9). Reports stored files with no media record and media records whose stored files vanished; a real run deletes the orphan files and the file-less records and writes a `media.orphans_pruned` audit entry, while `--dry-run` changes nothing. The File/Media slice (media records with owner + optional context reference, generated stored paths on a non-public disk, extension+MIME allowlists, size cap, per-owner quotas, sha256 checksums, authorised-only download with no public URLs, variant child records behind the `ImageVariantGenerator` port, virus-scan `VirusScanner` port failing closed when `laraslice.media.require_scan` is true and only the shipped NO-OP scanner is bound) ships inert behind `LARASLICE_MEDIA_ENABLED`.
-- `php artisan notifications:digest-flush {--user=}`: Flush collected Notifications digests (SliceContract Notifications slice 0.1.0, NT-R6). Users whose mail delivery preference for a type is `digest` collect `digest_pending` mail rows instead of immediate sends; this command batches each affected user's pending rows into ONE digest mail (subject `Digest: <n> notifications`) and marks the rows sent with the batch id. The Notifications slice (in-app + mail channels only, declared type registry, templates as data, per-user channel preferences respected at dispatch) ships inert behind `LARASLICE_NOTIFICATIONS_ENABLED`; asynchronous work flows through the `JobDispatcherInterface` port (default synchronous implementation) that the Queues/Jobs slice rebinds when its gate is on.
-- Data Import (SliceContract Data Import slice 0.1.0, DI-R1..DI-R9; no artisan command — service + admin/API surface): tabular imports (CSV + XLSX) under import definitions declared as data in `laraslice.dataimport.definitions` (target slice, field list, mapping source column → target field with a transform from the declared set `trim|lower|int|date|hash-verifier`, natural key, duplicate mode `skip|update`, required + verifier fields). Definitions are validated at definition time (`dataimport.unknown_field` / `dataimport.unknown_transform`). Every cell passes the B9 `CsvFormulaSanitizer` on the way in (formula payloads neutralised in stored data); `hash-verifier` columns are judged by B15's `HashFloor` — below-floor verifiers quarantine the row (`dataimport.verifier_quarantined`), never imported as usable, and are written to the target as raw attributes so the `hashed` cast never re-derives a floor-meeting verifier. Dry-run (`POST /dataimport/dry-run`, `POST /api/dataimport/dry-run`) parses + validates everything, writes NOTHING to any target, and returns the full report (total/valid/written/skipped/updated + per-row errors with LINE NUMBERS and target field names); commit writes valid rows, skips invalid rows, and always reports counts — never silently partial. Re-import is idempotent under the natural key (identical file under `skip` writes 0 new rows). Files sit on non-public storage under `laraslice.dataimport.max_file_bytes`; XLSX is read by the slice's `XlsxReader` over the existing ZipArchive/worksheet stack (no new packages). Surface (`/dataimport`, `/api/dataimport/definitions|dry-run|commit|history`) requires `dataimport.view` for reads/dry-run and `dataimport.edit` for commit (view-only → 403, DB unchanged); ships inert behind `LARASLICE_DATAIMPORT_ENABLED` (default off). Audit at true sources: `dataimport.started` / `dataimport.dry_run` / `dataimport.completed` with counts; history in `import_runs` (definition, C1 actor stamps, counts, error report JSON).
-- Queues/Jobs governance (SliceContract Queues/Jobs slice 0.1.0, QJ-R1..QJ-R8; no artisan command — service + admin/API surface): governance over Laravel's OWN queue tables (`jobs` / `failed_jobs`, database driver is the documented default — run `php artisan queue:work --queue=notifications,webhooks,reports,default`; no Redis anywhere). A job registry in `laraslice.queues.registry` declares policy as data (name, job class, queue, attempts, timeout, backoff); unregistered jobs dispatch under the default policy and stay visible flagged unregistered. While `LARASLICE_QUEUES_ENABLED` is on, the NT-R7 `JobDispatcherInterface` port is rebound to the queue-backed `QueueJobDispatcher` (queue via `onQueue()`; attempts/timeout/backoff applied to jobs declaring the standard `tries`/`timeout`/`backoff` properties) — NT digest flushes then run on the real queue with zero call-site changes. The Webhooks `DeliverWebhookDelivery` job predates the port and is NOT routed through it (its first dispatch stays on WH's proven synchronous attempt path; it is registry-listed so QJ policy governs it whenever dispatched through the port or picked up by a worker). Failed-job surface (`/queues`, `GET /api/queues/health|registry|failed`) requires `queues.view`; retry (`queue:retry` semantics) and forget require `queues.edit` and are audited (`queues.failed_job_retried` / `queues.failed_job_forgotten`); health summary is read-only (pending per queue, failed count, oldest pending age).
-- `php artisan slice:party-activate {--deactivate} {--actor=}`: Declared activation of the Party identity domain (SliceContract Party slice 0.1.0). The slice ships inert — tables/models exist, Users behaviour is unchanged — until activation flips the gate (audited, persisted in settings) and runs the idempotent, resumable system-actor backfill that gives every principal a Person party + 1:1 link. `--deactivate` closes the gate again; party data is never deleted by deactivation.
-- `php artisan slice:audit-prune {--actor=}`: Declaration-driven audit retention prune (SliceContract Audit R5). Retention comes from `laraslice.audit.retention_days` — null means UNDECLARED and the prune is rejected with nothing removed (no silent default). A named `--actor` is required. A declared prune deletes entries older than the retention boundary (local and imported alike) and writes an `audit.prune` entry recording the boundary and counts; the prune entry is never removed by its own run. Audit entries carry the C1 actor stamp and a runtime hash chain (`AuditChain::verify()` detects tampering); when the audit table exists, a failed audit write throws `AuditWriteException` so the audited action rolls back (R4 atomicity).
-- `php artisan slice:wipe {slice?} {--domain=} {--force}`: Safely truncate/wipe all records from tables of a slice or domain while preserving code files.
-- `php artisan slice:destroy {slice?} {--domain=} {--mode=complete} {--force}`: Safely tear down a slice or domain (`complete`, `code_only`, `db_only`, `wipe_data`).
-- `php artisan slice:ui:prune {--force} {--dry-run}`: Identify and prune unused BlatUI components to keep assets lean.
-- `php artisan slice:wizard {--web}`: Interactive console wizard or one-click web browser launcher for Slice Studio.
-- `php artisan slice:sync <SliceName>`: Detect database schema drift and synchronize fields back to `slice.yaml`.
-- `php artisan slice:cache` / `slice:clear`: Cache or clear slice discovery manifests for production boot optimization. Paths are stored **relative to `base_path()`** so a copied port tree does not keep booting slices from another install's absolute paths. After **any** filesystem clone of an app, run `slice:clear` then `slice:cache` (or `slice:repair`, which clears cache). Legacy absolute caches rebase via `app/Slices` / vendor slice suffixes when possible. Parsed manifest data is cached with the same keys (mtime+size freshness).
-- `php artisan slice:publish {slice?} {--all} {--force}`: Publish core slices into `app/Slices/` for full customization.
-
-### Enterprise Governance & AI Commands
-- `php artisan laraslice:audit:prune {--days=90} {--slice=} {--force}`: Prune old enterprise audit log records dynamically using `settings` table retention.
-- `php artisan laraslice:mcp {--transport=stdio|sse} {--test}`: Run the LaraSlice Model Context Protocol (MCP) server for Cursor, Antigravity, and Claude AI agents.
-- `php artisan laraslice:skill:publish {--force}`: Publish LaraSlice AI skills to `.agents/skills/laraslice/SKILL.md`, `.cursor/rules/laraslice.mdc`, and `.cursor/mcp.json`.
-
----
+Full command catalogue moved to [`references/cli-commands.md`](references/cli-commands.md) (on-demand reference; split 11 Dec 2026 for the context budget). Load it whenever you run, add or debug a `slice:*` / `laraslice:*` command. Core rules that stay here: core read/gate commands accept `--format=json` with per-finding fix hints; coded errors instead of interactive prompts in non-TTY contexts — an agent must never hang waiting on stdin; `slice:drift` must be zero-error before any parity claim.
 
 ## 8. Declarative Blueprint Studio & Visual Designer
 
@@ -600,86 +562,7 @@ All relationships are natively exposed on `App\Models\User`:
 
 ## 11. Model Context Protocol (MCP) Server & AI Copilot Architecture
 
-LaraSlice features a native **Model Context Protocol (MCP)** server and an integrated **Context-Aware AI Copilot**.
-
-### 1. Connecting AI Agents via MCP (`laraslice:mcp`)
-IDEs such as Cursor, Antigravity, and Claude Code connect directly to LaraSlice via JSON-RPC 2.0 stdio:
-```json
-{
-  "mcpServers": {
-    "laraslice": {
-      "command": "php",
-      "args": ["artisan", "laraslice:mcp"]
-    }
-  }
-}
-```
-
-### 2. Available MCP Tools in LaraSlice
-| Tool Name | Parameters | Description |
-| :--- | :--- | :--- |
-| `list_slices` | `domain?` | List all discovered slices, domain groups, status, version, and models. |
-| `toggle_slice` | `slice?`, `domain?`, `action` | Enable or disable an individual slice or entire domain group. |
-| `seed_slice` | `slice?`, `domain?`, `count?` | Seed realistic relational dummy data for a slice or domain. |
-| `wipe_slice_data` | `slice?`, `domain?`, `force?` | Truncate records for a slice or domain while keeping code intact. |
-| `destroy_slice` | `slice?`, `domain?`, `mode`, `force?` | Complete teardown: drop tables, clean migrations, delete files. |
-| `get_slice_schema` | `slice` | Inspect declarative schema, columns, child tables, and relationships. |
-| `scaffold_slice` | `name`, `domain?`, `fields?`, `workflow?`, `flutter?` | Generate an end-to-end vertical slice with models, views, and routes. |
-| `query_database_metrics` | *(none)* | Live telemetry: total users, active users, roles, audit counts, table list. |
-| `prune_audit_logs` | `days?`, `slice?` | Prune security and audit log entries older than retention period. |
-| `get_page_context` | `path` | Deep inspection of any screen/route (models used, permissions, controls). |
-| `search_slices` | `query` | Ranked search over the slice index (read-only). |
-| `get_slice_history` | `slice` | Declaration history entries for one slice (read-only). |
-| `get_slice_diff` | `slice`, `entry?` | Unified diff of a history entry (read-only). |
-
-Write tools (`toggle_slice`, `seed_slice`, `scaffold_slice`,
-`wipe_slice_data`, `destroy_slice`, `prune_audit_logs`) are two-phase:
-the proposer NEVER receives the confirmation token and can never approve
-its own proposal — approval is out of band by a different principal
-(proposer ≠ approver, agents never approve). A freeze switch blocks
-agent writes entirely.
-
-### 3. OpenCode Free Model & Floating AI Copilot Bubble
-- **Zero API Key Requirement**: Default provider is **OpenCode Free** (powered by open weights models like Llama 3.3 70B & Qwen 2.5 Coder + LaraSlice Native Cognitive Engine). Works out of the box with zero paid API keys.
-- **Floating Copilot Bubble (`<x-ui.ai-copilot-bubble />`)**:
-  - Displays as a non-intrusive floating bubble on any screen.
-  - Automatically detects the current page route and URL hash (e.g. `/admin/users/settings#mfa`).
-  - Answers live operational questions with real database facts (*"How many users do we have?"*, *"Explain this page"*, *"What is our audit retention?"*).
-  - Fully aware of Slice Studio actions: toggling slices, wiping slice data, wiping domain data, and adding fields.
-- **Custom Provider Extensibility**:
-  - Supports OpenAI, Google Gemini, Anthropic Claude, OpenRouter, and local Ollama via the UI switcher or `settings` table keys (`ai.openai_api_key`, `ai.gemini_api_key`, etc.).
-  - **Local AI CLI seats**: an already-authenticated local AI command-line subscription can serve as the provider (`ai.default_provider` = seat id; Settings → AI lists seats and the test endpoint runs a real call). The engine spawns the seat argv-only in a temp cwd with a read-only/plan sandbox and a pinned environment; no API key is stored by the framework. Seat answers can be slow (tens of seconds) — that is a property of the seat, surfaced honestly in the UI.
-- **Honest routing + source labels**: with a provider connected, built-in handlers intercept only questions they can answer COMPLETELY (exact counts, slice fact sheets incl. required-ness, plain not-found for a named slice that does not exist). Design/advice, page-explanation, multi-part and ops-specific questions go to the provider whole — never a partial count-only reply. Pure counts stay instant built-in answers. Every bubble reply carries a visible source badge ("Provider · <name>" vs "Built-in · live facts"); responses carry `source: built-in|provider`. Write requests from the bubble are proposal-only (insert/form card) — never a silent write.
-
-
-### 4. LaraSlice Copilot Slash (`/`) Commands & MySQL Column Introspection (v1.2.0)
-The in-browser AI Copilot provides live conversational commands tailored to the active screen:
-- `/fields [table]`: Live introspects column schema (`Field`, `Type`, `Nullable`, `Key`, `Default`) via native MySQL queries.
-- `/add-field [table] [field]`: Previews inferred column types and opens 1-click migration execution.
-- `/relations`: Displays the aggregate parent-child entity tree and foreign keys (e.g. `user_id -> users.id`).
-- `/permissions`: Inspects declared slice capabilities (`users.view`, `users.create`, `users.mfa`, etc.).
-- `/nav`: Displays live sidebar navigation configuration, group order, and routes.
-- `/logs`: Displays migration version trail and security audit retention statistics.
-- `/suggest-fields [table]`: Catalog of enterprise fields tailored to the table context.
-- `/seed [slice]`: Seeds realistic, relationally-consistent demo data in 1-click.
-- `/wipe [slice]`: Safely wipes and truncates slice-specific data with cascade protections.
-
-### 5. Conversational Field Migrations & Schema Evolution
-When a user asks: `"add [field] in [table]"`, the AI Copilot:
-1. Evaluates table compatibility and column presence.
-2. Infers appropriate SQL type (`string`, `text`, `integer`, `decimal`, `boolean`, `date`, `timestamp`, `json`).
-3. Enforces `nullable: true` by default to prevent breaking existing production rows.
-4. Renders an interactive card in the chat window with enterprise recommendations chips and a single-click button: **`⚡ Apply Migration & Add Field Now`** which executes `POST /laraslice/wizard/add-field` directly.
-
-### 6. The discovery ladder, the Explorer, and confirmed writes (the AI surface contract)
-AI consumers never ingest a whole system. One ladder serves MCP, the Copilot, and HTTP alike, projected at runtime from the Hearts (never from generated files):
-- **Index** — one compact row per slice (`GET /laraslice/studio/metadata`, MCP `list_slices`).
-- **Describe** — one slice's full projection: fields, relations, operations, auth (`GET /laraslice/studio/metadata/{slice}`; `?ui=1` adds the UI tier on request only). A versioned schema contract (`laraslice/slice-schema` v1) plus the **Explorer** (`/laraslice/studio/explorer/{slice}`) turn a describe into invocable forms for the operations the schema can derive; everything else is inspect-only, with the reason stated.
-- **Call** — payload budgets are per capability tier (`ai.ladder`: frontier / free / webgpu / on_device context budgets; unknown tier falls back to `free`). Validation failures return per-issue, self-repair-shaped errors (`{field, problem, expected}`) — fix the named field and resubmit.
-- **Writes are two-phase, always.** No AI-initiated write executes in one step. A write tool called without a token returns a proposal (`status: requires_confirmation`) with a validated approval spec (a typed component catalog: operation · field · warning · note · expiry) and a signed token (`ai.confirmation.ttl_seconds`, default 300): HMAC-bound to the exact tool/operation, the exact arguments, the proposing user, and the surface. Execution verifies signature → binding → user → expiry → argument hash, then consumes the token (single-use; a failed verification does NOT consume it). Tokens from the user-less stdio channel are channel-bound, not person-bound. Direct human-session HTTP is ordinary UI use and is not gated by this protocol.
-- **Strict binding + declared update semantics.** Slice write paths bind strictly: type-invalid input is rejected with a 422 carrying per-issue errors — never silently coerced (a blank string on a blank-allowed field is the one exemption). Update behaviour is declared per slice in the Heart (`update: {mode, declared}` served by the projection): `patch` (default — only provided fields change) or `replace` (a partial body is an error naming what is missing).
-
----
+Full MCP/Copilot detail moved to [`references/mcp-copilot.md`](references/mcp-copilot.md) (on-demand reference; split 11 Dec 2026 for the context budget). Load it when connecting an agent via `laraslice:mcp`, adding an MCP tool, or working on the Copilot surface. Core rule that stays here: the discovery ladder is index -> describe -> call, and writes are confirmed writes — never silent mutation through the AI surface.
 
 ## 23. Concepts Map — teach from this
 
@@ -809,102 +692,76 @@ because both doors name the same six steps.
 
 ## 30. Seats, design contract, conformance fixtures
 
-One declaration set, many **seats** (runtimes that implement it).
-Three axes, never collapsed: **role** (Reference Seat =
-validation, target seat = production, test adapter), **runtime**
-(`singlefile-alpine`, LaraSlice, React, Flutter…), and **data
-tier** by trust boundary — Tier 0 synthetic reference, Tier 2
-multi-tenant production. (Tier 1 local single-operator is
-deferred until key/backup/PII rules exist; never claim an
-"encrypted vault" without them.) A seat is *registered* only
-with an adapter, declared capabilities (incl. what it does NOT
-support) and a runner-generated conformance report stamped with
-commit + contract + fixture-suite versions — never hand-edited
-status. Planned seats are proposed, not registered.
-
-**PII boundary (mechanical, not prose).** Tier 0 carries
-synthetic data only: `synthetic: true` assertion, PII-pattern
-lint in validation, and a visible "SYNTHETIC DEMO — NO REAL PII"
-watermark + build metadata in every exported file. A client
-asking to "see it with our real people" in a demo is refused or
-moved to Tier 2 — a shareable file is never a system of record.
-
-**Design contract.** `design.slice.yaml` is the single upstream
-source for look and layout; LaraSlice Soul/Body derives from
-it (no dual truth). It declares semantic intent — tokens,
-component/state census, size classes (compact/medium/expanded/
-wide), role navigation, a11y (WCAG AA), RTL/text-expansion,
-print/export — and each seat maps intent idiomatically via an
-adapter (web tables vs Flutter list-detail are both conformant
-if hierarchy and behaviour hold). Token/census/overflow checks
-automate; contact sheets are human review evidence, not a gate.
-A seat inventing its own layout fails; a documented, accepted
-deviation does not.
-
-**Conformance fixtures.** Versioned JSON (`schema_version`,
-`contract_ref`, `synthetic: true`): `evaluate` (rule input →
-expected output), `transition` (seed + actor + commands →
-expected state/error code), `roundtrip` (export→import semantic
-equivalence). Canonical types: ISO-8601 UTC dates, integer
-minor currency units, stable error codes; explicit `today`,
-never wall clock. Rules live in a DOM-free pure engine module
-per seat; a standard adapter (reset/seed/act/execute/snapshot)
-runs the same fixtures everywhere. Active fixtures pass 100%;
-unresolved cases are `open_decision` — a partial match (e.g. a
-78% seed) is a documented baseline observation with its
-denominator defined, never a pass threshold. Baselines are
-human-reviewed: AI proposes fixtures, never rewrites them to go
-green. `compile_static_preview`, when it exists, compiles the
-structural shell + tokens + persistence + seed harness — not
-bespoke rule engines — until a declarative rule grammar exists.
-
-**Distribution & sync.** Zip/folder = builders; single `.html`
-(zero external requests, inlined assets, storage fallback with
-a persistence banner under `file://`/WebViews) = shareable
-demo; hosted PWA link = real deployment. Sync ladder:
-import/export → hosted sync. QR is pairing/token handoff only,
-never bulk sync; browser Bluetooth/Wi-Fi sync is not promised.
-
-**Sequencing.** Contracts + CLI runner first; MCP
-validate/run tools second; Studio/Copilot surfaces last, with
-on-demand context (pointers by default, full contracts fetched
-via tools) — never always-injected registry dumps.
-
-**Admin Mode (owner directive 10 Dec 2026 — every seat, LaraSlice
-included).** Framework/core slices and system settings live behind
-ONE mode switch at the top of the sidebar (segmented Business|Admin,
-permission-gated visibility). Business mode shows the core business
-sidebar only; Admin mode shows a separate grouped system sidebar
-(People & Access: Users, Roles & Permissions · System: Platform
-settings, Workflows, Audit log · Data: import/export, backup,
-danger zone). Mode is always visible (ADMIN MODE badge + accent +
-breadcrumb + Return to Business); entering Admin mode is
-audit-logged; mode resets on logout. Business settings stay in
-Business mode, system settings only in Admin mode, personal
-preferences in neither (user menu). School/tenant admin gets a
-scoped Admin mode; staff roles see no switch. In LaraSlice this is
-the standard admin shell every generated app inherits — core slice
-screens render in the project's design tokens, never a foreign
-admin theme.
-
-**Canonical twin gate (MANDATORY — owner, 10 Dec 2026, after repeated
-twin drift).** Every multi-seat project carries ONE machine-checkable
-golden spec (`canonical-twin-spec.json`): tokens, shell/nav/icons,
-landing, every page heading/subtitle/columns/buttons exact strings,
-KPI/seed values, Admin Mode groups, version-label rule. No seat
-ships without (1) twin-check PASS on its rendered text/HTML dump
-(per-item PASS/FAIL; core FAIL = no ship) AND (2) side-by-side
-screenshots of EVERY page vs the canonical seat, diff zero or named
-with an owner decision. Builder briefs MUST attach the canonical
-spec + design slice; a brief without them is invalid. Invented
-design, icons, wording or data = conformance FAILURE, however good
-it looks. Visible version label in the UI; bump version on every
-deliverable change; never reuse a filename for changed content.
-
----
+Full seats/design/conformance detail moved to [`references/seats-design-conformance.md`](references/seats-design-conformance.md) (on-demand reference; split 11 Dec 2026 for the context budget). Load it for seat registration, design-contract or conformance-fixture work. Core rules that stay here: one declaration set, many seats; role/runtime/data-tier axes never collapsed; a seat is registered only with adapter + declared capabilities + runner-generated conformance report — never hand-edited status; Tier 0 carries synthetic data only.
 
 ## Annexes (in this skill's references/)
 
 - `references/multi-table-architecture.md` — §4 in full.
-- `references/workflow-branch-notes.md` — workflow bulk-actions
-  branch notes, kept in sync with the code.
+- `references/cli-commands.md` — §7 in full (CLI command catalogue).
+- `references/mcp-copilot.md` — §11 in full (MCP server & AI Copilot).
+- `references/seats-design-conformance.md` — §30 in full (seats, design contract, conformance).
+- `references/workflow-branch-notes.md` — workflow bulk-actions notes.
+- `references/idea-to-production-flow.md` — Flow A (A1–A9) + Flow B
+  (B1–B7) gated checklists; load before any new project/port.
+  sc-* baseline: `docs/design/SC-BASELINE.md`.
+
+### UI/UX standard (Phase 3, 11 Dec 2026)
+Full R&D: Certifusion goal `files/ui-ux-standard-rnd.md`. Rules: one primary
+action per screen; grayscale-first, role tokens only (no palette utilities,
+no arbitrary values); constrained spacing/type scales; screens pick a layout
+archetype (dashboard/list/detail/form/wizard/settings), AI never invents
+layouts; shell variant sidebar|topbar is config; every component declares
+states incl. empty with next action; mobile-first size classes, one design
+reflowed; RTL logical properties only; contrast >=4.5:1 checked by theme
+editor; semantic `sc-*` core vocabulary, utility only layout allowlist;
+tokens DTCG JSON source, runtime theming = variable swap; budgets CSS
+<=25KB gz / JS <=20KB gz as fixtures. Spec from census, never memory.
+
+### 31. Installed slices, compiler, studios, Face (SliceContract §7.20, 11 Dec 2026)
+- **Installed-slice nav:** marketplace/registry/zip slices declare
+  `installed: true` or `source: marketplace|registry|zip` (+ optional
+  `navigation.installed`); core files them under one **Installed Slices**
+  sidebar group (`laraslice.nav.installed_group`, default on;
+  `..._label` renames) unless the slice declares its own group.
+  Visibility = `navigation.permission`/`roles` gate in
+  `getNavigableSlices()` (deny-by-default); grouping never grants access.
+  Web seats share the `mkt:installed` registry: sidebar group +
+  declaration-rendered real-view (no bundle code) + uninstall removing
+  entry/view/sidebar in one act, storage-event synced. Rollback restores
+  the previous entry; uninstall data disposition is declared.
+- **Compiler is declaration-driven:** entities/fields/seeds/rules carried
+  to every claimed target or loud FAIL before any emit — no silent
+  `seed_rows=0`, no placeholder entity, no partial output. One grammar:
+  kebab names + `resource:action` permissions valid registry→compiler→seat;
+  targets sanitize identifiers deterministically. Report counts carry
+  per entity; byte accounting includes the report.
+- **Compiler generic core is framework-owned** (`tools/compiler/
+  slice_compiler_core.py`, Round 2): census denominator,
+  protected_overrides, `--plan` destructive-DB flags
+  (expand-and-contract), apply/check, flow test-gen, and declared
+  form/page-action behaviour (`forms.*.behaviour`,
+  `pages[].behaviour`; richer than audit_only stays an escape slot)
+  emit from the core; project compilers keep only their renderers and
+  load the core via `SLICE_COMPILER_CORE`, the installed package, or a
+  sibling framework checkout — never a stale local copy.
+- **Typed effect vocabulary for auth + portal actions** (Round 3):
+  `auth.login|register|logout` declare ordered effects from the fixed
+  per-kind vocabulary (attempt_credentials/session_regenerate;
+  create_user/hash_password/session_login; session_logout/
+  session_invalidate/csrf_token_regenerate) + validation/failure/
+  redirect/routes (logout always auth middleware); `portal_actions`
+  declares per-label effects (audit_only/delete_row/set_status/
+  advance_status on declared tables/columns) with an optional
+  audit_only `default_effect` — without one, undeclared labels are
+  refused 422. Any effect outside the vocabulary fails validation
+  visibly and stays an escape slot; the compiler never invents a
+  session lifecycle or business rule. Certifusion fresh seat proof:
+  flows 20 = 20 expressible + 0 partial + 0 escape, hand auth/action
+  code deleted, generated controller is the only copy.
+- **Studios round-trip:** import any valid declaration, export→import→
+  export lossless or drops named in UI before save, state survives
+  reload, share/clipboard failure reported honestly.
+- **Face v0.2:** domain data only via declared `erp.*` bindings
+  (slice/path/type/sensitivity/refresh = consent surface); bounded
+  `strings`; validator CLI fails loud. Vectors IS-V1..IS-V12:
+  SliceContract `experimental/installed-slice/`.

@@ -18,17 +18,17 @@ use LaraSlice\Support\PortabilityAudit;
  */
 class SlicePortabilityCommand extends Command
 {
-    protected $signature = 'slice:portability {--format= : Output format: text (default) or json}';
+    protected $signature = 'slice:portability {--format= : Output format: text (default) or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Audit the declarations (Mind, Bodies, Hearts) for Laravel/PHP leakage that would break sibling runtimes';
 
     public function handle(): int
     {
         $audit = PortabilityAudit::run();
-        $json = $this->option('format') === 'json';
+        $json = $this->option('format') === 'json' || (bool) $this->option('json');
 
         if ($json) {
-            $this->line((string) json_encode($audit, JSON_PRETTY_PRINT));
+            $this->line((string) json_encode($audit + ['clean' => (bool) ($audit['clean'] ?? false)], JSON_PRETTY_PRINT));
 
             return ($audit['clean'] ?? false) ? self::SUCCESS : self::FAILURE;
         }

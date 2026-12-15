@@ -97,7 +97,11 @@ final class Phase2IdentityAndPolicyTest extends TestCase
         $this->assertSame('alice.designer@example.test', $user->email);
         $this->assertTrue($user->roles->contains('slug', 'designer'));
 
-        // Replaying same token/jti with a fresh redirect state MUST fail
+        // Replaying same token/jti with a fresh redirect state MUST fail.
+        // Browser-flow contract (identity hardening): provider failure
+        // returns to sign-in with a named error — never a bare 401/500 —
+        // and no session is established (see SocialIdentityHardeningTest).
+        auth()->logout();
         $redirect2 = $this->get('/auth/oidc/corporate/redirect');
         parse_str((string) parse_url((string) $redirect2->headers->get('Location'), PHP_URL_QUERY), $qs2);
         $replay = $this->makeHs256Jwt([
@@ -112,7 +116,9 @@ final class Phase2IdentityAndPolicyTest extends TestCase
         $this->post('/auth/oidc/corporate/callback', [
             'state' => $qs2['state'],
             'id_token' => $replay,
-        ])->assertStatus(401);
+        ])->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['social' => 'OIDC ID token replay detected.']);
+        $this->assertGuest();
 
         // 2. Air-gapped on-prem IdP with offline discovery metadata JSON + RS256 JWKS (zero network)
         $res = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);

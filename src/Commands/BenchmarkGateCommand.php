@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Support\BenchmarkGate;
 
 class BenchmarkGateCommand extends Command
 {
-    protected $signature = 'slice:benchmark-gate {spec : Path to the benchmark spec YAML (written from the source system)} {--evidence= : Walkthrough captures directory (default: <spec dir>/evidence)} {--heart= : Slice Heart (slice.yaml) for the behaviour column} {--threshold= : Override the pass threshold} {--format= : Output format: text (default) or json}';
+    use JsonOutput;
+    protected $signature = 'slice:benchmark-gate {spec : Path to the benchmark spec YAML (written from the source system)} {--evidence= : Walkthrough captures directory (default: <spec dir>/evidence)} {--heart= : Slice Heart (slice.yaml) for the behaviour column} {--threshold= : Override the pass threshold} {--format= : Output format: text (default) or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Benchmark gate: grade a port surface against a source-written spec — surface columns from walkthrough DOM captures, behaviour column from Heart declarations. Exits 1 on FAIL or NOT-CHECKED evidence.';
 
@@ -31,7 +33,7 @@ class BenchmarkGateCommand extends Command
 
         $result = BenchmarkGate::score($spec, $evidence, $heart);
 
-        if ($this->option('format') === 'json') {
+        if ($this->wantsJson()) {
             $this->line((string) json_encode(['command' => 'slice:benchmark-gate'] + $result, JSON_PRETTY_PRINT));
         } else {
             $this->info("Benchmark gate — {$result['slice']} (threshold {$result['threshold']})");

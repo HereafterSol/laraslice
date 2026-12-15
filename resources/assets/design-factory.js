@@ -1386,7 +1386,7 @@ window.blueprintStudio = ({ initialSource, initialFormat, initialBlueprint, csrf
                         handle: fHandle,
                         label: f.label || (fHandle ? (fHandle.charAt(0).toUpperCase() + fHandle.slice(1).replace(/_/g, ' ')) : ''),
                         type: fType,
-                        input_type: f.input_type || (fType === 'enum' ? 'select' : (['text', 'json'].includes(fType) ? 'textarea' : (fType === 'boolean' ? 'checkbox' : (fType === 'date' ? 'date' : 'text')))),
+                        input_type: f.input_type || ((fType === 'enum' || fType === 'select') ? 'select' : (['text', 'json'].includes(fType) ? 'textarea' : (fType === 'boolean' ? 'checkbox' : (fType === 'date' ? 'date' : 'text')))),
                         required: isRequired,
                         nullable: isNullable,
                         hidden: !!f.hidden,
@@ -1849,7 +1849,7 @@ window.blueprintStudio = ({ initialSource, initialFormat, initialBlueprint, csrf
                                 }
                             }
                             if (f.default) fObj.default = f.default;
-                            if (f.type === 'enum' && f.options && Object.keys(f.options).length) {
+                            if ((f.type === 'enum' || f.type === 'select' || f.input_type === 'select') && f.options && Object.keys(f.options).length) {
                                 fObj.options = f.options;
                             }
                             return fObj;

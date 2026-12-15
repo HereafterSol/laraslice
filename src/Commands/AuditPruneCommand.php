@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Commands\Concerns\PromptsSafely;
 use Illuminate\Support\Facades\DB;
 use LaraSlice\Core\Audit\AuditLogger;
@@ -10,11 +11,15 @@ use LaraSlice\Support\SchemaCache;
 
 class AuditPruneCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     use PromptsSafely;
     protected $signature = 'laraslice:audit:prune 
                             {--days= : Days of audit records to retain (default: the audit.retention_days setting, else config)}
                             {--slice= : Optional slice filter to prune}
-                            {--force : Force pruning without confirmation}';
+                            {--force : Force pruning without confirmation} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Prune old enterprise audit log records to optimize database performance';
 
@@ -43,6 +48,16 @@ class AuditPruneCommand extends Command
 
         if ($slice) {
             $query->where('slice', $slice);
+        }
+
+        // Chained local entries must never be deleted by this legacy
+        // command: it would break the hash chain and record nothing.
+        // Declared-retention pruning is slice:audit-prune (audited).
+        $chained = (clone $query)->where('origin', 'local')->whereNotNull('entry_hash')->count();
+        if ($chained > 0) {
+            $this->error("Refusing to prune {$chained} hash-chained audit entries. Use slice:audit-prune (declared retention, audited).");
+
+            return self::FAILURE;
         }
 
         $count = (clone $query)->count();

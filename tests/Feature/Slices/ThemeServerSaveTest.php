@@ -71,6 +71,25 @@ class ThemeServerSaveTest extends TestCase
         $this->assertNull(Setting::get('theme.preset'));
     }
 
+    public function test_invalid_dimension_value_is_rejected_not_persisted(): void
+    {
+        $admin = $this->makeSuperAdmin();
+
+        $this->actingAs($admin)
+            ->postJson('/admin/settings/theme', ['preset' => 'chartreuse'])
+            ->assertUnprocessable();
+
+        $this->assertNull(Setting::get('theme.preset'));
+    }
+
+    public function test_stale_saved_value_outside_allow_list_is_dropped(): void
+    {
+        Setting::set('theme.preset', 'chartreuse', 'theme');
+        Setting::set('theme.base', 'slate', 'theme');
+
+        $this->assertSame(['base' => 'slate'], SettingsUi::savedTheme());
+    }
+
     public function test_reset_clears_the_saved_theme(): void
     {
         $admin = $this->makeSuperAdmin();

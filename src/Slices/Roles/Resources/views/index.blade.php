@@ -10,7 +10,7 @@
             </h1>
         </div>
         <div class="flex items-center gap-3">
-            <x-ui.button href="{{ route('users.index') }}" as="a" variant="outline" class="gap-1.5 shadow-xs">
+            <x-ui.button href="{{ collect(\LaraSlice\Support\AdminContributions::all())->firstWhere('slice', 'Users')['url'] ?? url('/admin/users') }}" as="a" variant="outline" class="gap-1.5 shadow-xs">
                 <x-lucide-users class="size-4" />
                 <span>Users List</span>
             </x-ui.button>

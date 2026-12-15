@@ -70,7 +70,7 @@ final class Provenance
         $data = [
             'generator' => 'laraslice/slice-generator',
             'generator_version' => LaraSliceServiceProvider::VERSION,
-            'generated_at' => date('c'),
+            'generated_at' => now()->format('c'),
             'declaration_hash' => $declarationHash,
             'files' => self::hashTree($sliceDir),
         ];

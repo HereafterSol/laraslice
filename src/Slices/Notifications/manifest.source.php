@@ -59,4 +59,15 @@ return [
         ],
         'deviations' => 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.',
     ],
+    'settings' => [
+        [
+            'handle' => 'notifications',
+            'title' => 'Notifications',
+            'icon' => 'bell',
+            'description' => 'Admin Mode gate. Changes apply immediately — no deploy or env edit needed.',
+            'fields' => [
+                ['handle' => 'enabled', 'key' => 'notifications.enabled', 'label' => 'Enable Notifications surface', 'type' => 'toggle', 'default' => '0', 'help' => 'Inbox and preferences ship inert while off; programmatic dispatch still works. Enabling registers the surface on the next request.'],
+            ],
+        ],
+    ],
 ];

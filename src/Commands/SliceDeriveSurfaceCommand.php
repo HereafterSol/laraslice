@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\ManifestRepository;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Porting\SurfaceDerivationPipeline;
 
 class SliceDeriveSurfaceCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:derive-surface
                             {slice : The name of the slice to derive declarations for}
                             {--source= : Path to benchmark/source ERP root}
                             {--probe= : Optional path to live DOM probe JSON}
-                            {--apply : Write derived declarations directly to slice.yaml}';
+                            {--apply : Write derived declarations directly to slice.yaml} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Derive declarative Slice UI (columns, formatters, hub tabs, stats) from source DataTable and Blade views';
 

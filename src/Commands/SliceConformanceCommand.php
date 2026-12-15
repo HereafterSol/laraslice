@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Porting\ConformanceGate;
 use LaraSlice\Porting\DesignLint;
 use LaraSlice\Porting\PortEvidence;
@@ -13,7 +14,8 @@ use Symfony\Component\Yaml\Yaml;
 
 class SliceConformanceCommand extends Command
 {
-    protected $signature = 'slice:conformance {--lint : Also run the design lint (DESIGN.md contrast pairs + blade colour/spacing patterns)} {--visual : Also run the Tier-5 visual gate (source.design.yaml tokens vs port design captures, plus form-presentation findings)} {--format= : Output format: text (default) or json — JSON carries the gate result with per-finding fix hints for agents}';
+    use JsonOutput;
+    protected $signature = 'slice:conformance {--lint : Also run the design lint (DESIGN.md contrast pairs + blade colour/spacing patterns)} {--visual : Also run the Tier-5 visual gate (source.design.yaml tokens vs port design captures, plus form-presentation findings)} {--format= : Output format: text (default) or json — JSON carries the gate result with per-finding fix hints for agents} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Fidelity conformance gate: compare every anatomy spec (source evidence) against the ported Hearts and judge all differences against the deviation register (porting/deviations.yaml). Exits 1 on UNRECORDED deviations.';
 
@@ -25,7 +27,7 @@ class SliceConformanceCommand extends Command
 
     public function handle(): int
     {
-        if ($this->option('format') !== 'json') {
+        if (! $this->wantsJson()) {
             return $this->runGate();
         }
         // JSON mode: the gate runs against a buffered output so

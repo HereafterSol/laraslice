@@ -19,7 +19,7 @@ class SliceFieldCommand extends Command
                             {--batch : Interactively define multiple fields in a single consolidated migration}
                             {--fields-json= : Non-interactive batch input: JSON array of {name, type, nullable, default}}
                             {--format=text : Output format: text or json}
-                            {--migrate : Automatically run migrations after adding the field}';
+                            {--migrate : Automatically run migrations after adding the field} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Enhance an existing slice with new field(s) in a single consolidated migration (October CMS Builder style)';
 

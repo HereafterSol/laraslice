@@ -3,24 +3,27 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Slices\Workflows\Models\Workflow;
 
 class WorkflowExportCommand extends Command
 {
-    protected $signature = 'workflow:export {slug : The workflow slug (e.g. invoices, support_tickets)} {--format=mermaid : Output format (mermaid, plantuml, json)}';
+    use JsonOutput;
+
+    // --json is the alias of --format=json (the workflow object
+    // itself is the JSON payload; errors become coded JSON).
+    protected $signature = 'workflow:export {slug : The workflow slug (e.g. invoices, support_tickets)} {--format=mermaid : Output format (mermaid, plantuml, json)} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Export visual pipeline diagram (Mermaid / PlantUML) for a workflow';
 
     public function handle(): int
     {
         $slug = $this->argument('slug');
-        $format = strtolower($this->option('format'));
+        $format = $this->option('json') ? 'json' : strtolower($this->option('format'));
 
         $workflow = Workflow::where('slug', $slug)->with(['states', 'transitions'])->first();
         if (! $workflow) {
-            $this->error("Workflow not found with slug: {$slug}");
-
-            return 1;
+            return $this->codedError('E_WORKFLOW_NOT_FOUND', "Workflow not found with slug: {$slug}", 1);
         }
 
         if ($format === 'json') {
@@ -53,8 +56,6 @@ class WorkflowExportCommand extends Command
             return 0;
         }
 
-        $this->error("Unsupported format: {$format}. Choose mermaid or json.");
-
-        return 1;
+        return $this->codedError('E_FORMAT_UNSUPPORTED', "Unsupported format: {$format}. Choose mermaid or json.", 1);
     }
 }

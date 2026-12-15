@@ -3,13 +3,18 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Generator\FlutterSliceGenerator;
 use LaraSlice\Generator\SliceGenerator;
 
 class SliceAiCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:ai {prompt : Natural language prompt (e.g. "Create an Invoice slice with line items and approval workflow")}
-                            {--flutter : Also generate Flutter views}';
+                            {--flutter : Also generate Flutter views} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Scaffold a slice from a short description. Picks the name and workflow by keyword matching; no AI provider is called';
 

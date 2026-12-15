@@ -1,0 +1,24 @@
+name: sc_design
+description: >-
+  SliceContract sc-* design system, Flutter seat — rendered primitives
+  19/19, blocks 6/6, templates 3/3, shells 7/7
+  (per resources/design-seats/contract.json) over the same semantic
+  token roles as the HTML/Blade/React seats. House token values are the
+  gated sc-design-system.css fallbacks (tools/check-sc-contrast.py).
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.11.0 <4.0.0'
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

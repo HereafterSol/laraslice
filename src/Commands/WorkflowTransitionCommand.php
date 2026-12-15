@@ -3,19 +3,24 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Str;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Slices\Workflows\Services\WorkflowEngineService;
 
 class WorkflowTransitionCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'workflow:transition 
                             {slice : Name of slice or entity model (e.g. Invoices, Tickets)}
                             {id : Primary key of the entity record}
                             {transition : Slug of the transition to apply (e.g. approve, reject, forward)}
                             {--remarks= : Official remarks or explanation for the transition}
                             {--role= : Optional target role forwarding override}
-                            {--department= : Optional target department forwarding override}';
+                            {--department= : Optional target department forwarding override} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Execute a workflow state transition on an entity via CLI';
 

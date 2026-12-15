@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\ManifestRepository;
 
 /**
@@ -13,10 +14,14 @@ use LaraSlice\Core\Discovery\ManifestRepository;
  */
 final class SliceMigrateJsonToYamlCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:migrate-json-to-yaml
                             {--path= : Slice root (default: app/Slices)}
                             {--dry-run : List conversions without writing}
-                            {--delete : Delete slice.json after a successful YAML write}';
+                            {--delete : Delete slice.json after a successful YAML write} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Convert existing slice.json manifests to slice.yaml (Phase 2). JSON kept unless --delete.';
 

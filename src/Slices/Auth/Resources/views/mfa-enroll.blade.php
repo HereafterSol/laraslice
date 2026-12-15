@@ -56,12 +56,14 @@
 
         <!-- Mode Switcher Tabs -->
         <div class="flex items-center gap-2 p-1.5 bg-slate-900/90 border border-slate-800 rounded-2xl mb-4 backdrop-blur-xl">
+            @if($passkeysEnabled ?? true)
             <button type="button" @click="activeTab = 'passkey'"
                     :class="activeTab === 'passkey' ? 'bg-gradient-to-r from-slate-600 to-indigo-600 text-white shadow-lg shadow-slate-500/25 font-bold' : 'text-slate-400 hover:text-slate-200'"
                     class="flex-1 py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer">
                 <span>🔑 Biometric Passkey</span>
                 <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-400/20 text-slate-200 font-medium">Recommended</span>
             </button>
+            @endif
             <button type="button" @click="activeTab = 'totp'"
                     :class="activeTab === 'totp' ? 'bg-gradient-to-r from-slate-600 to-indigo-600 text-white shadow-lg shadow-slate-500/25 font-bold' : 'text-slate-400 hover:text-slate-200'"
                     class="flex-1 py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
@@ -72,6 +74,7 @@
         <!-- Card Container -->
         <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-xl shadow-2xl space-y-6">
 
+            @if($passkeysEnabled ?? true)
             <!-- TAB 1: PASSKEY ENROLLMENT (Enterprise PARITY) -->
             <div x-show="activeTab === 'passkey'" x-cloak class="space-y-5 text-center">
                 <div class="p-6 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
@@ -104,6 +107,7 @@
                 </div>
             </div>
 
+            @endif
             <!-- TAB 2: TOTP AUTHENTICATOR ENROLLMENT -->
             <div x-show="activeTab === 'totp'" x-cloak class="space-y-6">
                 <!-- QR Code Section -->

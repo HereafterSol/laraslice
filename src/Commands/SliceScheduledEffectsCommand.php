@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Support\ScheduledEffects;
 
 /**
@@ -17,7 +18,11 @@ use LaraSlice\Support\ScheduledEffects;
  */
 class SliceScheduledEffectsCommand extends Command
 {
-    protected $signature = 'slice:run-effects {--dry-run : Report what would change without writing}';
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
+    protected $signature = 'slice:run-effects {--dry-run : Report what would change without writing} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Run the declared scheduled effects from every slice Heart';
 

@@ -22,7 +22,7 @@ final class SliceCodeMapCommand extends Command
     protected $signature = 'slice:code-map
                             {slice : Slice name, handle, or path}
                             {--path= : Exact slice directory path when slice names collide}
-                            {--format=text : Output format: text or json}';
+                            {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Inspect the concrete files owned by a slice (manifest, models, controllers, services, contracts, routes, views).';
 

@@ -112,7 +112,7 @@ converted at import with a mandatory loss report and an
 | `sidebar` | `oklch(0.985 0 0)` | `oklch(0.205 0 0)` |
 | `sidebar-foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` |
 | `sidebar-primary` | `oklch(0.205 0 0)` | `oklch(0.488 0.243 264.376)` |
-| `sidebar-primary-foreground` | `oklch(0.985 0 0)` | `—` |
+| `sidebar-primary-foreground` | `oklch(0.985 0 0)` | `oklch(0.985 0 0)` |
 | `sidebar-accent` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` |
 | `sidebar-accent-foreground` | `oklch(0.205 0 0)` | `oklch(0.985 0 0)` |
 | `sidebar-border` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 10%)` |
@@ -187,18 +187,40 @@ Registry version: `0.1.0`. Adapter: `lucide`. Views reference canonical names on
 | `icon:add` | `plus` | no |
 | `icon:assistant` | `bot` | no |
 | `icon:back` | `arrow-left` | yes |
+| `icon:ban` | `ban` | no |
+| `icon:banknote` | `banknote` | no |
+| `icon:bell` | `bell` | no |
+| `icon:book-open` | `book-open` | no |
+| `icon:bookmark` | `bookmark` | no |
+| `icon:bot` | `bot` | no |
 | `icon:branch` | `git-branch` | no |
+| `icon:briefcase` | `briefcase` | no |
+| `icon:building` | `building-2` | no |
+| `icon:building-2` | `building-2` | no |
+| `icon:calendar` | `calendar` | no |
+| `icon:calendar-off` | `calendar-off` | no |
+| `icon:cart` | `shopping-cart` | no |
+| `icon:chart` | `chart-column` | no |
 | `icon:check` | `check` | no |
 | `icon:checkbox-unselected` | `square` | no |
+| `icon:clipboard` | `clipboard` | no |
 | `icon:close` | `x` | no |
 | `icon:code` | `code` | no |
 | `icon:collapse` | `chevron-up` | no |
 | `icon:columns` | `columns-2` | no |
+| `icon:compass` | `compass` | no |
+| `icon:construction` | `construction` | no |
 | `icon:copy` | `copy` | no |
+| `icon:create` | `puzzle` | no |
+| `icon:credit-card` | `credit-card` | no |
+| `icon:crown` | `crown` | no |
 | `icon:dashboard` | `layout-dashboard` | no |
 | `icon:database` | `database` | no |
 | `icon:delete` | `trash-2` | no |
+| `icon:design` | `drafting-compass` | no |
+| `icon:dna` | `dna` | no |
 | `icon:document` | `file-text` | no |
+| `icon:door` | `door-open` | no |
 | `icon:download` | `download` | no |
 | `icon:edit` | `pencil` | no |
 | `icon:edit-alt` | `edit-2` | no |
@@ -208,24 +230,47 @@ Registry version: `0.1.0`. Adapter: `lucide`. Views reference canonical names on
 | `icon:expand` | `chevron-down` | no |
 | `icon:external` | `external-link` | yes |
 | `icon:external-indicator` | `arrow-up-right` | yes |
+| `icon:eye` | `eye` | no |
 | `icon:file` | `file` | no |
+| `icon:file-text` | `file-text` | no |
 | `icon:filter` | `filter` | no |
 | `icon:fingerprint` | `fingerprint` | no |
 | `icon:first` | `chevrons-left` | yes |
+| `icon:flask` | `flask-conical` | no |
+| `icon:flask-conical` | `flask-conical` | no |
+| `icon:folder` | `folder` | no |
+| `icon:folder-open` | `folder-open` | no |
 | `icon:gallery` | `gallery-vertical-end` | no |
+| `icon:git-merge` | `git-merge` | no |
+| `icon:globe` | `globe` | no |
+| `icon:graduation-cap` | `graduation-cap` | no |
 | `icon:grid` | `layout-grid` | no |
+| `icon:hand` | `hand` | no |
+| `icon:handshake` | `handshake` | no |
+| `icon:hash` | `hash` | no |
+| `icon:health` | `heart-pulse` | no |
 | `icon:help` | `help-circle` | no |
 | `icon:hide` | `eye-off` | no |
 | `icon:history` | `history` | no |
+| `icon:home` | `home` | no |
+| `icon:hourglass` | `hourglass` | no |
+| `icon:id-card` | `id-card` | no |
 | `icon:identity-card` | `id-card` | no |
+| `icon:image` | `image` | no |
 | `icon:inbox` | `inbox` | no |
 | `icon:information` | `info` | no |
 | `icon:invite` | `mail-plus` | no |
 | `icon:key` | `key` | no |
 | `icon:key-alt` | `key-round` | no |
+| `icon:key-round` | `key-round` | no |
+| `icon:landmark` | `landmark` | no |
 | `icon:laptop` | `laptop` | no |
 | `icon:layers` | `layers` | no |
+| `icon:library` | `library` | no |
+| `icon:lightbulb` | `lightbulb` | no |
+| `icon:link` | `link` | yes |
 | `icon:list` | `list` | no |
+| `icon:list-checks` | `list-checks` | no |
 | `icon:loading` | `loader-circle` | no |
 | `icon:loading-alt` | `loader-2` | no |
 | `icon:locate` | `crosshair` | no |
@@ -233,14 +278,26 @@ Registry version: `0.1.0`. Adapter: `lucide`. Views reference canonical names on
 | `icon:lock` | `lock` | no |
 | `icon:magic` | `wand-2` | no |
 | `icon:mail` | `mail` | no |
+| `icon:manage` | `wrench` | no |
 | `icon:map` | `map` | no |
 | `icon:message` | `message-square` | no |
 | `icon:minus` | `minus` | no |
+| `icon:monitor` | `monitor` | no |
 | `icon:more-horizontal` | `more-horizontal` | no |
 | `icon:more-vertical` | `more-vertical` | no |
+| `icon:mouse` | `mouse` | no |
 | `icon:next` | `chevron-right` | yes |
+| `icon:operate` | `sliders-horizontal` | no |
 | `icon:package` | `box` | no |
+| `icon:palette` | `palette` | no |
+| `icon:panel-left` | `panel-left` | yes |
+| `icon:panel-right` | `panel-right` | yes |
+| `icon:party` | `party-popper` | no |
+| `icon:pencil` | `pencil` | no |
+| `icon:pin` | `pin` | no |
+| `icon:plan` | `compass` | no |
 | `icon:play` | `play` | yes |
+| `icon:port` | `arrow-left-right` | yes |
 | `icon:previous` | `chevron-left` | yes |
 | `icon:processor` | `cpu` | no |
 | `icon:qr-code` | `qr-code` | no |
@@ -248,9 +305,14 @@ Registry version: `0.1.0`. Adapter: `lucide`. Views reference canonical names on
 | `icon:receipt` | `receipt` | no |
 | `icon:refresh` | `refresh-cw` | no |
 | `icon:repository` | `folder-git-2` | no |
+| `icon:rocket` | `rocket` | no |
+| `icon:ruler` | `ruler` | no |
 | `icon:save` | `save` | no |
+| `icon:scale` | `scale` | no |
 | `icon:scan` | `scan` | no |
 | `icon:scanning` | `radar` | no |
+| `icon:schema` | `table-properties` | no |
+| `icon:scroll-text` | `scroll-text` | no |
 | `icon:search` | `search` | no |
 | `icon:send` | `send` | yes |
 | `icon:server` | `server` | no |
@@ -259,6 +321,8 @@ Registry version: `0.1.0`. Adapter: `lucide`. Views reference canonical names on
 | `icon:shield` | `shield` | no |
 | `icon:shield-alert` | `shield-alert` | no |
 | `icon:shield-check` | `shield-check` | no |
+| `icon:shopping-bag` | `shopping-bag` | no |
+| `icon:shopping-cart` | `shopping-cart` | no |
 | `icon:sidebar` | `panel-left` | yes |
 | `icon:sign-in` | `log-in` | yes |
 | `icon:sign-out` | `log-out` | yes |
@@ -268,15 +332,22 @@ Registry version: `0.1.0`. Adapter: `lucide`. Views reference canonical names on
 | `icon:sort-descending` | `arrow-down-wide-narrow` | no |
 | `icon:sort-or-select` | `chevrons-up-down` | no |
 | `icon:sparkles` | `sparkles` | no |
+| `icon:sprout` | `sprout` | no |
+| `icon:star` | `star` | no |
 | `icon:status-alert` | `alert-circle` | no |
 | `icon:status-success` | `check-circle` | no |
 | `icon:status-success-alt` | `check-circle-2` | no |
 | `icon:success` | `circle-check` | no |
+| `icon:tag` | `tag` | no |
+| `icon:target` | `target` | no |
 | `icon:terminal` | `terminal` | no |
 | `icon:theme-brand` | `feather` | no |
 | `icon:theme-dark` | `moon` | no |
 | `icon:theme-light` | `sun` | no |
+| `icon:ticket` | `ticket` | no |
 | `icon:time` | `clock` | no |
+| `icon:timer` | `timer` | no |
+| `icon:trash-2` | `trash-2` | no |
 | `icon:trend-down` | `trending-down` | no |
 | `icon:trend-up` | `trending-up` | no |
 | `icon:undo` | `rotate-ccw` | yes |
@@ -287,8 +358,10 @@ Registry version: `0.1.0`. Adapter: `lucide`. Views reference canonical names on
 | `icon:users` | `users` | no |
 | `icon:verified` | `badge-check` | no |
 | `icon:view` | `eye` | no |
+| `icon:wallet` | `wallet` | no |
 | `icon:warning` | `triangle-alert` | no |
 | `icon:warning-alt` | `alert-triangle` | no |
+| `icon:webhook` | `webhook` | no |
 | `icon:work` | `briefcase` | no |
 
 ## Do's and Don'ts

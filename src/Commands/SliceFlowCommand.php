@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Support\AppFlow;
 use LaraSlice\Support\SystemMind;
@@ -19,7 +20,11 @@ use LaraSlice\Support\SystemMind;
  */
 final class SliceFlowCommand extends Command
 {
-    protected $signature = 'slice:flow {--format=html : Output format: html (standalone page) or md (Mermaid)} {--output= : Output path (default: porting/app-flow.html or porting/app-flow.md)}';
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
+    protected $signature = 'slice:flow {--format=html : Output format: html (standalone page) or md (Mermaid)} {--output= : Output path (default: porting/app-flow.html or porting/app-flow.md)} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Generate the App Flow artefact from the Mind journeys + slice navigation declarations.';
 

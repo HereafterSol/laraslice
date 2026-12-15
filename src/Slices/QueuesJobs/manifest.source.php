@@ -59,4 +59,15 @@ return [
         ],
         'deviations' => 'Declared at programme start (2026-12-09); surfaces converge stage by stage per ui-benchmark programme S0-S6.',
     ],
+    'settings' => [
+        [
+            'handle' => 'queues',
+            'title' => 'Queues & Jobs',
+            'icon' => 'list-checks',
+            'description' => 'Admin Mode gate. Changes apply immediately — no deploy or env edit needed.',
+            'fields' => [
+                ['handle' => 'enabled', 'key' => 'queues.enabled', 'label' => 'Enable Queues & Jobs surface', 'type' => 'toggle', 'default' => '0', 'help' => 'Queue governance ships inert while off; Laravel queues keep running. Enabling registers the surface on the next request.'],
+            ],
+        ],
+    ],
 ];

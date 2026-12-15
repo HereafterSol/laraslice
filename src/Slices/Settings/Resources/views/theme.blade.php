@@ -4,9 +4,9 @@
 <div class="space-y-6" x-data="{
     copied: false,
     updateRadius(val) {
+        // data-radius alone drives --radius (soul is :where()
+        // zero-specificity, so the dimension always wins).
         $store.theme.setRadius(val);
-        document.documentElement.setAttribute('data-radius', val);
-        document.documentElement.style.setProperty('--radius', val === '0' ? '0rem' : val + 'rem');
     },
     updateInputStyle(style) {
         $store.theme.setInputStyle(style);
@@ -214,9 +214,10 @@
                     <label class="block text-xs font-bold text-foreground uppercase tracking-wider">Border Radius</label>
                     <span class="text-[11px] font-mono font-bold text-primary" x-text="($store.theme.radius || '0.25') + 'rem'"></span>
                 </div>
-                <div class="grid grid-cols-6 gap-1.5 bg-muted/40 p-1 rounded-xl border border-border text-xs font-medium">
+                <div class="grid grid-cols-7 gap-1.5 bg-muted/40 p-1 rounded-xl border border-border text-xs font-medium">
                     <template x-for="r in [
                         { id: '0', label: '0' },
+                        { id: '0.25', label: '0.25' },
                         { id: '0.3', label: '0.3' },
                         { id: '0.5', label: '0.5' },
                         { id: '0.625', label: '0.625' },
@@ -534,4 +535,13 @@
 
     </div>
 </div>
+
+    {{-- Theme Studio unify (Step 8): the SAME theme-editor-v3 single-file
+         UI every seat ships (md5-pinned), embedded here; its Save button
+         posts design.slice.yaml to settings.theme.design.save. --}}
+    <section class="space-y-3" aria-label="Theme editor">
+        <h2 class="text-sm font-bold">Theme Editor (design.slice.yaml)</h2>
+        <iframe src="{{ route('settings.theme.editor') }}" title="Theme editor"
+                class="w-full border border-border rounded-xl bg-background" style="height:720px" loading="lazy"></iframe>
+    </section>
 @endsection

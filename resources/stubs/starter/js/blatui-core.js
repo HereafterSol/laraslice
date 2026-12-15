@@ -13,9 +13,39 @@ import { computePosition, autoUpdate, flip, shift, offset as flOffset, size } fr
 // an admin's saved theme reaches every user and browser.
 // Mode (light/dark) is NOT seeded — it stays personal.
 const __lsServerTheme = (typeof window !== 'undefined' && window.__lsTheme) || {};
-const __lsSeed = (key, fallback) => (__lsServerTheme[key] !== undefined && __lsServerTheme[key] !== null && __lsServerTheme[key] !== '')
-    ? __lsServerTheme[key]
-    : (localStorage.getItem('theme:' + key) || fallback);
+// Theme runtime contract (Step 3): this table mirrors
+// LaraSlice\Support\ThemeRuntime::DIMENSIONS exactly —
+// ThemeRuntimeContractTest fails on drift. Resolution:
+// server > localStorage > default; a value outside the
+// allow-list at any layer falls through (never a dead
+// attribute). Storage access is exception-proof: blocked
+// cookies/private mode must not kill the whole BlatUI boot.
+const __lsThemeContract = {
+    base: ['neutral', ['neutral', 'stone', 'zinc', 'slate', 'gray', 'mauve', 'olive', 'mist', 'taupe']],
+    preset: ['default', ['default', 'amber', 'blue', 'cyan', 'emerald', 'fuchsia', 'green', 'indigo', 'lime', 'orange', 'pink', 'purple', 'red', 'rose', 'sky', 'teal', 'violet', 'yellow']],
+    radius: ['0.25', ['0', '0.25', '0.3', '0.5', '0.625', '0.75', '1']],
+    font: ['sans', ['sans', 'system', 'serif', 'mono', 'inter', 'geist', 'manrope', 'jakarta', 'space-grotesk', 'dm-sans', 'outfit', 'sora', 'lora', 'source-serif']],
+    fontHeading: ['sans', ['sans', 'system', 'serif', 'mono', 'inter', 'geist', 'manrope', 'jakarta', 'space-grotesk', 'dm-sans', 'outfit', 'sora', 'lora', 'source-serif']],
+    shadow: ['default', ['none', 'sm', 'default', 'lg', 'xl']],
+    spacing: ['default', ['compact', 'default', 'comfortable']],
+    tracking: ['normal', ['tight', 'normal', 'wide']],
+    inputStyle: ['fill', ['outline', 'fill', 'inset']],
+    soul: ['enterprise', ['default', 'enterprise']],
+};
+const __lsStore = {
+    get(key) { try { return window.localStorage.getItem('theme:' + key); } catch (e) { return null; } },
+    set(key, value) { try { window.localStorage.setItem('theme:' + key, value); } catch (e) {} },
+    remove(key) { try { window.localStorage.removeItem('theme:' + key); } catch (e) {} },
+};
+const __lsValid = (key, value) => key === 'mode'
+    ? ['light', 'dark', 'system'].includes(value)
+    : !!(__lsThemeContract[key] && __lsThemeContract[key][1].includes(value));
+const __lsSeed = (key) => {
+    for (const candidate of [__lsServerTheme[key], __lsStore.get(key)]) {
+        if (__lsValid(key, candidate)) return candidate;
+    }
+    return __lsThemeContract[key][0];
+};
 
 const themeStore = {
     // Dark-mode policy — set via registerBlatUI(Alpine, { darkMode }).
@@ -25,36 +55,34 @@ const themeStore = {
     //   false    hard light-only (dark disabled, toggle is a no-op).
     darkMode: 'class',
     // Every dimension shadcn exposes, each persisted independently.
-    mode: localStorage.getItem('theme:mode') || 'light',
-    base: __lsSeed('base', 'neutral'),
-    preset: __lsSeed('preset', 'default'),
-    radius: __lsSeed('radius', '0.625'),
-    font: __lsSeed('font', 'sans'),
-    shadow: __lsSeed('shadow', 'default'),
-    spacing: __lsSeed('spacing', 'default'),
-    tracking: __lsSeed('tracking', 'normal'),
-    inputStyle: __lsSeed('inputStyle', 'fill'),
-    fontHeading: __lsSeed('fontHeading', 'sans'),
-    soul: __lsSeed('soul', 'enterprise'),
+    mode: __lsValid('mode', __lsStore.get('mode')) ? __lsStore.get('mode') : 'light',
+    base: __lsSeed('base'),
+    preset: __lsSeed('preset'),
+    radius: __lsSeed('radius'),
+    font: __lsSeed('font'),
+    shadow: __lsSeed('shadow'),
+    spacing: __lsSeed('spacing'),
+    tracking: __lsSeed('tracking'),
+    inputStyle: __lsSeed('inputStyle'),
+    fontHeading: __lsSeed('fontHeading'),
+    soul: __lsSeed('soul'),
 
     init() {
         // No stored choice → fall back per the darkMode policy: 'system' follows the OS,
         // anything else stays light (dark only after an explicit toggle).
-        if (!localStorage.getItem('theme:mode')) {
+        if (!__lsValid('mode', __lsStore.get('mode'))) {
             this.mode = this.darkMode === 'system' ? 'system' : 'light';
         }
         this.apply();
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-            if (this.mode === 'system') this.apply();
-        });
+        try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (this.mode === 'system') this.apply(); }); } catch (e) {}
         // Keep every same-origin document in sync (e.g. block-preview iframes):
         // localStorage writes in one document fire a `storage` event in the others.
-        const defaults = { mode: this.darkMode === 'system' ? 'system' : 'light', base: 'neutral', preset: 'default', radius: '0.625', font: 'sans', shadow: 'default', spacing: 'default', tracking: 'normal', inputStyle: 'fill', fontHeading: 'sans', soul: 'enterprise' };
+        const defaults = { mode: this.darkMode === 'system' ? 'system' : 'light', base: 'neutral', preset: 'default', radius: '0.25', font: 'sans', shadow: 'default', spacing: 'default', tracking: 'normal', inputStyle: 'fill', fontHeading: 'sans', soul: 'enterprise' };
         window.addEventListener('storage', (e) => {
             if (!e.key || !e.key.startsWith('theme:')) return;
             const key = e.key.slice('theme:'.length);
             if (key in defaults) {
-                this[key] = e.newValue ?? defaults[key];
+                this[key] = __lsValid(key, e.newValue) ? e.newValue : (__lsValid(key, __lsServerTheme[key]) ? __lsServerTheme[key] : defaults[key]);
                 this.apply();
             }
         });
@@ -62,12 +90,15 @@ const themeStore = {
 
     get isDark() {
         if (this.darkMode === false) return false;
-        return this.mode === 'dark' || (this.mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        let osDark = false; try { osDark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+        return this.mode === 'dark' || (this.mode === 'system' && osDark);
     },
 
     set(key, value) {
+        // Contract: unknown values never reach <html> or storage.
+        if (!__lsValid(key, value)) return;
         this[key] = value;
-        localStorage.setItem('theme:' + key, value);
+        __lsStore.set(key, value);
         this.apply();
     },
 
@@ -109,26 +140,19 @@ const themeStore = {
         };
         Object.entries(next).forEach(([k, v]) => {
             this[k] = v;
-            localStorage.setItem('theme:' + k, v);
+            __lsStore.set(k, v);
         });
         this.apply();
     },
 
     reset() {
         ['mode', 'base', 'preset', 'radius', 'font', 'shadow', 'spacing', 'tracking', 'inputStyle', 'fontHeading', 'soul'].forEach((k) =>
-            localStorage.removeItem('theme:' + k),
+            __lsStore.remove(k),
         );
         this.mode = this.darkMode === 'system' ? 'system' : 'light';
-        this.base = 'neutral';
-        this.preset = 'default';
-        this.radius = '0.625';
-        this.font = 'sans';
-        this.shadow = 'default';
-        this.spacing = 'default';
-        this.tracking = 'normal';
-        this.inputStyle = 'fill';
-        this.fontHeading = 'sans';
-        this.soul = 'enterprise';
+        // Reset clears THIS browser; server-saved brand still applies.
+        for (const key of Object.keys(__lsThemeContract)) this[key] = __lsSeed(key);
+        document.documentElement.style.removeProperty('--radius');
         this.apply();
     },
 
@@ -139,6 +163,8 @@ const themeStore = {
         // (Previously this force-removed `dark`, causing a dark→light flash on full refresh.)
         if (this.darkMode !== false) {
             root.classList.toggle('dark', this.isDark);
+            root.style.colorScheme = this.isDark ? 'dark' : 'light';
+            root.setAttribute('data-mode', this.mode);
         }
         // Attributes only emitted when non-default, so :root keeps the defaults.
         this.attr(root, 'data-base', this.base, 'neutral');

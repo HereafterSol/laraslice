@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Ai\WriteApprovalStore;
 
 /**
@@ -16,7 +17,11 @@ use LaraSlice\Core\Ai\WriteApprovalStore;
  */
 class SliceApproveCommand extends Command
 {
-    protected $signature = 'slice:approve {id : The proposal id} {--reject : Reject instead of approving}';
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
+    protected $signature = 'slice:approve {id : The proposal id} {--reject : Reject instead of approving} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Approve or reject an AI write proposal out of band (different principal)';
 

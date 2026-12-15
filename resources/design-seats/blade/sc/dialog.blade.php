@@ -1,0 +1,2 @@
+{-- sc-dialog: Blade seat, contract data-primitive="dialog" (docs/design/SEAT-RENDERERS.md) --}
+<button class="sc-btn sc-btn-ghost" data-primitive="dialog" data-state="closed" onclick="document.getElementById('sc-dlg').showModal()">Open dialog</button><dialog id="sc-dlg" class="sc-dialog" aria-labelledby="sc-dlg-t"><h3 id="sc-dlg-t" class="sc-h3">Confirm renewal</h3><p class="sc-muted">Renew for 12 months?</p><form method="dialog"><button class="sc-btn sc-btn-primary">Confirm</button> <button class="sc-btn sc-btn-ghost">Cancel</button></form></dialog>

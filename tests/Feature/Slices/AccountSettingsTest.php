@@ -54,7 +54,9 @@ class AccountSettingsTest extends TestCase
     {
         $user = $this->makeUser();
         $this->actingAs($user)->post('/admin/users/settings/2fa/toggle');
-        $this->actingAs($user)->post('/admin/users/settings/2fa/toggle');
+        // Cancelling setup is a security action: step-up re-auth (P0 Left).
+        $this->actingAs($user)->post('/admin/users/settings/2fa/toggle',
+            ['current_password' => 'correct-horse-battery']);
 
         $this->assertEmpty($user->fresh()->mfa_secret);
         $this->assertFalse($user->fresh()->hasTotp());

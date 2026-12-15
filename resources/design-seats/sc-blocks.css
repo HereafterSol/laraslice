@@ -1,0 +1,20 @@
+/* sc-* blocks/templates sheet (Steps 6-7) — load after sc-design-system.css.
+   Kept separate so block composition never forks the primitive sheet. */
+.sc-link { color: var(--sc-primary); font-weight: 600; text-underline-offset: 2px; }
+.sc-textarea { width: 100%; min-height: 5rem; padding: .5rem .75rem; border: 1px solid var(--sc-border-strong);
+  border-radius: var(--sc-radius-control); background: var(--sc-surface); color: var(--sc-text);
+  font: 400 .875rem var(--sc-font-body); box-sizing: border-box; }
+.sc-field-error { color: var(--sc-danger); font-size: .8125rem; font-weight: 500; margin: 0; }
+.sc-input[aria-invalid="true"] { border-color: var(--sc-danger); }
+.sc-alert-banner { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.sc-toast { display: inline-block; background: var(--sc-primary); color: var(--sc-on-primary);
+  border-radius: var(--sc-radius-control); padding: .625rem 1rem; font-size: .875rem; font-weight: 600; }
+.sc-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
+.sc-kpi { display: grid; gap: .25rem; }
+.sc-kpi-value { font-size: 1.75rem; font-weight: 700; font-family: var(--sc-font-display); line-height: 1.1; }
+.sc-toolbar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.sc-toolbar-search { flex: 1 1 12rem; width: auto; }
+.sc-toolbar-filter { width: auto; flex: 0 1 11rem; }
+.sc-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.sc-link:focus-visible, .sc-textarea:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+@media (forced-colors: active) { .sc-toast { border: 1px solid ButtonBorder; } }

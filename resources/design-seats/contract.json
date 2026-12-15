@@ -1,0 +1,55 @@
+{
+ "contract": "sc-seat-renderers",
+ "version": "0.1.0",
+ "oracle": "html/gallery.html",
+ "primitives": [
+  "button",
+  "link",
+  "input",
+  "textarea",
+  "select",
+  "checkbox",
+  "radio",
+  "switch",
+  "field",
+  "badge",
+  "alert",
+  "card",
+  "dialog",
+  "tabs",
+  "table",
+  "toast",
+  "tooltip",
+  "skeleton",
+  "spinner"
+ ],
+ "blocks": [
+  "kpi-row",
+  "table-toolbar",
+  "form-section",
+  "empty-state",
+  "alert-banner",
+  "settings-panel"
+ ],
+ "templates": [
+  "dashboard",
+  "list",
+  "settings"
+ ],
+ "shells": [
+  "sidebar",
+  "topbar",
+  "horizontal",
+  "compact-sidebar",
+  "two-column-sidebar",
+  "dual-header",
+  "dark-sidebar"
+ ],
+ "seats": {
+  "html": "resources/design-seats/html/gallery.html",
+  "blade": "resources/design-seats/blade/sc/",
+  "react": "resources/design-seats/react/ScPrimitives.jsx",
+  "flutter": "resources/design-seats/flutter/ (sc_design package: rendered primitives 19/19, blocks 6/6, templates 3/3, shells 7/7)"
+ },
+ "census": "tools/design-seat-census.mjs \u2014 data-primitive/data-block/data-template parity + css data-layout shells + flutter markers + headings/buttons/states"
+}

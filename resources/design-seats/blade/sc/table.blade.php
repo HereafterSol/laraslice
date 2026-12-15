@@ -1,0 +1,2 @@
+{-- sc-table: Blade seat, contract data-primitive="table" (docs/design/SEAT-RENDERERS.md) --}
+<div class="sc-table-wrap"><table class="sc-table" data-primitive="table" data-state="default"><thead><tr><th scope="col">Staff</th><th scope="col">Course</th><th scope="col">Status</th></tr></thead><tbody><tr><td>A. Teacher</td><td>Safeguarding</td><td><span class="sc-badge sc-badge-ok">Compliant</span></td></tr><tr><td>B. Assistant</td><td>First Aid</td><td><span class="sc-badge sc-badge-danger">Overdue</span></td></tr></tbody></table></div>

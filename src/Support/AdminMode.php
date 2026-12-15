@@ -83,6 +83,15 @@ final class AdminMode
 
         $grouped = [];
         foreach ($navSlices as $s) {
+            // Core slices file by their declared contribution
+            // (AdminContributions registry), never by substring
+            // luck; the needle map remains only as a fallback
+            // for host slices that mimic a system surface.
+            $declared = AdminContributions::groupFor((string) ($s['name'] ?? ''));
+            if ($declared !== null) {
+                $grouped[$declared][] = $item($s);
+                continue;
+            }
             $haystack = strtolower(($s['label'] ?? $s['title'] ?? $s['name'] ?? '').' '.($s['url'] ?? ''));
             foreach ($map as $group => $needles) {
                 foreach ($needles as $needle) {
@@ -111,6 +120,9 @@ final class AdminMode
     /** Is this slice a system (Admin mode) surface? */
     public static function isSystemSlice(array $s): bool
     {
+        if (AdminContributions::isCoreSlice((string) ($s['name'] ?? ''))) {
+            return true;
+        }
         $haystack = strtolower(($s['label'] ?? $s['title'] ?? $s['name'] ?? '').' '.($s['url'] ?? ''));
         foreach (['user management', 'roles & permissions', '/admin/users', '/admin/roles', 'workflow engine', 'api tokens', 'webhooks', 'notifications', 'queues', 'data import'] as $needle) {
             if (str_contains($haystack, $needle)) {

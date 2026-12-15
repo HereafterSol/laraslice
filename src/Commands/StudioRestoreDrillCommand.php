@@ -21,7 +21,7 @@ final class StudioRestoreDrillCommand extends Command
                             {--key-id= : Signing key ID when exporting or verifying}
                             {--secret= : HMAC signing secret for signing/verification}
                             {--allow-key-loss : Allow documented key-loss recovery path when digest is intact}
-                            {--format=text : Output format: text or json}';
+                            {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Export or restore-verify Studio governance state and tamper-evident audit hash chain (with key-loss check).';
 

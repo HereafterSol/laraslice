@@ -16,7 +16,7 @@ class SliceMakeCommand extends Command
                             {--domain= : Domain group for the slice(s) (e.g. CRM, Billing, ECommerce)}
                             {--workflow : Include state machine workflow support}
                             {--field=* : Add a field as name:type (repeatable, e.g. --field=sku:string)}
-                            {--flutter : Also generate corresponding Flutter client slice} {--format=text : Output format: text or json}';
+                            {--flutter : Also generate corresponding Flutter client slice} {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Scaffold complete, end-to-end vertical slice module(s) for Laravel and Flutter (LaraSlice style)';
 

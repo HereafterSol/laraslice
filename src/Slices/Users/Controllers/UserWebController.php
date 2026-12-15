@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use LaraSlice\Core\Base\BaseSliceWebController;
 use LaraSlice\Core\Contracts\IFormDataService;
 use LaraSlice\Core\Contracts\IListingDataService;
@@ -317,6 +318,41 @@ class UserWebController extends BaseSliceWebController
     /**
      * User Settings & Profile Hub (Personal Profile, Password, 2FA, Sessions)
      */
+    /**
+     * Step-up re-auth for self-service security actions (P0 Left):
+     * a live session alone must not strip factors or mint credentials.
+     * Satisfied by a fresh step-up marker (recent MFA), an inline
+     * current_password, or an inline TOTP code; success refreshes the
+     * marker. Toggle: laraslice.auth.self_service_step_up.
+     */
+    protected function requireStepUp(Request $request, User $user, string $action): void
+    {
+        if (! config('laraslice.auth.self_service_step_up', true)) {
+            return;
+        }
+        if (Access::stepUpFresh()) {
+            return;
+        }
+        $password = (string) $request->input('current_password', '');
+        if ($password !== '' && $user->password && Hash::check($password, $user->password)) {
+            Access::markStepUp();
+
+            return;
+        }
+        $code = (string) $request->input('totp_code', '');
+        if ($code !== '' && $user->mfa_secret
+            && app(TotpService::class)->verify($user->mfa_secret, $code, 'stepup:'.$user->id)) {
+            Access::markStepUp();
+
+            return;
+        }
+        UserSecurityLog::log($user->id, 'step_up_required', 'warning',
+            "Step-up re-auth required for {$action}; refused session-only request.");
+        throw ValidationException::withMessages([
+            'current_password' => 'For your security, confirm your current password (or a fresh authenticator code) to continue.',
+        ]);
+    }
+
     public function settings(Request $request)
     {
         $user = $this->requireUser();
@@ -356,6 +392,12 @@ class UserWebController extends BaseSliceWebController
             'department' => ['sometimes', 'nullable', 'string', 'max:150'],
             'designation' => ['sometimes', 'nullable', 'string', 'max:150'],
         ]);
+
+        // Email is the account identity/recovery channel: changing it is a
+        // security action and needs step-up (name/phone edits do not).
+        if ($request->filled('email') && $request->input('email') !== $user->email) {
+            $this->requireStepUp($request, $user, 'email change');
+        }
 
         $user->name = $request->input('name', $user->name);
         $user->email = $request->input('email', $user->email);
@@ -414,6 +456,7 @@ class UserWebController extends BaseSliceWebController
         $user = $this->requireUser();
 
         if ($user->hasTotp()) {
+            $this->requireStepUp($request, $user, 'disable TOTP');
             $hasPasskeys = $user->passkeys()->whereNull('revoked_at')->exists();
             $user->mfa_channel = $hasPasskeys ? 'webauthn' : 'none';
             $user->mfa_confirmed_at = $hasPasskeys ? $user->mfa_confirmed_at : null;
@@ -433,6 +476,7 @@ class UserWebController extends BaseSliceWebController
 
         // A secret waiting for its first code: "Cancel setup" removes it
         if (! empty($user->mfa_secret)) {
+            $this->requireStepUp($request, $user, 'cancel TOTP setup');
             $user->mfa_secret = null;
             $user->two_factor_secret = null;
             $user->save();
@@ -455,6 +499,7 @@ class UserWebController extends BaseSliceWebController
     public function regenerateRecoveryCodes(Request $request)
     {
         $user = $this->requireUser();
+        $this->requireStepUp($request, $user, 'regenerate recovery codes');
 
         $codes = app(RecoveryCodeService::class)->generate($user);
 
@@ -469,8 +514,13 @@ class UserWebController extends BaseSliceWebController
     public function issueMyDeviceCode(Request $request)
     {
         $user = $this->requireUser();
+        $this->requireStepUp($request, $user, 'issue device code');
 
-        $code = 'DEV-'.strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+        $chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+        $code = 'DEV-';
+        for ($i = 0; $i < 10; $i++) {
+            $code .= $chars[random_int(0, strlen($chars) - 1)];
+        }
 
         UserConnect::create([
             'user_id' => $user->id,
@@ -479,7 +529,7 @@ class UserWebController extends BaseSliceWebController
             'expires_at' => now()->addMinutes(15),
         ]);
 
-        UserSecurityLog::log($user->id, 'device_code_issued', 'info', "Self-service device enrollment code {$code} generated (valid 15m).");
+        UserSecurityLog::log($user->id, 'device_code_issued', 'info', 'Self-service device enrollment code generated (valid 15m).');
 
         return redirect()->to(route($this->getRoutePrefix().'settings').'#mfa')
             ->with('active_tab', 'mfa')
@@ -493,6 +543,23 @@ class UserWebController extends BaseSliceWebController
         return redirect()->to(route($this->getRoutePrefix().'settings').'#devices')
             ->with('active_tab', 'devices')
             ->with('success', 'Logged out of all other devices successfully.');
+    }
+
+    /**
+     * Cross-super guard for MFA administration: holding users.mfa (incl.
+     * the super-dev platform grant) never authorises resetting another
+     * super persona's factors or issuing them a device code — that is
+     * account takeover of the other seat.
+     */
+    protected function guardMfaTarget(User $target): void
+    {
+        $actor = $this->currentUser();
+        if (Access::isSuperAdmin($target) && ! Access::isSuperAdmin($actor)) {
+            abort(403, 'Only a super-admin can administer a super-admin account\'s MFA.');
+        }
+        if (Access::isSuperDev($target) && ! Access::isSuperDev($actor)) {
+            abort(403, 'Only a super-dev can administer a super-dev account\'s MFA.');
+        }
     }
 
     public function mfa(Request $request)
@@ -533,6 +600,7 @@ class UserWebController extends BaseSliceWebController
         $this->authorizeSlice('mfa');
 
         $user = User::findOrFail($id);
+        $this->guardMfaTarget($user);
         $user->forceFill([
             'mfa_channel' => 'none',
             'mfa_secret' => null,
@@ -556,6 +624,7 @@ class UserWebController extends BaseSliceWebController
         $this->authorizeSlice('mfa');
 
         $user = User::findOrFail($id);
+        $this->guardMfaTarget($user);
         $user->forceFill([
             'mfa_channel' => 'none',
             'mfa_secret' => null,
@@ -572,6 +641,7 @@ class UserWebController extends BaseSliceWebController
         $this->authorizeSlice('mfa');
 
         $user = User::findOrFail($id);
+        $this->guardMfaTarget($user);
         UserDevice::where('user_id', $user->id)->get()
             ->each(fn (UserDevice $device) => $this->terminateDeviceSession($device));
         UserDevice::where('user_id', $user->id)->delete();
@@ -585,6 +655,7 @@ class UserWebController extends BaseSliceWebController
         $this->authorizeSlice('mfa');
 
         $user = User::findOrFail($id);
+        $this->guardMfaTarget($user);
         UserSecurityLog::log($user->id, 'mfa_pending_cleared', 'info', 'Stuck MFA challenge sessions cleared.');
 
         return back()->with('success', 'Pending MFA challenge sessions for '.$user->name.' cleared successfully.');
@@ -671,9 +742,10 @@ class UserWebController extends BaseSliceWebController
         $this->authorizeSlice('mfa');
 
         $user = User::findOrFail($id);
+        $this->guardMfaTarget($user);
         $chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
         $code = 'DEV-';
-        for ($i = 0; $i < 6; $i++) {
+        for ($i = 0; $i < 10; $i++) {
             $code .= $chars[random_int(0, strlen($chars) - 1)];
         }
 
@@ -689,13 +761,13 @@ class UserWebController extends BaseSliceWebController
             'expires_at' => now()->addMinutes(15),
         ]]);
 
-        UserSecurityLog::log($user->id, 'device_enrollment_code_issued', 'info', "Single-use device enrollment code {$code} generated (valid for 15 mins).");
+        UserSecurityLog::log($user->id, 'device_enrollment_code_issued', 'info', 'Single-use device enrollment code generated (valid for 15 mins).');
 
         return back()->with('device_code_modal', [
             'user_name' => $user->name,
             'code' => $code,
             'expires_in' => '15 minutes',
-        ])->with('success', "Device enrollment code {$code} issued for {$user->name}. Valid for 15 minutes.");
+        ])->with('success', "Device enrollment code issued for {$user->name}. Valid for 15 minutes.");
     }
 
     public function verifyTotpCode(Request $request)
@@ -838,6 +910,7 @@ class UserWebController extends BaseSliceWebController
      */
     public function passkeyRegisterOptions(Request $request): JsonResponse
     {
+        WebAuthnService::abortUnlessEnabled();
         $user = $this->requireUser();
 
         $service = new WebAuthnService;
@@ -851,7 +924,9 @@ class UserWebController extends BaseSliceWebController
      */
     public function passkeyRegisterVerify(Request $request): JsonResponse
     {
+        WebAuthnService::abortUnlessEnabled();
         $user = $this->requireUser();
+        $this->requireStepUp($request, $user, 'enrol passkey');
 
         $request->validate([
             'clientDataJSON' => 'required|string',
@@ -889,6 +964,7 @@ class UserWebController extends BaseSliceWebController
     public function destroyPasskey(Request $request, string|int $id)
     {
         $user = $this->requireUser();
+        $this->requireStepUp($request, $user, 'revoke passkey');
         $passkey = Access::allows($user, ['users.mfa', 'user.mfa'])
             ? UserPasskey::find($id)
             : UserPasskey::where('user_id', $user->id)->find($id);
@@ -965,6 +1041,7 @@ class UserWebController extends BaseSliceWebController
 
     public function passkeyUnlockOptions(Request $request): JsonResponse
     {
+        WebAuthnService::abortUnlessEnabled();
         $user = $this->requireUser();
         $service = new WebAuthnService;
         $options = $service->getLoginArgs($user);
@@ -974,6 +1051,7 @@ class UserWebController extends BaseSliceWebController
 
     public function passkeyUnlockVerify(Request $request): JsonResponse
     {
+        WebAuthnService::abortUnlessEnabled();
         $request->validate([
             'clientDataJSON' => 'required|string',
             'authenticatorData' => 'required|string',

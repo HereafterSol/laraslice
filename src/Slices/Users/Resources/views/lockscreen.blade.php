@@ -8,6 +8,9 @@
          CDN: the lock screen is a security surface and must render fully styled
          on offline and self-hosted installs too. The guard keeps the package's
          own test environment (no host build) rendering instead of throwing. --}}
+    {{-- Theme runtime contract: brand dimensions + fixed-dark identity. --}}
+    <meta name="color-scheme" content="dark">
+    {!! \LaraSlice\Support\ThemeRuntime::restorerScriptTag(\LaraSlice\Support\SettingsUi::savedTheme(), null, true) !!}
     @if(file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif

@@ -12,7 +12,12 @@ permissions:
   - roles.edit
   - roles.delete
 navigation:
+  label: 'Roles & Permissions'
+  route: roles.index
+  icon: shield-check
+  order: 20
   group: Operations
+  permission: roles.view
 ui_benchmark:
   references:
     - 'GitHub roles'

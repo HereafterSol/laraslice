@@ -6,15 +6,18 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use LaraSlice\Blueprint\BlueprintLoader;
 use LaraSlice\Blueprint\BlueprintValidator;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Symfony\Component\Yaml\Yaml;
 use Throwable;
 
 final class BlueprintValidateCommand extends Command
 {
+    use JsonOutput;
+
     protected $signature = 'slice:blueprint:validate 
                             {path : Slice name (e.g. Employees) or path to a .json, .yaml, or .yml slice blueprint}
                             {--part= : Validate only an isolated sub-part (ui, directory, forms)}
-                            {--fix : Automatically generate and inject missing ui: configurations}';
+                            {--fix : Automatically generate and inject missing ui: configurations} {--json : Emit one JSON object instead of text}';
 
     protected $aliases = ['slice:validate'];
 
@@ -22,6 +25,7 @@ final class BlueprintValidateCommand extends Command
 
     public function handle(BlueprintLoader $loader, BlueprintValidator $validator): int
     {
+        $this->beginJson();
         $target = (string) $this->argument('path');
         $part = $this->option('part');
         $autoFix = (bool) $this->option('fix');
@@ -29,18 +33,14 @@ final class BlueprintValidateCommand extends Command
         // 1. Resolve blueprint path
         $filePath = $this->resolvePath($target);
         if (! $filePath || ! File::exists($filePath)) {
-            $this->components->error("Blueprint or slice file not found for '{$target}'.");
-
-            return self::FAILURE;
+            return $this->codedError('E_BLUEPRINT_NOT_FOUND', "Blueprint or slice file not found for '{$target}'.", self::FAILURE);
         }
 
         // 2. Load blueprint data
         try {
             $blueprint = $loader->load($filePath);
         } catch (Throwable $e) {
-            $this->components->error("Failed to parse blueprint file: {$e->getMessage()}");
-
-            return self::FAILURE;
+            return $this->codedError('E_BLUEPRINT_PARSE', "Failed to parse blueprint file: {$e->getMessage()}", self::FAILURE);
         }
 
         // 3. Auto-fix missing or invalid UI block if requested
@@ -61,12 +61,13 @@ final class BlueprintValidateCommand extends Command
                 };
 
                 if ($subData === null) {
-                    $this->components->warn("Target blueprint does not contain a '{$part}' block.");
-
-                    return self::FAILURE;
+                    return $this->codedError('E_BLUEPRINT_PART_MISSING', "Target blueprint does not contain a '{$part}' block.", self::FAILURE);
                 }
 
                 $validator->validatePart($part, $subData);
+                if ($this->wantsJson()) {
+                    return $this->emitJson(['success' => true, 'valid' => true, 'part' => $part, 'handle' => $blueprint['handle'] ?? null]);
+                }
                 $this->components->info("Blueprint sub-part [{$part}] in [{$blueprint['handle']}] is VALID.");
 
                 return self::SUCCESS;
@@ -74,11 +75,15 @@ final class BlueprintValidateCommand extends Command
 
             $validated = $validator->validate($blueprint);
         } catch (Throwable $exception) {
-            $this->components->error($exception->getMessage());
-
-            return self::FAILURE;
+            return $this->codedError('E_BLUEPRINT_INVALID', $exception->getMessage(), self::FAILURE);
         }
 
+        if ($this->wantsJson()) {
+            return $this->emitJson(['success' => true, 'valid' => true, 'handle' => $validated['handle'],
+                'schema_version' => $validated['schema_version'], 'models' => count($validated['models']),
+                'fields' => $this->fieldCount($validated), 'relations' => $this->relationCount($validated),
+                'has_ui' => isset($validated['ui'])]);
+        }
         $this->components->info("Blueprint [{$validated['handle']}] is VALID (schema v{$validated['schema_version']}).");
         $uiStatus = isset($validated['ui']) ? 'with declarative UI' : 'no UI block';
         $this->line(count($validated['models']).' model(s), '.$this->fieldCount($validated).' field(s), '.$this->relationCount($validated)." relation(s) ({$uiStatus}).");

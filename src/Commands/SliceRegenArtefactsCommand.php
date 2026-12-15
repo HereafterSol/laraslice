@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\Artisan;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Generator\ArtefactRegenerator;
@@ -26,12 +27,16 @@ use LaraSlice\Generator\ArtefactRegenerator;
  */
 class SliceRegenArtefactsCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:regen-artefacts
                             {slice : Slice name (or use --path for a specific twin)}
                             {--path= : Explicit slice directory (disambiguates name twins)}
                             {--write : Apply the transplant (default is a dry-run report)}
                             {--force : Transplant even when an artefact\'s loss report is non-empty}
-                            {--keep-staging : Keep the staging directory for a full diff}';
+                            {--keep-staging : Keep the staging directory for a full diff} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Regenerate an existing slice\'s baked artefacts (service, model, show blade, contracts) from its manifest';
 

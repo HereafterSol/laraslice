@@ -28,7 +28,7 @@ class SliceSyncCommand extends Command
                             {slice? : The name of the vertical slice (e.g. Orders, Billing/Invoices, or empty for all)}
                             {--migrate : Automatically run pending slice migrations}
                             {--dry-run : Inspect pending migrations and manifest status without applying changes}
-                            {--force : Force migration execution in production environments} {--format=text : Output format: text or json}';
+                            {--force : Force migration execution in production environments} {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Synchronize slice schemas, version history, and migrations across environments (GitOps / CI/CD)';
 

@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Slices\FileMedia\Services\MediaService;
 
 /**
@@ -13,8 +14,12 @@ use LaraSlice\Slices\FileMedia\Services\MediaService;
  */
 class MediaPruneOrphansCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'media:prune-orphans
-        {--dry-run : Report orphans without removing anything}';
+        {--dry-run : Report orphans without removing anything} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Remove orphaned media files and media records whose files vanished (File/Media slice)';
 

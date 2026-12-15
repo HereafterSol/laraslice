@@ -276,6 +276,9 @@ class AuditLogger
                 $prevHash = AuditChain::lastLocalHash();
                 $payload['prev_hash'] = $prevHash;
                 $payload['entry_hash'] = AuditChain::computeHash([
+                    'slice' => $payload['slice'],
+                    'actor_id' => $payload['actor_id'],
+                    'metadata' => $data['metadata'] ?? null,
                     'prev_hash' => $prevHash,
                     'actor' => $payload['actor'] ?? self::resolveActor($data, $user),
                     'action' => $payload['action'],
@@ -302,13 +305,9 @@ class AuditLogger
                     });
                     $locked = true;
                 } catch (Throwable $lockErr) {
-                    if ($lockErr instanceof AuditWriteException) {
-                        throw $lockErr;
-                    }
-                    // If lock backend itself is unavailable/throws query error, only fall through when not a write failure
-                    if (! str_contains(strtolower($lockErr->getMessage()), 'lock')) {
-                        throw $lockErr;
-                    }
+                    // Fail closed: an unlocked append can fork the chain
+                    // (two entries, one prev_hash). No silent fallback.
+                    throw $lockErr;
                 }
             }
             if (! $locked) {

@@ -8,7 +8,7 @@ active: true
 core: true
 navigation:
   label: 'Settings & AI'
-  route: settings.smtp
+  route: settings.hub
   icon: settings
   order: 40
   children:

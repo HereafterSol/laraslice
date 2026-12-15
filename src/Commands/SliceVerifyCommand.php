@@ -29,7 +29,7 @@ final class SliceVerifyCommand extends Command
     protected $signature = 'slice:verify
                             {--slice= : Verify a single slice by name or handle}
                             {--strict : Fail on warnings as well as errors}
-                            {--format=text : Output format: text or json}';
+                            {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Run the standard project verification checks (manifests, drift, routes/claims, audit chain, policy-as-code).';
 

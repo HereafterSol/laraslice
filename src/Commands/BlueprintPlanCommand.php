@@ -6,31 +6,31 @@ use Illuminate\Console\Command;
 use LaraSlice\Blueprint\BlueprintLoader;
 use LaraSlice\Blueprint\BlueprintPlanner;
 use LaraSlice\Blueprint\BlueprintValidator;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Throwable;
 
 final class BlueprintPlanCommand extends Command
 {
+    use JsonOutput;
+
     protected $signature = 'slice:blueprint:plan
                             {path : Path to a .json, .yaml, or .yml slice blueprint}
-                            {--format=table : Output format: table or json}';
+                            {--format=table : Output format: table or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Show the deterministic file and schema plan for a LaraSlice blueprint (read-only)';
 
     public function handle(BlueprintLoader $loader, BlueprintValidator $validator, BlueprintPlanner $planner): int
     {
+        $this->beginJson();
         try {
             $blueprint = $validator->validate($loader->load($this->argument('path')));
             $plan = $planner->plan($blueprint, config('laraslice.slices_path', app_path('Slices')));
         } catch (Throwable $exception) {
-            $this->components->error($exception->getMessage());
-
-            return self::FAILURE;
+            return $this->codedError('E_BLUEPRINT_PLAN', $exception->getMessage(), self::FAILURE);
         }
 
-        if ($this->option('format') === 'json') {
-            $this->line(json_encode($plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
-
-            return $plan['conflict'] ? self::FAILURE : self::SUCCESS;
+        if ($this->wantsJson()) {
+            return $this->emitJson($plan, $plan['conflict'] ? self::FAILURE : self::SUCCESS);
         }
 
         if ($this->option('format') !== 'table') {

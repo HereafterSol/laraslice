@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,6 +46,10 @@ use LaraSlice\Porting\SlicePortService;
  */
 class SliceDeriveSchemaClosureCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:derive-schema-closure
         {--slice= : Only this slice name}
         {--source-host= : Legacy database host}
@@ -53,7 +58,7 @@ class SliceDeriveSchemaClosureCommand extends Command
         {--source-username= : Legacy database username}
         {--source-password= : Legacy database password}
         {--apply : Write the closure migration, manifest/Schema/BO fields, and copy values}
-        {--no-data : With --apply, add columns and declarations but do not copy values}';
+        {--no-data : With --apply, add columns and declarations but do not copy values} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Gate S: diff ported tables against the source schema and close missing columns (migration + declarations + values)';
 
@@ -375,7 +380,7 @@ class SliceDeriveSchemaClosureCommand extends Command
         {$blocks}    }
         };
         PHP;
-        $path = database_path('migrations/'.date('Y_m_d_His').'_gate_s_schema_closure.php');
+        $path = database_path('migrations/'.now()->format('Y_m_d_His').'_gate_s_schema_closure.php');
         file_put_contents($path, $content);
 
         return $path;

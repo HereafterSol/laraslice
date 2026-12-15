@@ -202,7 +202,7 @@ class SliceGenerator
             $fields = [
                 ['name' => 'title', 'label' => 'Title', 'type' => 'string', 'nullable' => false, 'rules' => ['required', 'string', 'max:255']],
                 ['name' => 'description', 'label' => 'Description', 'type' => 'text', 'nullable' => true, 'rules' => ['nullable', 'string']],
-                ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'nullable' => false, 'default' => 'draft', 'rules' => ['required', 'string', 'in:draft,active,archived']],
+                ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'nullable' => false, 'default' => 'draft', 'options' => ['draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived'], 'rules' => ['required', 'string', 'in:draft,active,archived']],
             ];
         }
 
@@ -224,6 +224,45 @@ class SliceGenerator
             }
             unset($fieldDef);
         }
+
+        // A select/enum field declared with an `in:` validation
+        // rule but no explicit options map (the default status
+        // field's historical shape, and a common caller shape)
+        // derives its options from that rule — otherwise the
+        // manifest records `options: []` and the form renders an
+        // empty select for a field whose values are known.
+        foreach ($fields as &$fieldDef) {
+            if (! is_array($fieldDef) || ! empty($fieldDef['options'])) {
+                continue;
+            }
+            $isSelectField = in_array($fieldDef['type'] ?? null, ['select', 'enum'], true)
+                || ($fieldDef['input'] ?? null) === 'select'
+                || ($fieldDef['input_type'] ?? null) === 'select';
+            if (! $isSelectField) {
+                continue;
+            }
+            $rules = $fieldDef['rules'] ?? [];
+            if (is_string($rules)) {
+                $rules = explode('|', $rules);
+            }
+            foreach ((array) $rules as $rule) {
+                if (! is_string($rule) || ! str_starts_with($rule, 'in:')) {
+                    continue;
+                }
+                $derived = [];
+                foreach (explode(',', substr($rule, 3)) as $value) {
+                    $value = trim($value);
+                    if ($value !== '' && preg_match('/^[A-Za-z0-9_. -]{1,80}$/', $value)) {
+                        $derived[$value] = Str::headline($value);
+                    }
+                }
+                if ($derived !== []) {
+                    $fieldDef['options'] = $derived;
+                }
+                break;
+            }
+        }
+        unset($fieldDef);
 
         $fields = $this->fieldNormalizer->normalize($fields);
         $fieldsByName = [];
@@ -760,7 +799,10 @@ HTML;
                 foreach ($sec['fields'] ?? [] as $fld) {
                     $fHandle = is_array($fld) ? ($fld['handle'] ?? '') : (string) $fld;
                     $fSpan = is_array($fld) ? (int) ($fld['span'] ?? 1) : 1;
-                    $isSearchable = is_array($fld) && ! empty($fld['searchable']);
+                    // Both dialects: the generator's own `searchable`
+                    // and the blueprint dialect's `is_searchable`
+                    // (blueprints/templates/billing.slice.yaml).
+                    $isSearchable = is_array($fld) && (! empty($fld['searchable']) || ! empty($fld['is_searchable']));
                     $fType = is_array($fld) ? ($fld['type'] ?? '') : '';
 
                     // Repeater field (e.g., invoice line items) — render x-ui.repeater
@@ -824,8 +866,35 @@ HTML;
                             $markup = preg_replace('/<div class="space-y-1"/', '<div class="space-y-1 md:col-span-2"', $markup, 1);
                         }
                         if ($isSearchable && str_contains($markup, '<select')) {
-                            // Replace <select> with <x-ui.searchable-select>
-                            $markup = preg_replace('/<select[^>]*>.*?<\/select>/s', "<x-ui.searchable-select name=\"{$fHandle}\" :value=\"old('{$fHandle}', $form->{$fHandle} ?? '')\" placeholder=\"Select {$fieldObj['label']}...\" />", $markup);
+                            // Replace <select> with <x-ui.searchable-select>,
+                            // carrying the field's options with it — the
+                            // component defaults `options` to [], so a
+                            // bare swap rendered an empty picker. Static
+                            // options inline as a PHP map; a dynamic
+                            // options_from source passes the controller-
+                            // resolved {handle}Options var. With neither,
+                            // keep the plain select rather than swap in
+                            // an empty searchable one.
+                            $optionsExpr = null;
+                            if (! empty($fieldObj['options']) && is_array($fieldObj['options'])) {
+                                $pairs = [];
+                                foreach ($fieldObj['options'] as $optValue => $optLabel) {
+                                    $pairs[] = var_export((string) $optValue, true).' => '.var_export((string) $optLabel, true);
+                                }
+                                $optionsExpr = '['.implode(', ', $pairs).']';
+                            } elseif (! empty($fieldObj['options_from'])) {
+                                $optionsExpr = '$'.Str::camel($fHandle).'Options ?? []';
+                            }
+                            if ($optionsExpr !== null) {
+                                $safeLabel = htmlspecialchars((string) $fieldObj['label'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                                $searchableMarkup = "<x-ui.searchable-select name=\"{$fHandle}\" :options=\"{$optionsExpr}\" :value=\"old('{$fHandle}', \$form->{$fHandle} ?? '')\" placeholder=\"Select {$safeLabel}...\" />";
+                                $markup = preg_replace_callback(
+                                    '/<select[^>]*>.*?<\/select>/s',
+                                    static fn (): string => $searchableMarkup,
+                                    $markup,
+                                    1
+                                ) ?? $markup;
+                            }
                         }
                         $cardInputs[] = $markup;
                     }
@@ -1899,8 +1968,14 @@ PHP;
                 $this->writeFile($sliceDir.'/Routes/api.php', $apiRoutes);
             }
 
-            // 8. Migration
-            $timestamp = date('Y_m_d_His');
+            // 8. Migration. The timestamp comes from the Carbon
+            // clock (now()), never raw date(): the regeneration
+            // gate (same declaration -> byte-identical tree) must
+            // be testable deterministically by freezing Carbon,
+            // and a wall-clock second boundary between two
+            // regenerations must not masquerade as a content
+            // difference (Round 13 WS-B flake root cause).
+            $timestamp = now()->format('Y_m_d_His');
             $auditCols = '';
             if (! in_array('created_by', $customColumns, true)) {
                 $auditCols .= "\n                \$table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();";

@@ -1,0 +1,129 @@
+{
+ "derived": [
+  {
+   "label": "llms.txt links",
+   "path": "llms.txt",
+   "type": "llms_links"
+  }
+ ],
+ "entries": [
+  {
+   "label": "llms.txt",
+   "max_bytes": 4096,
+   "path": "llms.txt",
+   "target_bytes": 3072
+  },
+  {
+   "label": "main skill",
+   "max_bytes": 81920,
+   "path": "skills/laraslice/SKILL.md",
+   "target_bytes": 49152
+  },
+  {
+   "glob": "skills/laraslice/references/*.md",
+   "label": "skill references (per file, on-demand)",
+   "max_bytes": 32768,
+   "target_bytes": 16384
+  },
+  {
+   "label": "start skill",
+   "max_bytes": 13312,
+   "path": "skills/laraslice-start/SKILL.md",
+   "target_bytes": 10240
+  },
+  {
+   "label": "operate skill",
+   "max_bytes": 6144,
+   "path": "skills/laraslice-operate/SKILL.md",
+   "target_bytes": 5120
+  },
+  {
+   "label": "port skill",
+   "max_bytes": 15360,
+   "path": "skills/laraslice-port/SKILL.md",
+   "target_bytes": 12288
+  },
+  {
+   "label": "DESIGN.md",
+   "max_bytes": 17408,
+   "path": "DESIGN.md",
+   "target_bytes": 12288
+  },
+  {
+   "label": "design tokens",
+   "max_bytes": 22528,
+   "path": "design-tokens/tokens.json",
+   "target_bytes": 12288
+  },
+  {
+   "label": "icons",
+   "max_bytes": 17408,
+   "path": "design-tokens/icons.json",
+   "target_bytes": 12288
+  },
+  {
+   "label": "sc-* css",
+   "max_bytes": 26624,
+   "max_gzip": 6144,
+   "path": "resources/assets/sc-design-system.css",
+   "target_bytes": 16384
+  },
+  {
+   "label": "starter css",
+   "max_bytes": 77824,
+   "max_gzip": 12288,
+   "path": "resources/stubs/starter/css/blatui.css",
+   "target_bytes": 61440
+  },
+  {
+   "label": "studio presets",
+   "max_bytes": 122880,
+   "path": "blueprints/studio-presets.json",
+   "target_bytes": 98304
+  },
+  {
+   "label": "design editor panel",
+   "max_bytes": 225280,
+   "path": "src/Wizard/views/partials/design-panel.blade.php",
+   "target_bytes": 153600
+  },
+  {
+   "label": "design factory js",
+   "max_bytes": 143360,
+   "path": "resources/assets/design-factory.js",
+   "target_bytes": 102400
+  },
+  {
+   "glob": "src/Slices/*/slice.yaml",
+   "label": "slice declarations (per slice)",
+   "max_bytes": 10240,
+   "target_bytes": 6144
+  },
+  {
+   "glob": "src/Slices/*/slice.json",
+   "label": "slice manifests (per slice)",
+   "max_bytes": 8192,
+   "target_bytes": 4096
+  },
+  {
+   "label": "README",
+   "max_bytes": 49152,
+   "path": "README.md",
+   "target_bytes": 40960
+  },
+  {
+   "label": "CHANGELOG (grep version)",
+   "max_bytes": 81920,
+   "path": "CHANGELOG.md",
+   "target_bytes": 65536
+  },
+  {
+   "label": "agents skill stub",
+   "max_bytes": 2048,
+   "path": ".agents/skills/laraslice/SKILL.md",
+   "target_bytes": 1536
+  }
+ ],
+ "note": "Hard caps = FAIL, targets = WARN. Tokens ~ bytes/4. Run: python3 tools/check_context_budget.py --config tools/context-budget.json sc-* css cap raised 11Dec: sibling design-system work doubled it 11386->24831B (40->138 classes, gzip 5668) mid-task; target unchanged, owner to ratify.",
+ "root": ".."
+}

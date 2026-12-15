@@ -19,6 +19,8 @@ use LaraSlice\Commands\SliceAuditPruneCommand;
 use LaraSlice\Commands\BlueprintApplyCommand;
 use LaraSlice\Commands\BlueprintPlanCommand;
 use LaraSlice\Commands\BlueprintValidateCommand;
+use LaraSlice\Commands\SliceDeployCommand;
+use LaraSlice\Commands\SliceRollbackCommand;
 use LaraSlice\Commands\LaraSliceMcpCommand;
 use LaraSlice\Commands\SkillPublishCommand;
 use LaraSlice\Commands\SliceScheduledEffectsCommand;
@@ -146,15 +148,30 @@ class LaraSliceServiceProvider extends ServiceProvider
         // 1. Merge configuration
         $this->mergeConfigFrom(__DIR__.'/../config/laraslice.php', 'laraslice');
 
-        // 2. Register SliceManager Singleton
+        // 2. Register SliceManager & Phase A Lifecycle Registry Singletons
         $this->app->singleton(SliceManager::class, function ($app) {
             return new SliceManager($app);
+        });
+        $this->app->singleton(\LaraSlice\Core\Lifecycle\SliceLifecycleRegistry::class, function () {
+            return new \LaraSlice\Core\Lifecycle\SliceLifecycleRegistry();
         });
 
         // 3. Register AiEngine Singleton
         $this->app->singleton(AiEngine::class, function ($app) {
             return new AiEngine($app->make(SliceManager::class));
         });
+
+        // Observability (P1 OTel contract): one Telemetry spine for
+        // traces/metrics/logs. Exporter defaults to null (off) —
+        // fromConfig only builds a real exporter on explicit opt-in.
+        $this->app->singleton(
+            \LaraSlice\Core\Observability\Telemetry::class,
+            fn () => \LaraSlice\Core\Observability\Telemetry::fromConfig()
+        );
+        $this->app->bindIf(
+            \LaraSlice\Core\Observability\TelemetryExporter::class,
+            fn ($app) => $app->make(\LaraSlice\Core\Observability\Telemetry::class)->exporter()
+        );
 
         // 4. Register McpServer Singleton
         $this->app->singleton(McpServer::class, function ($app) {
@@ -248,6 +265,20 @@ class LaraSliceServiceProvider extends ServiceProvider
                 __DIR__.'/../resources/kits/replica.css' => public_path('css/replica-kit.css'),
             ], 'laraslice-kits');
 
+            // sc-* core design system (Step 4): semantic layer over
+            // the canonical tokens; import after blatui.css or use
+            // standalone (house fallbacks are baked in).
+            $this->publishes([
+                __DIR__.'/../resources/assets/sc-design-system.css' => resource_path('css/sc.css'),
+            ], 'laraslice-design');
+
+            // i18n (P1): core UI translations en/ar/ur + RTL layer.
+            // Host overrides land in lang/vendor/laraslice/{locale}.
+            $this->publishes([
+                __DIR__.'/../lang' => lang_path('vendor/laraslice'),
+                __DIR__.'/../resources/assets/rtl.css' => resource_path('css/rtl.css'),
+            ], 'laraslice-i18n');
+
             $this->commands([
                 SliceInstallCommand::class,
                 SliceMakeCommand::class,
@@ -299,6 +330,8 @@ class LaraSliceServiceProvider extends ServiceProvider
                 SliceCorpusCommand::class,
                 SliceValidateCommand::class,
                 SliceVerifyCommand::class,
+                SliceRollbackCommand::class,
+                SliceDeployCommand::class,
                 StudioRestoreDrillCommand::class,
                 SliceClearCommand::class,
                 SlicePublishCommand::class,
@@ -313,6 +346,8 @@ class LaraSliceServiceProvider extends ServiceProvider
                 \LaraSlice\Commands\PartyActivateCommand::class,
                 \LaraSlice\Commands\NotificationsDigestFlushCommand::class,
                 \LaraSlice\Commands\MediaPruneOrphansCommand::class,
+                \LaraSlice\Commands\SliceLifecycleCommand::class,
+                \LaraSlice\Commands\TelemetryProbeCommand::class,
             ]);
 
             if (config('laraslice.audit.auto_prune')) {
@@ -345,17 +380,47 @@ class LaraSliceServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Blade::anonymousComponentPath(
             dirname(__DIR__).'/resources/stubs/starter/views/components', 'ui'
         );
+        // Same fallback for plain @include('components.ui.*')
+        // inside those components (data-table includes its
+        // controls/filterbar partials): without it a host that
+        // never published the starter components 500s on core
+        // pages (Users directory, MFA console). App view paths
+        // resolve first; this only fills gaps.
+        \Illuminate\Support\Facades\View::addLocation(
+            dirname(__DIR__).'/resources/stubs/starter/views'
+        );
 
         $this->registerRateLimiters();
 
-        // Security response headers (audit B14): every host app gets
-        // the baseline headers on its web responses by default. The
-        // middleware also re-checks the flag per request, so disabling
-        // it in config always takes effect.
-        if (config('laraslice.security.enabled', true)) {
-            $this->app->make(\Illuminate\Routing\Router::class)
-                ->pushMiddlewareToGroup('web', SecurityHeaders::class);
-        }
+        // i18n (P1): core translations (en/ar/ur core UI strings).
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'laraslice');
+
+        // Core middleware pushes are DEFERRED to booted(): a Laravel
+        // 11+ host's bootstrap/app.php withMiddleware() callback runs
+        // after provider boot and rebuilds the web/api groups from
+        // defaults, silently wiping anything pushed during boot
+        // (measured on Certifusion, 12 Dec 2026 — SecurityHeaders,
+        // SetLocale and TelemetryMiddleware were all absent).
+        // Each middleware also re-checks its config flag per request,
+        // so disabling in config always takes effect.
+        $this->app->booted(function () {
+            $router = $this->app->make(\Illuminate\Routing\Router::class);
+            // Security response headers (audit B14), web by default.
+            if (config('laraslice.security.enabled', true)) {
+                $router->pushMiddlewareToGroup('web', SecurityHeaders::class);
+            }
+            // Locale resolution on web (stale published config without
+            // an i18n section still gets en/ar/ur defaults).
+            if (config('laraslice.i18n.enabled', true)) {
+                $router->pushMiddlewareToGroup('web', \LaraSlice\Http\Middleware\SetLocale::class);
+            }
+            // Observability correlation spine on web + api; export
+            // remains off unless config opts in.
+            if (config('laraslice.observability.enabled', true)) {
+                $router->pushMiddlewareToGroup('web', \LaraSlice\Http\Middleware\TelemetryMiddleware::class);
+                $router->pushMiddlewareToGroup('api', \LaraSlice\Http\Middleware\TelemetryMiddleware::class);
+            }
+        });
 
         // Workflow approval notifications (database channel, inert
         // until the host app migrates the notifications table).
@@ -456,6 +521,22 @@ class LaraSliceServiceProvider extends ServiceProvider
                 ->name('laraslice.public_record');
         });
 
+        // Phase A Installed Slices lifecycle surface (view + uninstall),
+        // gated behind config('laraslice.lifecycle.enabled') and server-side RBAC.
+        if (config('laraslice.lifecycle.enabled', true) && config('laraslice.lifecycle.routes_enabled', true)) {
+            $lifecyclePrefix = trim((string) config('laraslice.lifecycle.route_prefix', 'installed-slices'), '/');
+            Route::prefix($lifecyclePrefix)
+                ->middleware(['web', 'auth'])
+                ->group(function () {
+                    Route::get('/{slice}', [\LaraSlice\Http\Controllers\InstalledSliceController::class, 'show'])
+                        ->middleware(\LaraSlice\Http\Middleware\AuthorizeInstalledSlice::class.':view')
+                        ->name('laraslice.installed_slices.show');
+                    Route::post('/{slice}/uninstall', [\LaraSlice\Http\Controllers\InstalledSliceController::class, 'uninstall'])
+                        ->middleware(\LaraSlice\Http\Middleware\AuthorizeInstalledSlice::class.':uninstall')
+                        ->name('laraslice.installed_slices.uninstall');
+                });
+        }
+
         // 3. Register Wizard Routes. Every route needs studio.access; writes need the
         // matching studio.* permission so read access never unlocks code generation.
         // Phase 0 (Decision 14): routes register ONLY when the wizard
@@ -530,7 +611,7 @@ class LaraSliceServiceProvider extends ServiceProvider
             });
 
             Route::prefix('laraslice/wizard')->middleware($wizardMiddleware)->group(function () use ($studio, $guard) {
-                Route::middleware("{$studio}:studio.access")->group(function () {
+                Route::middleware("{$studio}:studio.access")->group(function () use ($studio, $guard) {
                     Route::get('/', [WizardController::class, 'show'])->name('laraslice.wizard');
                     Route::get('/studio', [WizardController::class, 'studio'])->name('laraslice.wizard.studio');
                     Route::get('/blueprint', [BlueprintStudioController::class, 'show'])->name('laraslice.wizard.blueprint');
@@ -541,7 +622,7 @@ class LaraSliceServiceProvider extends ServiceProvider
                     Route::get('/declaration-history', [WizardController::class, 'declarationHistory'])->name('laraslice.wizard.declaration_history');
                     Route::get('/declaration-history/diff', [WizardController::class, 'declarationHistoryDiff'])->name('laraslice.wizard.declaration_history_diff');
                     Route::get('/declaration-history/revert-plan', [WizardController::class, 'declarationHistoryRevertPlan'])->name('laraslice.wizard.declaration_history_revert_plan');
-                    Route::post('/declaration-history/revert', [WizardController::class, 'declarationHistoryRevert'])->name('laraslice.wizard.declaration_history_revert');
+                    Route::post('/declaration-history/revert', [WizardController::class, 'declarationHistoryRevert'])->middleware(["{$studio}:studio.create", $guard])->name('laraslice.wizard.declaration_history_revert');
                     Route::get('/audit-logs', [WizardController::class, 'getAuditLogs'])->name('laraslice.wizard.audit_logs');
                     Route::post('/copilot/chat', [WizardController::class, 'copilotChat'])->name('laraslice.wizard.copilot_chat');
                 });
@@ -664,13 +745,28 @@ class LaraSliceServiceProvider extends ServiceProvider
         //    (with override precedence, step-up and auditing), not
         //    special-cased here.
         Gate::before(function ($user, string $ability) {
+            // Deny precedence at the Gate layer too: a per-person
+            // revoke must return an explicit false, or Laravel
+            // would fall through to the host definition/policy
+            // and allow an ability Access denies.
+            if (\LaraSlice\Core\Security\PermissionOverrides::revokes($user, $ability)) {
+                return false;
+            }
             if (Access::allows($user, $ability)) {
                 return true;
             }
-            if (method_exists($user, 'hasPermission')) {
-                return $user->hasPermission($ability) ? true : null;
-            }
 
+            // Null: LaraSlice grants nothing here, so the host's
+            // own Gate definitions/policies decide. Deliberately
+            // no hasPermission() shortcut — Access already
+            // consulted it, so it could only re-allow what Access
+            // denied for a revoke or a missing step-up (super
+            // roles' hasPermission() is unconditionally true).
+            // Re-entry via Access's $user->can() host fallback is
+            // answered by Access's per-user+ability guard, which
+            // makes this nested call return null so the host
+            // definition is evaluated exactly once instead of
+            // recursing until the request hangs.
             return null;
         });
 
@@ -752,26 +848,38 @@ class LaraSliceServiceProvider extends ServiceProvider
      */
     protected function registerRateLimiters(): void
     {
-        RateLimiter::for('laraslice-login', function (Request $request) {
+        // Limits are declared in config('laraslice.rate_limits.*')
+        // and read per request; the code defaults below match the
+        // shipped config, so a stale published config without the
+        // section behaves exactly as before.
+        $limit = fn (string $key, int $default): int => max(1, (int) config("laraslice.rate_limits.{$key}", $default));
+
+        RateLimiter::for('laraslice-login', function (Request $request) use ($limit) {
             $identity = strtolower((string) ($request->input('email') ?? $request->input('identifier') ?? ''));
 
             return [
-                Limit::perMinute(5)->by('login|'.$identity.'|'.$request->ip()),
-                Limit::perMinute(20)->by('login-ip|'.$request->ip()),
+                Limit::perMinute($limit('login_per_minute', 5))->by('login|'.$identity.'|'.$request->ip()),
+                Limit::perMinute($limit('login_ip_per_minute', 20))->by('login-ip|'.$request->ip()),
             ];
         });
 
-        RateLimiter::for('laraslice-register', fn (Request $request) => Limit::perMinute(3)->by('register|'.$request->ip()));
+        RateLimiter::for('laraslice-register', fn (Request $request) => Limit::perMinute($limit('register_per_minute', 3))->by('register|'.$request->ip()));
 
-        RateLimiter::for('laraslice-mfa', function (Request $request) {
+        RateLimiter::for('laraslice-mfa', function (Request $request) use ($limit) {
             $subject = ($request->hasSession() ? $request->session()->get('mfa_pending_user_id') : null) ?? $request->user()?->getAuthIdentifier() ?? 'guest';
 
             return [
-                Limit::perMinute(5)->by('mfa|'.$subject),
-                Limit::perMinute(20)->by('mfa-ip|'.$request->ip()),
+                Limit::perMinute($limit('mfa_per_minute', 5))->by('mfa|'.$subject),
+                Limit::perMinute($limit('mfa_ip_per_minute', 20))->by('mfa-ip|'.$request->ip()),
             ];
         });
 
-        RateLimiter::for('laraslice-ai', fn (Request $request) => Limit::perMinute(30)->by('ai|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('laraslice-ai', fn (Request $request) => Limit::perMinute($limit('ai_per_minute', 30))->by('ai|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
+        // Generic API ceiling for host API routes (attach via the
+        // api middleware group). Keyed by authenticated user so
+        // one tenant cannot starve another behind a shared IP.
+        RateLimiter::for('laraslice-api', fn (Request $request) => Limit::perMinute($limit('api_per_minute', 60))
+            ->by('api|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
     }
 }

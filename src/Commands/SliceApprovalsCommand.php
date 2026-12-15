@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Ai\WriteApprovalStore;
 
 /**
@@ -15,14 +16,15 @@ use LaraSlice\Core\Ai\WriteApprovalStore;
  */
 class SliceApprovalsCommand extends Command
 {
-    protected $signature = 'slice:approvals {--format= : Output format: text (default) or json}';
+    use JsonOutput;
+    protected $signature = 'slice:approvals {--format= : Output format: text (default) or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'List pending AI write proposals awaiting out-of-band approval';
 
     public function handle(WriteApprovalStore $store): int
     {
         $pending = $store->pending();
-        if ($this->option('format') === 'json') {
+        if ($this->wantsJson()) {
             $this->line((string) json_encode(['pending' => $pending], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
             return 0;

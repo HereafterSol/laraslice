@@ -3,6 +3,7 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Slices\Audit\Exceptions\AuditException;
 use LaraSlice\Slices\Audit\Services\AuditPruneService;
 
@@ -15,9 +16,13 @@ use LaraSlice\Slices\Audit\Services\AuditPruneService;
  */
 class SliceAuditPruneCommand extends Command
 {
+    use JsonOutput;
+
+    /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
+    protected bool $jsonEnvelope = true;
     protected $signature = 'slice:audit-prune
                             {--actor= : Named actor performing the prune (C1 canonical form)}
-                            {--force : Accepted for scheduler compatibility; pruning is not interactive}';
+                            {--force : Accepted for scheduler compatibility; pruning is not interactive} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Prune audit entries older than the declared retention period and record the prune itself';
 

@@ -2215,7 +2215,7 @@ class AiEngine
             $reply .= "| :--- | :---: | :--- |\n";
             $reply .= "| **Live Database Introspection** | ✅ Enabled | Direct read query access to MySQL application tables (`shop_categories`, `users`, `shop_products`, `orders`). |\n";
             $reply .= "| **Schema & Field Discovery** | ✅ Enabled | Real-time column, data type, index, and relationship introspection on any model. |\n";
-            $reply .= "| **LaraSlice MCP Server** | ✅ Enabled | 13 registered developer tools accessible via `php artisan laraslice:mcp` (Cursor / Antigravity). |\n";
+            $reply .= "| **LaraSlice MCP Server** | ✅ Enabled | 19 registered developer tools accessible via `php artisan laraslice:mcp` (Cursor / Antigravity). |\n";
             $reply .= "| **Visual Schema Studio** | ✅ Enabled | 2-Column interactive canvas with audit stamping, edit locking, and aggregate child tables. |\n";
             $reply .= "| **Domain Scaffolding Engine** | ✅ Enabled | Scaffolds slices, migrations, controllers, models, and UI Blade templates with vertical slice isolation. |\n";
             $reply .= "| **Security & Audit Telemetry** | ✅ Enabled | Inspects passkeys (`user_passkeys`), enrolled devices, and security logs (`laraslice_audit_logs`). |\n";
@@ -2560,7 +2560,7 @@ class AiEngine
             $reply .= "| :--- | :--- | :--- |\n";
             $reply .= "| `laraslice:make-slice` | Scaffold new decoupled vertical slice | `php artisan laraslice:make-slice Inventory --domain=ERP` |\n";
             $reply .= "| `laraslice:mcp` | Start Model Context Protocol server for AI IDEs | `php artisan laraslice:mcp` |\n";
-            $reply .= "| `laraslice:mcp --test` | Self-test and diagnostic for 13 MCP tools | `php artisan laraslice:mcp --test` |\n";
+            $reply .= "| `laraslice:mcp --test` | Self-test and diagnostic for 19 MCP tools | `php artisan laraslice:mcp --test` |\n";
             $reply .= "| `laraslice:skill:publish` | Export agent skill instructions to `.agents` / `.cursor` | `php artisan laraslice:skill:publish` |\n";
             $reply .= "| `laraslice:audit:prune` | Clean up stale security and telemetry logs | `php artisan laraslice:audit:prune --days=90` |\n";
             $reply .= "| `laraslice:wipe-domain` | Safely truncate and re-seed an entire domain | `php artisan laraslice:wipe-domain E-Commerce` |\n";
@@ -3475,6 +3475,56 @@ Latency: {$latency}ms.",
                         'proposal_id' => ['type' => 'string', 'description' => 'The proposal id from the requires_confirmation response. Omit on the first call. Execution requires an out-of-band approval by a different principal.'],
                     ],
                 ],
+            ],
+            [
+                'name' => 'declaration_validate',
+                'description' => 'Validate a slice blueprint declaration without writing anything. Pass blueprint (object), blueprint_yaml, or path (inside the app). Returns valid + model/field summary, or per-issue errors.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'blueprint' => ['type' => 'object', 'description' => 'Blueprint object (schema_version, name, handle, models)'],
+                    'blueprint_yaml' => ['type' => 'string', 'description' => 'Blueprint as YAML text'],
+                    'path' => ['type' => 'string', 'description' => 'Blueprint file path inside the application root'],
+                ]],
+            ],
+            [
+                'name' => 'declaration_draft',
+                'description' => 'Draft a minimal valid blueprint from a name + fields. Writes nothing; returns the blueprint + YAML to validate/plan next.',
+                'parameters' => ['type' => 'object', 'required' => ['name'], 'properties' => [
+                    'name' => ['type' => 'string'], 'domain' => ['type' => 'string'], 'description' => ['type' => 'string'],
+                    'fields' => ['type' => 'string', 'description' => 'Comma-separated name:type list, e.g. title:string,amount:decimal'],
+                ]],
+            ],
+            [
+                'name' => 'declaration_diff',
+                'description' => 'Structural diff of a proposed blueprint against an against blueprint, or the slice installed at the target. Read-only; returns model/field added/removed/changed entries + change classification.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'blueprint' => ['type' => 'object'], 'blueprint_yaml' => ['type' => 'string'], 'path' => ['type' => 'string'],
+                    'against' => ['type' => 'object', 'description' => 'Optional baseline blueprint to diff against'],
+                ]],
+            ],
+            [
+                'name' => 'declaration_plan',
+                'description' => 'Deterministic file + schema plan for a blueprint, with SHA-256 plan_hash and change classification. Read-only. Apply requires this exact plan_hash.',
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'blueprint' => ['type' => 'object'], 'blueprint_yaml' => ['type' => 'string'], 'path' => ['type' => 'string'],
+                ]],
+            ],
+            [
+                'name' => 'declaration_apply',
+                'description' => 'Apply a reviewed declaration plan: NEW slice only, files only (migrations never run from MCP), non-destructive plans only. Requires plan_hash from declaration_plan, exactly matching. Two-phase write: first call returns a proposal; a different principal must approve out of band (Studio -> Operate -> Approvals, or `php artisan slice:approve <id>`); then repeat with same arguments plus proposal_id. Journalled + audited; undo via declaration_undo.',
+                'parameters' => ['type' => 'object', 'required' => ['plan_hash'], 'properties' => [
+                    'blueprint' => ['type' => 'object'], 'blueprint_yaml' => ['type' => 'string'], 'path' => ['type' => 'string'],
+                    'plan_hash' => ['type' => 'string', 'description' => 'Exact plan_hash from declaration_plan'],
+                    'proposal_id' => ['type' => 'string', 'description' => 'Omit on first call; set after out-of-band approval.'],
+                ]],
+            ],
+            [
+                'name' => 'declaration_undo',
+                'description' => 'Undo the last journalled declaration apply: removes only the slice directory that apply created (refuses if migrations ran or the directory no longer matches the journal). Destructive. Two-phase write with out-of-band approval, like declaration_apply.',
+                'annotations' => ['destructiveHint' => true],
+                'parameters' => ['type' => 'object', 'properties' => [
+                    'journal_id' => ['type' => 'string', 'description' => 'Optional; must match the last active apply if given'],
+                    'proposal_id' => ['type' => 'string', 'description' => 'Omit on first call; set after out-of-band approval.'],
+                ]],
             ],
             [
                 'name' => 'get_page_context',

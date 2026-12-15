@@ -3,6 +3,7 @@
 namespace LaraSlice\Generator;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use LaraSlice\Core\Discovery\SliceManager;
@@ -733,7 +734,7 @@ class SliceSeederService
                     $userId = DB::table('users')->insertGetId([
                         'name' => "{$name} (Demo)",
                         'email' => $email,
-                        'password' => bcrypt('password'),
+                        'password' => Hash::make('password'),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);

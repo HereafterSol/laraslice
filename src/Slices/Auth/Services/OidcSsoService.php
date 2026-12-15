@@ -25,6 +25,14 @@ final class OidcSsoService
     public static function providerConfig(string $provider): array
     {
         $providers = config('laraslice.auth.oidc.providers', []);
+        if (! is_array($providers) || ! isset($providers[$provider])) {
+            // Social providers (Google etc.) live under auth.social and
+            // require both the master and per-provider toggles.
+            $social = config('laraslice.auth.social.providers', []);
+            if (config('laraslice.auth.social.enabled') && is_array($social) && isset($social[$provider])) {
+                $providers = $social;
+            }
+        }
         if (! is_array($providers) || ! isset($providers[$provider]) || ! is_array($providers[$provider])) {
             throw new RuntimeException("OIDC provider '{$provider}' is not configured.");
         }
@@ -184,6 +192,13 @@ final class OidcSsoService
      */
     public static function provisionOrFindUser(string $provider, array $claims): User
     {
+        // Identity hardening (§7.19): an unverified federated email is
+        // never stored, linked, or trusted as an identity key.
+        if (! empty($claims['email']) && array_key_exists('email_verified', $claims)
+            && ! filter_var($claims['email_verified'], FILTER_VALIDATE_BOOLEAN)) {
+            throw new RuntimeException('Provider email is not verified; sign-in refused and email not stored.');
+        }
+
         $cfg = self::providerConfig($provider);
         $email = strtolower(trim((string) ($claims['email'] ?? (($claims['sub'] ?? 'oidc').'@oidc.local'))));
         $name = trim((string) ($claims['name'] ?? $claims['preferred_username'] ?? $email));

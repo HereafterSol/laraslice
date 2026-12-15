@@ -6,28 +6,31 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use LaraSlice\Blueprint\ApplyJournal;
 use LaraSlice\Blueprint\BlueprintApplier;
 use LaraSlice\Blueprint\BlueprintLoader;
 use LaraSlice\Blueprint\BlueprintPlanner;
 use LaraSlice\Blueprint\BlueprintValidator;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Commands\Concerns\PromptsSafely;
 use Throwable;
 
 final class BlueprintApplyCommand extends Command
 {
-    use PromptsSafely;
+    use JsonOutput, PromptsSafely;
     protected $signature = 'slice:blueprint:apply
                             {path : Path to a validated .json, .yaml, or .yml blueprint}
                             {--plan-hash= : SHA-256 plan hash shown by slice:blueprint:plan}
                             {--confirm-destructive= : For a DESTRUCTIVE-classified plan, type the slice name exactly}
                             {--yes : Confirm writing the reviewed slice files}
                             {--migrate : Run database migrations after applying (default with --yes when interactive)}
-                            {--seed : Seed demo records after migrate (implies --migrate)}';
+                            {--seed : Seed demo records after migrate (implies --migrate)} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Generate a supported slice from a reviewed blueprint; optionally migrate and seed';
 
     public function handle(BlueprintLoader $loader, BlueprintValidator $validator, BlueprintPlanner $planner): int
     {
+        $this->beginJson();
         try {
             $blueprint = $validator->validate($loader->load($this->argument('path')));
             $slicesPath = config('laraslice.slices_path', app_path('Slices'));
@@ -40,6 +43,11 @@ final class BlueprintApplyCommand extends Command
             }
             $providedHash = (string) $this->option('plan-hash');
             if ($providedHash === '' || ! hash_equals($plan['plan_hash'], $providedHash)) {
+                if ($this->wantsJson()) {
+                    return $this->emitJson(['success' => false, 'error' => ['code' => 'E_PLAN_HASH_STALE',
+                        'message' => 'The plan hash is missing or stale. Review the current plan before applying.'],
+                        'current_plan_hash' => $plan['plan_hash']], self::FAILURE);
+                }
                 $this->components->error('The plan hash is missing or stale. Review the current plan before applying.');
                 $this->line('Current plan hash: '.$plan['plan_hash']);
 
@@ -52,9 +60,7 @@ final class BlueprintApplyCommand extends Command
                 // session the run must say what it needs
                 // instead of hanging.
                 if (! $this->promptable()) {
-                    $this->components->error('Non-interactive session: review the plan, then re-run with --yes.');
-
-                    return self::FAILURE;
+                    return $this->codedError('E_CONFIRMATION_REQUIRED', 'Non-interactive session: review the plan, then re-run with --yes.', self::FAILURE);
                 }
                 if (! $this->confirm('Generate the reviewed files?', false)) {
                     return self::FAILURE;
@@ -159,11 +165,24 @@ final class BlueprintApplyCommand extends Command
                 }
             }
 
+            $journalEntry = (new ApplyJournal)->record([
+                'source' => 'cli:slice:blueprint:apply',
+                'handle' => (string) ($blueprint['handle'] ?? ''),
+                'name' => (string) ($blueprint['name'] ?? ''),
+                'target' => $target,
+                'plan_hash' => $plan['plan_hash'],
+                'proposer' => 'cli:'.(getenv('USER') ?: getenv('USERNAME') ?: 'unknown'),
+                'migrated' => $doMigrate,
+            ]);
+            if ($this->wantsJson()) {
+                return $this->emitJson(['success' => true, 'applied' => true, 'handle' => $blueprint['handle'] ?? null,
+                    'target' => $target, 'plan_hash' => $plan['plan_hash'], 'journal_id' => $journalEntry['id'],
+                    'migrated' => $doMigrate, 'seeded' => (bool) $this->option('seed')]);
+            }
+
             return self::SUCCESS;
         } catch (Throwable $exception) {
-            $this->components->error($exception->getMessage());
-
-            return self::FAILURE;
+            return $this->codedError('E_BLUEPRINT_APPLY', $exception->getMessage(), self::FAILURE);
         }
     }
 
