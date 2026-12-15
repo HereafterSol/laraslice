@@ -1,8 +1,8 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Negated boolean expression is always true\.$#'
-			identifier: booleanNot.alwaysTrue
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: src/Blueprint/BlueprintApplier.php
 
@@ -11,6 +11,12 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 2
 			path: src/Blueprint/BlueprintPlanner.php
+
+		-
+			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Blueprint/BlueprintStudioController.php
 
 		-
 			message: '#^Call to function is_array\(\) with array\{name\: string, schema\: string\|null, schema_qualified_name\: string, size\: int\|null, comment\: string\|null, collation\: string\|null, engine\: string\|null\} will always evaluate to true\.$#'
@@ -43,9 +49,33 @@ parameters:
 			path: src/Blueprint/BlueprintStudioController.php
 
 		-
+			message: '#^Offset 1 on array\{list\<string\>, list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Blueprint/BlueprintStudioController.php
+
+		-
+			message: '#^Parameter \#2 \$form of static method LaraSlice\\Support\\SystemMind\:\:applyForm\(\) expects array\{name\: string, actor\: string, steps\: string, outcome\: string\}, array\{journeys\: string\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Blueprint/BlueprintStudioController.php
+
+		-
 			message: '#^Offset ''model'' on non\-empty\-array\<mixed\> on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
+			path: src/Blueprint/BlueprintValidator.php
+
+		-
+			message: '#^Parameter &\$errors by\-ref type of method LaraSlice\\Blueprint\\BlueprintValidator\:\:validateAccessBlock\(\) expects array\<int, string\>, array given\.$#'
+			identifier: parameterByRef.type
+			count: 7
+			path: src/Blueprint/BlueprintValidator.php
+
+		-
+			message: '#^Parameter &\$errors by\-ref type of method LaraSlice\\Blueprint\\BlueprintValidator\:\:validateReportDecl\(\) expects array\<int, string\>, array given\.$#'
+			identifier: parameterByRef.type
+			count: 15
 			path: src/Blueprint/BlueprintValidator.php
 
 		-
@@ -61,6 +91,684 @@ parameters:
 			path: src/Blueprint/BlueprintValidator.php
 
 		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\AuditPruneCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/AuditPruneCommand.php
+
+		-
+			message: '#^Command "laraslice\:audit\:prune" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/AuditPruneCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\BlueprintApplyCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/BlueprintApplyCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\BlueprintApplyCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/BlueprintApplyCommand.php
+
+		-
+			message: '#^Command "slice\:blueprint\:apply" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/BlueprintApplyCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\BlueprintPlanCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/BlueprintPlanCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\BlueprintValidateCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/BlueprintValidateCommand.php
+
+		-
+			message: '#^Command "slice\:blueprint\:validate" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/BlueprintValidateCommand.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{handle\: mixed, label\: mixed, is_searchable\: true\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Commands/BlueprintValidateCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\CapabilityParityCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/CapabilityParityCommand.php
+
+		-
+			message: '#^Call to an undefined static method LaraSlice\\Core\\Ai\\CapabilityParityGenerator\:\:build\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Commands/CapabilityParityCommand.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Commands/Concerns/JsonOutput.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\MarketplaceGateCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/MarketplaceGateCommand.php
+
+		-
+			message: '#^Command "media\:prune\-orphans" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/MediaPruneOrphansCommand.php
+
+		-
+			message: '#^Command "notifications\:digest\-flush" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/NotificationsDigestFlushCommand.php
+
+		-
+			message: '#^Command "slice\:party\-activate" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/PartyActivateCommand.php
+
+		-
+			message: '#^Command "laraslice\:skill\:publish" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SkillPublishCommand.php
+
+		-
+			message: '#^Command "slice\:absorb" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceAbsorbCommand.php
+
+		-
+			message: '#^Command "slice\:ai" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceAiCommand.php
+
+		-
+			message: '#^Command "slice\:alter" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceAlterCommand.php
+
+		-
+			message: '#^Command "slice\:approve" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceApproveCommand.php
+
+		-
+			message: '#^Command "slice\:audit\-prune" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceAuditPruneCommand.php
+
+		-
+			message: '#^Command "slice\:cache" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceCacheCommand.php
+
+		-
+			message: '#^Command "slice\:clear" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceClearCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\SliceCodeMapCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/SliceCodeMapCommand.php
+
+		-
+			message: '#^Offset ''port'' does not exist on array\{kind\: ''lint\.presentation…'', severity\: string, message\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Commands/SliceConformanceCommand.php
+
+		-
+			message: '#^Offset ''source'' does not exist on array\{kind\: ''lint\.presentation…'', severity\: string, message\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Commands/SliceConformanceCommand.php
+
+		-
+			message: '#^Offset ''verb'' does not exist on array\{kind\: ''lint\.presentation…'', severity\: string, message\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: src/Commands/SliceConformanceCommand.php
+
+		-
+			message: '#^Property Illuminate\\Console\\Command\:\:\$output \(Illuminate\\Console\\OutputStyle\) does not accept Symfony\\Component\\Console\\Output\\BufferedOutput\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Commands/SliceConformanceCommand.php
+
+		-
+			message: '#^Command "slice\:corpus" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceCorpusCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\SliceDeployCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/SliceDeployCommand.php
+
+		-
+			message: '#^Command "slice\:deploy" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceDeployCommand.php
+
+		-
+			message: '#^Command "slice\:derive\-navigation" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceDeriveNavigationCommand.php
+
+		-
+			message: '#^Offset ''foreign_table'' on array\{name\: string\|null, columns\: list\<string\>, foreign_schema\: string\|null, foreign_table\: string, foreign_columns\: list\<string\>, on_update\: string\|null, on_delete\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceDeriveNavigationCommand.php
+
+		-
+			message: '#^Command "slice\:derive\-schema\-closure" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceDeriveSchemaClosureCommand.php
+
+		-
+			message: '#^Command "slice\:derive\-surface" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceDeriveSurfaceCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\SliceDestroyCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/SliceDestroyCommand.php
+
+		-
+			message: '#^Command "slice\:destroy" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceDestroyCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\SliceDiffCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/SliceDiffCommand.php
+
+		-
+			message: '#^Offset ''kind'' on array\{kind\: string, severity\: string, message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Commands/SliceDriftCommand.php
+
+		-
+			message: '#^Offset ''message'' on array\{kind\: string, severity\: string, message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceDriftCommand.php
+
+		-
+			message: '#^Offset ''severity'' on array\{kind\: string, severity\: string, message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Commands/SliceDriftCommand.php
+
+		-
+			message: '#^Static method LaraSlice\\Support\\SystemMind\:\:load\(\) invoked with 1 parameter, 0 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/Commands/SliceDriftCommand.php
+
+		-
+			message: '#^Command "slice\:export\-flutter" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceExportFlutterCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\SliceFieldCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/SliceFieldCommand.php
+
+		-
+			message: '#^Command "slice\:install" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceInstallCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\SliceLifecycleCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/SliceLifecycleCommand.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-falsy\-string and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Commands/SliceLifecycleCommand.php
+
+		-
+			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 2
+			path: src/Commands/SliceLinksCommand.php
+
+		-
+			message: '#^Command "slice\:links" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceLinksCommand.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceLinksCommand.php
+
+		-
+			message: '#^Command "slice\:migrate\-json\-to\-yaml" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceMigrateJsonToYamlCommand.php
+
+		-
+			message: '#^Command "slice\:operate" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceOperateCommand.php
+
+		-
+			message: '#^Command "slice\:plan\:draft" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SlicePlanDraftCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\SlicePortCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/SlicePortCommand.php
+
+		-
+			message: '#^Offset ''modules'' on non\-empty\-array\<mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SlicePortCommand.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: src/Commands/SlicePortCommand.php
+
+		-
+			message: '#^Variable \$sourceConnection on left side of \?\? is never defined\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/Commands/SlicePortCommand.php
+
+		-
+			message: '#^Offset ''available'' on array\{available\: bool, reason\?\: string, files_scanned\?\: int, findings\?\: list\<array\{file\: string, line\: int, term\: string, excerpt\: string, suggestion\: string\}\>, by_term\?\: array\<string, int\>, bindings\?\: int, clean\?\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SlicePortabilityCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\SliceProvenanceCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/SliceProvenanceCommand.php
+
+		-
+			message: '#^Command "slice\:publish" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SlicePublishCommand.php
+
+		-
+			message: '#^Command "slice\:qualify\-routes" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceQualifyRoutesCommand.php
+
+		-
+			message: '#^Command "slice\:regen\-artefacts" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceRegenArtefactsCommand.php
+
+		-
+			message: '#^Command "slice\:regen\-form" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceRegenFormCommand.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: src/Commands/SliceRegenFormCommand.php
+
+		-
+			message: '#^Offset ''lost'' on array\{view\: string, status\: string, current_lines\: int\|null, staged_lines\: int\|null\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceRegenFormCommand.php
+
+		-
+			message: '#^Command "slice\:repair" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceRepairCommand.php
+
+		-
+			message: '#^Right side of \|\| is always true\.$#'
+			identifier: booleanOr.rightAlwaysTrue
+			count: 1
+			path: src/Commands/SliceRepairCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\SliceRollbackCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/SliceRollbackCommand.php
+
+		-
+			message: '#^Command "slice\:rollback" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceRollbackCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\SliceSbomCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/SliceSbomCommand.php
+
+		-
+			message: '#^Command "slice\:sbom" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceSbomCommand.php
+
+		-
+			message: '#^Command "slice\:run\-effects" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceScheduledEffectsCommand.php
+
+		-
+			message: '#^Command "slice\:seed" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceSeedCommand.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Cache\\Lock\:\:acquire\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Commands/SliceSyncCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\SliceSyncCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/SliceSyncCommand.php
+
+		-
+			message: '#^Offset 0 on array\{string, string, mixed, mixed, non\-falsy\-string, ''\<comment\>Inactive\<…''\|''\<info\>Active\</info\>''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceSyncCommand.php
+
+		-
+			message: '#^Offset 1 on array\{string, string, mixed, mixed, non\-falsy\-string, ''\<comment\>Inactive\<…''\|''\<info\>Active\</info\>''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceSyncCommand.php
+
+		-
+			message: '#^Offset 2 on array\{string, string, mixed, mixed, non\-falsy\-string, ''\<comment\>Inactive\<…''\|''\<info\>Active\</info\>''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceSyncCommand.php
+
+		-
+			message: '#^Offset 4 on array\{string, string, mixed, mixed, non\-falsy\-string, ''\<comment\>Inactive\<…''\|''\<info\>Active\</info\>''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceSyncCommand.php
+
+		-
+			message: '#^Offset 5 on array\{string, string, mixed, mixed, non\-falsy\-string, ''\<comment\>Inactive\<…''\|''\<info\>Active\</info\>''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceSyncCommand.php
+
+		-
+			message: '#^Command "slice\:toggle" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceToggleCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\SliceUiPruneCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/SliceUiPruneCommand.php
+
+		-
+			message: '#^Command "slice\:ui\:prune" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceUiPruneCommand.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{path\: string, message\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Commands/SliceValidateCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\SliceVerifyCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/SliceVerifyCommand.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{type\: string, key\: string, slices\: array\<int, array\{name\: string, path\: string\}\>\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/SliceVerifyCommand.php
+
+		-
+			message: '#^Offset ''name'' on array\{type\: string, key\: string, slices\: array\<int, array\{name\: string, path\: string\}\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceVerifyCommand.php
+
+		-
+			message: '#^Offset ''ok'' on array\{ok\: bool, broken_entry_id\: int\|null, checked\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceVerifyCommand.php
+
+		-
+			message: '#^Offset ''ok'' on array\{ok\: bool, broken_entry_id\: int\|null, checked\: int\}\|array\{ok\: bool, errors\: int\<0, max\>, warnings\: int\<0, max\>\}\|array\{ok\: bool, issues\: array\<int, string\>\}\|array\{ok\: bool, marketplace_closed\: bool, studio_promote_disabled\: bool\}\|array\{ok\: true, skipped\: true, reason\: ''laraslice_audit…''\|''No porting/system…''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Commands/SliceVerifyCommand.php
+
+		-
+			message: '#^Offset ''severity'' on array\{kind\: string, severity\: string, message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Commands/SliceVerifyCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\SliceWipeCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/SliceWipeCommand.php
+
+		-
+			message: '#^Command "slice\:wipe" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/SliceWipeCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Commands\\SliceWizardCommand\) and ''option'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/SliceWizardCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Commands\\StudioRestoreDrillCommand\:\:\$jsonEnvelope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/StudioRestoreDrillCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$from_state_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowExportCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_initial\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowExportCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_terminal\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowExportCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowExportCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Commands/WorkflowExportCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$to_state_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowExportCommand.php
+
+		-
+			message: '#^Command "workflow\:sla\-check" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/WorkflowSlaCheckCommand.php
+
+		-
+			message: '#^Offset ''sla_hours'' does not exist on array\{workflow\: string, entity_type\: string, entity_id\: int, state\: string, breached_by_hours\: float\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Commands/WorkflowSlaCheckCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$assigned_to_department\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$assigned_to_role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$from_state\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$remarks\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$to_state\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$transition_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Call to function method_exists\(\) with LaraSlice\\Core\\Discovery\\SliceManifest and ''getModelClass'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Command "workflow\:transition" does not have option "format"\.$#'
+			identifier: larastan.console.undefinedOption
+			count: 1
+			path: src/Commands/WorkflowTransitionCommand.php
+
+		-
+			message: '#^Offset ''connected'' on array\{provider\: string, name\: string, connected\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 4
+			path: src/Core/Ai/AiEngine.php
+
+		-
 			message: '#^Offset ''created'' on array\{id\: mixed, title\: mixed, created\: bool\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -71,6 +779,108 @@ parameters:
 			identifier: arrayValues.list
 			count: 1
 			path: src/Core/Ai/AiEngine.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Discovery\\SliceManifest\:\:\$raw \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/Core/Ai/AiEngine.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Ai/ApprovalSpec.php
+
+		-
+			message: '#^Offset ''expires_at'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ai/ApprovalSpec.php
+
+		-
+			message: '#^Offset ''label'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ai/ApprovalSpec.php
+
+		-
+			message: '#^Offset ''name'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Core/Ai/ApprovalSpec.php
+
+		-
+			message: '#^Offset ''text'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ai/ApprovalSpec.php
+
+		-
+			message: '#^Offset ''ttl_seconds'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ai/ApprovalSpec.php
+
+		-
+			message: '#^Offset ''uri'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ai/ApprovalSpec.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<non\-falsy\-string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Core/Ai/CapabilityParityGenerator.php
+
+		-
+			message: '#^Offset ''ok'' on array\{ok\: bool, proposal\?\: array\<string, mixed\>, already\?\: array\<string, mixed\>, result\?\: array\<string, mixed\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ai/McpServer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 2
+			path: src/Core/Ai/McpServer.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Discovery\\SliceManifest\:\:\$raw \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Core/Ai/SliceCodeMap.php
+
+		-
+			message: '#^Method LaraSlice\\Core\\Ai\\WriteApprovalStore\:\:claimForExecution\(\) should return array\{ok\: bool, proposal\?\: array\<string, mixed\>, already\?\: array\<string, mixed\>, problem\?\: string\} but returns non\-empty\-array\<literal\-string&non\-falsy\-string, bool\|non\-falsy\-string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Core/Ai/WriteApprovalStore.php
+
+		-
+			message: '#^Offset ''ok'' on array\{ok\: bool, proposal\?\: array\<string, mixed\>, already\?\: array\<string, mixed\>, problem\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ai/WriteConfirmer.php
+
+		-
+			message: '#^Offset ''operation''\|''slice''\|''uri'' on array\{slice\: string, operation\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ai/WriteConfirmer.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Contracts\\Auth\\Guard and ''check'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Audit/AuditLogger.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Support\\Carbon and ''format'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Audit/AuditLogger.php
 
 		-
 			message: '#^Dead catch \- Throwable is never thrown in the try block\.$#'
@@ -85,14 +895,20 @@ parameters:
 			path: src/Core/Audit/AuditLogger.php
 
 		-
-			message: '#^Offset ''action'' on array\{slice\: string, action\: string, actor_id\?\: int\|string\|null, actor_type\?\: string\|null, actor_email\?\: string\|null, entity_type\?\: string\|null, entity_id\?\: int\|string\|null, old_values\?\: array\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''action'' on array\{slice\: string, action\: string, actor\?\: string\|null, actor_id\?\: int\|string\|null, actor_type\?\: string\|null, actor_email\?\: string\|null, entity_type\?\: string\|null, entity_id\?\: int\|string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: src/Core/Audit/AuditLogger.php
 
 		-
-			message: '#^Offset ''slice'' on array\{slice\: string, action\: string, actor_id\?\: int\|string\|null, actor_type\?\: string\|null, actor_email\?\: string\|null, entity_type\?\: string\|null, entity_id\?\: int\|string\|null, old_values\?\: array\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''slice'' on array\{slice\: string, action\: string, actor\?\: string\|null, actor_id\?\: int\|string\|null, actor_type\?\: string\|null, actor_email\?\: string\|null, entity_type\?\: string\|null, entity_id\?\: int\|string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Audit/AuditLogger.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: src/Core/Audit/AuditLogger.php
 
@@ -103,9 +919,57 @@ parameters:
 			path: src/Core/Audit/Traits/AuditableSlice.php
 
 		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Core\\Base\\BaseSliceApiController\) and ''ownManifest'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Base/BaseSliceApiController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Core/Base/BaseSliceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Core/Base/BaseSliceService.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_by\.$#'
 			identifier: property.notFound
 			count: 1
+			path: src/Core/Base/BaseSliceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$heading\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Core/Base/BaseSliceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Core/Base/BaseSliceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$number\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Core/Base/BaseSliceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$subject\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Core/Base/BaseSliceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 2
 			path: src/Core/Base/BaseSliceService.php
 
 		-
@@ -115,15 +979,213 @@ parameters:
 			path: src/Core/Base/BaseSliceService.php
 
 		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: src/Core/Base/BaseSliceService.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Base/BaseSliceService.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''directoryCreateLabel'' \(''directoryCreateLabel'', ''directoryCreateLabel''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\View\\ViewFinderInterface\:\:getHints\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to an undefined method LaraSlice\\Core\\Contracts\\IFormDataService&LaraSlice\\Core\\Contracts\\IListingDataService\:\:findModel\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to an undefined method LaraSlice\\Core\\Contracts\\IFormDataService&LaraSlice\\Core\\Contracts\\IListingDataService\:\:modelClass\(\)\.$#'
+			identifier: method.notFound
+			count: 12
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to an undefined method LaraSlice\\Core\\Discovery\\SliceManager\:\:getSliceByRoutePrefix\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments ''table'', array\{''table'', ''board'', ''gantt'', ''calendar'', ''stack''\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments non\-empty\-string, array\{\} and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 5
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Core\\Base\\BaseSliceWebController\) and ''ownManifest'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Cannot call static method query\(\) on class\-string\|false\.$#'
+			identifier: staticMethod.nonObject
+			count: 2
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Offset ''handle'' on array\{handle\: string, label\: string, type\: string, relation\: string, count\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Offset ''nullable'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: false, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Offset ''render'' on array\{handle\: string, label\: string, type\: ''relation'', relation\: string, count\?\: int\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Offset ''slice'' on array\{slice\: string, title\: string, fields\: non\-empty\-array\<int, string\>, defaults\: array\<string, mixed\>, title_from\: string\|null, title_field\: string\|null, link_field\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Offset ''title'' on array\{slice\: string, title\: string, fields\: non\-empty\-array\<int, string\>, defaults\: array\<string, mixed\>, title_from\: string\|null, title_field\: string\|null, link_field\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Offset ''type'' on array\{handle\: string, label\: string, type\: string, relation\: string, count\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Offset ''type'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: false, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Undefined variable\: \$criteria$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
 			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: src/Core/Base/BaseSliceWebController.php
 
 		-
-			message: '#^Call to function method_exists\(\) with Illuminate\\Contracts\\Foundation\\Application and ''bootstrapPath'' will always evaluate to true\.$#'
+			message: '#^Variable \$criteria in isset\(\) is never defined\.$#'
+			identifier: isset.variable
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Variable \$queryKeys on left side of \?\? is never defined\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Variable \$winEnd might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Variable \$winStart might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Core/Base/BaseSliceWebController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
+			path: src/Core/Base/Traits/AppliesFieldBehaviour.php
+
+		-
+			message: '#^Offset ''foreign_key'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Base/Traits/ResolvesViewScope.php
+
+		-
+			message: '#^Offset ''pivot'' on array\{relation\?\: string, key\?\: string, value\: mixed\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Core/Base/Traits/ResolvesViewScope.php
+
+		-
+			message: '#^Offset ''user_key'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Base/Traits/ResolvesViewScope.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: src/Core/Base/Traits/ResolvesViewScope.php
+
+		-
+			message: '#^Static method LaraSlice\\Core\\Discovery\\ManifestRepository\:\:warnOnce\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/Core/Discovery/ManifestRepository.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Contracts\\Foundation\\Application and ''bootstrapPath'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
 			path: src/Core/Discovery/SliceManager.php
 
 		-
@@ -133,10 +1195,179 @@ parameters:
 			path: src/Core/Discovery/SliceManager.php
 
 		-
+			message: '#^Offset ''data'' on array\{mtime\: int, size\: int, data\: array\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Discovery/SliceManager.php
+
+		-
+			message: '#^Offset ''mtime'' on array\{mtime\: int, size\: int, data\: array\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Discovery/SliceManager.php
+
+		-
+			message: '#^Offset ''size'' on array\{mtime\: int\<0, max\>, size\: int, data\: array\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Discovery/SliceManager.php
+
+		-
+			message: '#^Offset 0 on array\{string, int\<\-1, max\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Discovery/SliceManager.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Discovery/SliceManager.php
+
+		-
+			message: '''
+				#^PHPDoc tag @if has invalid value \(\(\!empty\(\$quickFilters\)\) line that opens the block
+				containing \<x\-slot\:toolbar\-lead\> or \<x\-slot\:quick\-filters\>
+				\(within the next two non\-blank lines\) and widens it to
+				admit sidebar filters, matching the current generator\.
+				Returns the updated blade, or null when already widened /
+				not applicable\.\)\: Unexpected token "\!", expected type at offset 86 on line 4$#
+			'''
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/Core/Discovery/SliceManager.php
+
+		-
 			message: '#^Right side of && is always true\.$#'
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
 			path: src/Core/Discovery/SliceManager.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''show\.blade\.php'' and ''show\.blade\.php'' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: src/Core/Discovery/SliceManager.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Core/Discovery/SliceManager.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Governance/PolicyAsCode.php
+
+		-
+			message: '#^Offset ''ok'' on array\{ok\: bool, broken_entry_id\: int\|null, checked\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Governance/RestoreDrillService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/I18n/LocaleResolver.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Core/Lifecycle/SliceLifecycleRegistry.php
+
+		-
+			message: '#^Offset ''ok'' on array\{ok\: bool, result\?\: array\<string, mixed\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Metadata/ConfirmationController.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<mixed\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Core/Metadata/MetadataProjector.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Discovery\\SliceManifest\:\:\$raw \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 5
+			path: src/Core/Metadata/MetadataProjector.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Discovery\\SliceManifest\:\:\$tenant_key \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Core/Metadata/MetadataProjector.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Metadata\\MetadataProjector\:\:\$memoRows \(array\<string, array\<string, mixed\>\>\|null\) does not accept list\<array\<string, mixed\>\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Core/Metadata/MetadataProjector.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Metadata\\MetadataProjector\:\:\$memoRows \(array\<string, array\<string, mixed\>\>\|null\) is never assigned array\<string, array\<string, mixed\>\> so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Core/Metadata/MetadataProjector.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Core/Metadata/MetadataProjector.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-string and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Core/Metadata/MetadataProjector.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>spanId" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Core/Observability/Telemetry.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>traceId" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Core/Observability/Telemetry.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Core/Security/Access.php
+
+		-
+			message: '#^Offset 1 on array\{non\-falsy\-string, ''''\|''sha1''\|''sha256''\|''sha512'', numeric\-string, non\-empty\-string, non\-empty\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Security/HashFloor.php
+
+		-
+			message: '#^Offset 1 on array\{non\-falsy\-string, ''''\|''sha1''\|''sha256''\|''sha512'', numeric\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Security/HashFloor.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-string and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Core/Security/HashFloor.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Core/Security/QuarantinedVerifier.php
 
 		-
 			message: '#^Call to function method_exists\(\) with \$this\(LaraSlice\\Slices\\Users\\Models\\User\) and ''relationLoaded'' will always evaluate to true\.$#'
@@ -157,10 +1388,58 @@ parameters:
 			path: src/Core/Security/Traits/HasSlicePermissions.php
 
 		-
+			message: '#^Call to an undefined method Illuminate\\Database\\ConnectionInterface\:\:getDriverName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Core/Tenancy/ConnectionTenantEnforcer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 3
+			path: src/Core/Tenancy/TenantManager.php
+
+		-
+			message: '#^Offset ''rtlMirror'' on array\{lucide\: string, rtlMirror\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Core/Ui/IconRegistry.php
+
+		-
 			message: '#^Trait LaraSlice\\Core\\Workflow\\HasWorkflow is used zero times and is not analysed\.$#'
 			identifier: trait.unused
 			count: 1
 			path: src/Core/Workflow/HasWorkflow.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$to_state\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Core/Workflow/Listeners/NotifyWorkflowTransition.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$transition_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Core/Workflow/Listeners/NotifyWorkflowTransition.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 2
+			path: src/Generator/ArtefactRegenerator.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Generator/ArtefactRegenerator.php
+
+		-
+			message: '#^Call to function is_string\(\) with non\-empty\-string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Generator/FieldDefinitionNormalizer.php
 
 		-
 			message: '#^Offset ''options'' on non\-empty\-array\<mixed\> on left side of \?\? always exists and is not nullable\.$#'
@@ -169,8 +1448,122 @@ parameters:
 			path: src/Generator/FieldDefinitionNormalizer.php
 
 		-
+			message: '#^Offset ''target'' on non\-empty\-array\<mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Generator/FieldDefinitionNormalizer.php
+
+		-
+			message: '#^Offset ''target_field'' on non\-empty\-array\<mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Generator/FieldDefinitionNormalizer.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Discovery\\SliceManifest\:\:\$tenant_key \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Generator/FormRegenerator.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Generator/HeartUiCanonicalizer.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Generator/SliceAbsorber.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/Generator/SliceAbsorber.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Discovery\\SliceManifest\:\:\$tenant_key \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Generator/SliceAbsorber.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Generator/SliceAlterer.php
+
+		-
+			message: '#^Method LaraSlice\\Generator\\SliceAlterer\:\:tableFor\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/Generator/SliceAlterer.php
+
+		-
+			message: '#^Offset ''nullable'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Generator/SliceAlterer.php
+
+		-
+			message: '#^Offset ''type_name'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Generator/SliceAlterer.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Generator/SliceGenerator.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{nullable\: mixed, default\: mixed, options\: mixed, hidden\: bool, show_in_form\: bool, show_in_list\: bool, name\: mixed, label\: mixed, \.\.\.\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Generator/SliceGenerator.php
+
+		-
+			message: '#^Call to function method_exists\(\) with LaraSlice\\Generator\\SliceSeederService and ''seedCustomRolesAndU…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Generator/SliceGenerator.php
+
+		-
 			message: '#^Call to function token_get_all\(\) on a separate line has no effect\.$#'
 			identifier: function.resultUnused
+			count: 1
+			path: src/Generator/SliceGenerator.php
+
+		-
+			message: '#^Offset ''relation'' on array\{relation\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Generator/SliceGenerator.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<non\-falsy\-string\>\) to function array_filter does not contain falsy values, the array will always stay the same\.$#'
+			identifier: arrayFilter.same
+			count: 2
+			path: src/Generator/SliceGenerator.php
+
+		-
+			message: '#^Variable \$customCards in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: src/Generator/SliceGenerator.php
+
+		-
+			message: '#^Variable \$tableName on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 2
+			path: src/Generator/SliceGenerator.php
+
+		-
+			message: '#^Variable \$uiOption on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
 			count: 1
 			path: src/Generator/SliceGenerator.php
 
@@ -183,6 +1576,12 @@ parameters:
 		-
 			message: '#^Left side of && is always true\.$#'
 			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Generator/SliceModifier.php
+
+		-
+			message: '#^Offset ''label'' on non\-empty\-array\<mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
 			count: 1
 			path: src/Generator/SliceModifier.php
 
@@ -205,16 +1604,544 @@ parameters:
 			path: src/Generator/SliceModifier.php
 
 		-
+			message: '#^Offset int\<0, 9\> on array\{''Acme Corporation'', ''Globex Systems'', ''Soylent Enterprises'', ''Initech Global'', ''Umbrella Solutions'', ''Hooli Dynamics'', ''Stark Technologies'', ''Wayne Industries'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Generator/SliceSeederService.php
+
+		-
 			message: '#^Variable \$records in empty\(\) always exists and is not falsy\.$#'
 			identifier: empty.variable
 			count: 1
 			path: src/Generator/SliceSeederService.php
 
 		-
+			message: '#^Method LaraSlice\\Http\\Controllers\\InstalledSliceController\:\:uninstall\(\) never returns Illuminate\\Http\\Response so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/Http/Controllers/InstalledSliceController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Http/Controllers/RecordPrintController.php
+
+		-
+			message: '#^Offset ''confidence'' on array\{handle\: string, formatter\: string, source\: string, confidence\: string, inline_edit\?\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/DataTableUiParser.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Porting/PortScorecard.php
+
+		-
+			message: '#^Offset ''suites'' on array\{suites\: list\<array\{suite\: string, file\: string, recorded_at\: string\|null, app\: string\|null, checks\: int, passed\: int, failed\: list\<array\{id\: string, label\: string, detail\: string\}\>\}\>, checks\: int, passed\: int, failed_count\: int, percent\: float\|null, errors\: list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/PortScorecard.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between numeric\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Porting/RowSizeGuard.php
+
+		-
+			message: '#^Call to function is_string\(\) with int will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Porting/SliceDataPortService.php
+
+		-
+			message: '#^Call to function method_exists\(\) with LaraSlice\\Core\\Discovery\\SliceManager and ''syncPermissions'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Porting/SliceDataPortService.php
+
+		-
+			message: '#^Method LaraSlice\\Porting\\SliceDataPortService\:\:remapUserIdentities\(\) should return array\<string, array\<string, int\>\> but returns array\<string, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Porting/SliceDataPortService.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SliceDataPortService.php
+
+		-
+			message: '#^Offset ''nullable'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SliceDataPortService.php
+
+		-
+			message: '#^Offset ''type'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SliceDataPortService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SliceDataPortService.php
+
+		-
+			message: '#^Variable \$identityRemap on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/Porting/SliceDataPortService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Method LaraSlice\\Porting\\SlicePortService\:\:buildProcessCoreJourneys\(\) should return array\<string, array\<string, mixed\>\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''account_id''\|''company_id''\|''organization_id''\|''tenant_id'' on array\{company_id\: int\<0, max\>, tenant_id\: int\<0, max\>, organization_id\: int\<0, max\>, account_id\: int\<0, max\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''app'' on array\{name\: string, primary_table\: string\|null, app\: string, path\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''available'' on array\{available\: false, note\: non\-falsy\-string\}\|array\{available\: true, connection\: mixed, note\: ''Live database is…''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''child_tables'' on array\{type\: ''aggregate_root''\|''settings_hub''\|''taxonomy_catalog'', primary_table\: mixed, child_tables\: list, description\: non\-falsy\-string, pivot_tables\?\: non\-empty\-list, nav_group\?\: ''Settings'', nav_order\?\: 90, taxonomy\?\: true\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''field'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''fields'' on array\{name\: mixed, type\: ''hasMany'', model\: string, table\: mixed, foreign_key\: non\-falsy\-string, fields\: list\<array\{handle\: mixed, label\: mixed, type\: mixed, required\: bool, options\: mixed\}\>, document\: array\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''foreign_key'' on array\{name\: mixed, type\: ''hasMany'', model\: string, table\: mixed, foreign_key\: non\-falsy\-string, fields\: list\<array\{handle\: mixed, label\: mixed, type\: mixed, required\: bool, options\: mixed\}\>, document\: array\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''formatter'' on array\{handle\: ''name''\|''subject''\|''task''\|''title'', key\: mixed, label\: mixed, formatter\: ''text'', type\: ''text'', sortable\: true, relation\?\: string, breakdown\?\: array\{total\: ''amount''\|''total'', paid\: ''amount_paid''\|''paid''\|''paid_amount'', unpaid\: ''due_amount''\|null\}, \.\.\.\}\|array\{handle\: ''name''\|''subject''\|''task''\|''title'', key\: mixed, label\: mixed, formatter\: string, type\: string, sortable\: true, relation\?\: string, breakdown\?\: array\{total\: ''amount''\|''total'', paid\: ''amount_paid''\|''paid''\|''paid_amount'', unpaid\: ''due_amount''\|null\}, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''formatter'' on array\{handle\: mixed, key\: mixed, label\: mixed, formatter\: string, type\: string, sortable\: true, relation\?\: string, breakdown\?\: array\{total\: ''amount''\|''total'', paid\: ''amount_paid''\|''paid''\|''paid_amount'', unpaid\: ''due_amount''\|null\}\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''handle'' on array\{handle\: mixed, key\: mixed, label\: mixed, formatter\: ''text'', type\: ''text'', sortable\: true, relation\?\: string, breakdown\?\: array\{total\: ''amount''\|''total'', paid\: ''amount_paid''\|''paid''\|''paid_amount'', unpaid\: ''due_amount''\|null\}, \.\.\.\}\|array\{handle\: mixed, key\: mixed, label\: mixed, formatter\: string, type\: string, sortable\: true, relation\?\: string, breakdown\?\: array\{total\: ''amount''\|''total'', paid\: ''amount_paid''\|''paid''\|''paid_amount'', unpaid\: ''due_amount''\|null\}\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''handle'' on array\{handle\: mixed, key\: mixed, label\: mixed, formatter\: string, type\: string, sortable\: true, relation\?\: string, breakdown\?\: array\{total\: ''amount''\|''total'', paid\: ''amount_paid''\|''paid''\|''paid_amount'', unpaid\: ''due_amount''\|null\}, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''handle'' on array\{handle\: mixed, key\: mixed, label\: mixed, formatter\: string, type\: string, sortable\: true, relation\?\: string, breakdown\?\: array\{total\: ''amount''\|''total'', paid\: ''amount_paid''\|''paid''\|''paid_amount'', unpaid\: ''due_amount''\|null\}\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''handle'' on array\{handle\: mixed, key\: mixed, label\: mixed, formatter\: string, type\: string, sortable\: true, relation\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''handle'' on array\{handle\: mixed, label\: mixed, type\: mixed, required\: bool, options\: mixed\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''items'' on array\{name\: ''Overview'', items\: array\{array\{label\: ''Dashboard'', icon\: ''layout\-dashboard'', route\: non\-falsy\-string, badge\: null, description\: ''System executive…''\}\}\}\|array\{name\: string, icon\: ''briefcase''\|''database''\|''file\-signature''\|''gavel''\|''inbox''\|''landmark''\|''layers''\|''life\-buoy''\|''message\-square''\|''settings''\|''shopping\-cart''\|''target''\|''user\-check'', collapsible\: true, default_open\: bool, items\: non\-empty\-list\<array\{slice\: string, label\: string, icon\: ''bell''\|''briefcase''\|''calendar\-check''\|''calendar\-off''\|''check\-square''\|''circle''\|''credit\-card''\|''database''\|''file\-search''\|''file\-text''\|''help\-circle''\|''inbox''\|''life\-buoy''\|''settings''\|''shield\-alert''\|''target''\|''user\-check''\|''users'', route\: non\-falsy\-string, badge\: mixed, tabs\: non\-empty\-list\<string\>\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''items'' on array\{name\: mixed, icon\: mixed, collapsible\: bool, default_open\: true, modules\: mixed, permissions\: mixed, items\: list\<array\{label\: mixed, icon\: mixed, route\: mixed, slice\: mixed, badge\: null, description\: null\}\|array\{label\: mixed, icon\: mixed, route\: mixed, slice\: mixed\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''items'' on array\{name\: string, icon\?\: ''briefcase''\|''database''\|''file\-signature''\|''gavel''\|''inbox''\|''landmark''\|''layers''\|''life\-buoy''\|''message\-square''\|''settings''\|''shopping\-cart''\|''target''\|''user\-check'', collapsible\?\: true, default_open\?\: bool, items\: non\-empty\-list\<array\{label\: ''Dashboard'', icon\: ''layout\-dashboard'', route\: non\-falsy\-string, badge\: null, description\: ''System executive…''\}\|array\{slice\: string, label\: string, icon\: ''bell''\|''briefcase''\|''calendar\-check''\|''calendar\-off''\|''check\-square''\|''circle''\|''credit\-card''\|''database''\|''file\-search''\|''file\-text''\|''help\-circle''\|''inbox''\|''life\-buoy''\|''settings''\|''shield\-alert''\|''target''\|''user\-check''\|''users'', route\: non\-falsy\-string, badge\: mixed, tabs\: non\-empty\-list\<string\>\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''label'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''label'' on array\{label\: ''Dashboard'', icon\: ''layout\-dashboard'', route\: non\-falsy\-string, badge\: null, description\: ''System executive…''\}\|array\{slice\: string, label\: string, icon\: ''bell''\|''briefcase''\|''calendar\-check''\|''calendar\-off''\|''check\-square''\|''circle''\|''credit\-card''\|''database''\|''file\-search''\|''file\-text''\|''help\-circle''\|''inbox''\|''life\-buoy''\|''settings''\|''shield\-alert''\|''target''\|''user\-check''\|''users'', route\: non\-falsy\-string, badge\: mixed, tabs\: non\-empty\-list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''model'' on array\{name\: mixed, type\: ''hasMany'', model\: string, table\: mixed, foreign_key\: non\-falsy\-string, fields\: list\<array\{handle\: mixed, label\: mixed, type\: mixed, required\: bool, options\: mixed\}\>, document\: array\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: ''Overview'', items\: array\{array\{label\: ''Dashboard'', icon\: ''layout\-dashboard'', route\: non\-falsy\-string, badge\: null, description\: ''System executive…''\}\}\}\|array\{name\: string, icon\: ''briefcase''\|''database''\|''file\-signature''\|''gavel''\|''inbox''\|''landmark''\|''layers''\|''life\-buoy''\|''message\-square''\|''settings''\|''shopping\-cart''\|''target''\|''user\-check'', collapsible\: true, default_open\: bool, items\: non\-empty\-list\<array\{slice\: string, label\: string, icon\: ''bell''\|''briefcase''\|''calendar\-check''\|''calendar\-off''\|''check\-square''\|''circle''\|''credit\-card''\|''database''\|''file\-search''\|''file\-text''\|''help\-circle''\|''inbox''\|''life\-buoy''\|''settings''\|''shield\-alert''\|''target''\|''user\-check''\|''users'', route\: non\-falsy\-string, badge\: mixed, tabs\: non\-empty\-list\<string\>\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: mixed, type\: ''hasMany'', model\: string, table\: mixed, foreign_key\: non\-falsy\-string, fields\: list\<array\{handle\: mixed, label\: mixed, type\: mixed, required\: bool, options\: mixed\}\>, document\: array\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, primary_table\: string\|null, app\: string\|null, path\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''primary_table'' on non\-empty\-array\<string, mixed\> in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''raw_type'' on array\{name\: non\-empty\-string, type\: ''enum'', nullable\: bool\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''raw_type'' on array\{name\: string, type\: ''enum''\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''route'' on array\{label\: ''Dashboard'', icon\: ''layout\-dashboard'', route\: non\-falsy\-string, badge\: null, description\: ''System executive…''\}\|array\{slice\: string, label\: string, icon\: ''bell''\|''briefcase''\|''calendar\-check''\|''calendar\-off''\|''check\-square''\|''circle''\|''credit\-card''\|''database''\|''file\-search''\|''file\-text''\|''help\-circle''\|''inbox''\|''life\-buoy''\|''settings''\|''shield\-alert''\|''target''\|''user\-check''\|''users'', route\: non\-falsy\-string, badge\: mixed, tabs\: non\-empty\-list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''route'' on array\{label\: mixed, icon\: mixed, route\: mixed, slice\: mixed, badge\: null, description\: null\}\|array\{label\: mixed, icon\: mixed, route\: mixed, slice\: mixed\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''slice'' on array\{slice\: ''Clients'', action\: ''index'', label\: ''Clients''\}\|array\{slice\: ''Contracts'', action\: ''index'', label\: ''Contracts''\}\|array\{slice\: ''Employees'', action\: ''index'', label\: ''Employees''\}\|array\{slice\: ''Estimates'', action\: ''index'', label\: ''Estimates''\}\|array\{slice\: ''Invoices'', action\: ''index'', label\: ''Invoices''\}\|array\{slice\: ''Leads'', action\: ''index'', label\: ''Leads''\}\|array\{slice\: ''Payments'', action\: ''index'', label\: ''Payments''\}\|array\{slice\: ''Projects'', action\: ''index'', label\: ''Projects''\}\|array\{slice\: ''Tasks'', action\: ''index'', label\: ''Tasks''\}\|array\{slice\: ''Tickets'', action\: ''index'', label\: ''Tickets''\}\|array\{slice\: mixed, action\: ''index'', label\: mixed, route\: mixed, group\: mixed\} in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''table'' on array\{name\: mixed, type\: ''hasMany'', model\: string, table\: mixed, foreign_key\: non\-falsy\-string, fields\: list\<array\{handle\: mixed, label\: mixed, type\: mixed, required\: bool, options\: mixed\}\>, document\: array\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''type'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''type'' on array\{handle\: mixed, key\: mixed, label\: mixed, formatter\: string, type\: string, sortable\: true, relation\?\: string, breakdown\?\: array\{total\: ''amount''\|''total'', paid\: ''amount_paid''\|''paid''\|''paid_amount'', unpaid\: ''due_amount''\|null\}, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''type'' on array\{name\: mixed, type\: ''hasMany'', model\: string, table\: mixed, foreign_key\: non\-falsy\-string, fields\: list\<array\{handle\: mixed, label\: mixed, type\: mixed, required\: bool, options\: mixed\}\>, document\: array\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''type'' on array\{name\: non\-empty\-string, type\: non\-falsy\-string, nullable\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''type'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''type'' on array\{name\: string, type\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''type_name'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset 0 on array\{string, non\-empty\-string, non\-empty\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset 1 on array\{list\<string\>, list\<non\-empty\-string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''hasMany'' and ''hasMany'' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Variable \$inspection on left side of \?\? is never defined\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Variable \$relations on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 2
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Variable \$sourcePath on left side of \?\? is never defined\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/Porting/SlicePortService.php
+
+		-
+			message: '#^Offset ''composition'' on array\{composition\: string, detail_title\: string, identity_fields\: list\<string\>, detail_fields\: list\<array\<string, mixed\>\>, tabs\: list\<array\<string, mixed\>\>, stats\: list\<array\<string, mixed\>\>, widgets\: list\<array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SurfaceDerivationPipeline.php
+
+		-
+			message: '#^Offset ''detail_title'' on array\{composition\: string, detail_title\: string, identity_fields\: list\<string\>, detail_fields\: list\<array\<string, mixed\>\>, tabs\: list\<array\<string, mixed\>\>, stats\: list\<array\<string, mixed\>\>, widgets\: list\<array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SurfaceDerivationPipeline.php
+
+		-
+			message: '#^Offset ''identity_fields'' on array\{composition\: string, detail_title\: string, identity_fields\: list\<string\>, detail_fields\: list\<array\<string, mixed\>\>, tabs\: list\<array\<string, mixed\>\>, stats\: list\<array\<string, mixed\>\>, widgets\: list\<array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SurfaceDerivationPipeline.php
+
+		-
+			message: '#^Offset ''kind'' on array\{handle\: ''invite_employee'', label\: mixed, kind\: ''invite'', icon\: ''mail''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Porting/SurfaceDerivationPipeline.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''invite'' and ''invite'' will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: src/Porting/SurfaceDerivationPipeline.php
+
+		-
 			message: '#^Call to function is_scalar\(\) with \(int\|string\) will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: src/Schema/Field.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Models/ApiPersonalAccessToken.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Models/ApiPersonalAccessToken.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Models/ApiPersonalAccessToken.php
+
+		-
+			message: '#^Method LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:findToken\(\) should return static\(LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\)\|null but returns LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\|null\.$#'
+			identifier: return.type
+			count: 2
+			path: src/Slices/ApiTokens/Models/ApiPersonalAccessToken.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 8
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$abilities\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$last_used_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$revoked_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$revoked_reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$tokenable_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\ApiTokens\\Models\\ApiPersonalAccessToken\:\:\$tokenable_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:createToken\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokenService.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: src/Slices/ApiTokens/Services/ApiTokensGate.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, Illuminate\\Foundation\\Auth\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Slices/Audit/Controllers/AuditWebController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, stdClass\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Slices/Audit/Controllers/AuditWebController.php
 
 		-
 			message: '#^Negated boolean expression is always true\.$#'
@@ -229,6 +2156,708 @@ parameters:
 			path: src/Slices/Auth/Services/LoginAttemptService.php
 
 		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-list\<int\<0, max\>\> and array\{\} will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Slices/Auth/Services/OidcSsoService.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: src/Slices/DataImport/Services/DataImportGate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Slices/DataImport/Services/DataImportService.php
+
+		-
+			message: '#^Offset 0 on array\{string, string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Slices/DataImport/Services/DataImportService.php
+
+		-
+			message: '#^Offset 1 on array\{string, string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Slices/DataImport/Services/DataImportService.php
+
+		-
+			message: '#^Offset 2 on array\{string, string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Slices/DataImport/Services/DataImportService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-list\<string\|null\> and array\{\} will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Slices/DataImport/Services/DataImportService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$checksum\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$context_ref\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$created_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$disk\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$extension\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$height\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$kind\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$original_filename\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$owner_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$parent_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$size_bytes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$updated_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$width\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$created_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$disk\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/FileMedia/Controllers/MediaWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$original_filename\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/FileMedia/Controllers/MediaWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$owner_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Controllers/MediaWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Slices/FileMedia/Controllers/MediaWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$disk\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Jobs/GenerateMediaVariant.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Jobs/GenerateMediaVariant.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$original_filename\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Jobs/GenerateMediaVariant.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$parent_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Jobs/GenerateMediaVariant.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/FileMedia/Jobs/GenerateMediaVariant.php
+
+		-
+			message: '#^Parameter \#4 \$actor of method LaraSlice\\Slices\\FileMedia\\Services\\MediaService\:\:createVariant\(\) expects Illuminate\\Contracts\\Auth\\Authenticatable\|null, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Slices/FileMedia/Jobs/GenerateMediaVariant.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$height\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Models/MediaRecord.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Models/MediaRecord.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$parent_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Models/MediaRecord.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$width\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Models/MediaRecord.php
+
+		-
+			message: '#^Match arm comparison between 18 and 18 is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 2
+			path: src/Slices/FileMedia/Services/GdImageVariantGenerator.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: src/Slices/FileMedia/Services/MediaGate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 13
+			path: src/Slices/FileMedia/Services/MediaService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$context_ref\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Services/MediaService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$disk\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/FileMedia/Services/MediaService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$owner_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/FileMedia/Services/MediaService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/FileMedia/Services/MediaService.php
+
+		-
+			message: '#^Parameter \#1 \$owner of method LaraSlice\\Slices\\FileMedia\\Services\\MediaService\:\:upload\(\) expects Illuminate\\Contracts\\Auth\\Authenticatable, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Slices/FileMedia/Services/MediaService.php
+
+		-
+			message: '#^Parameter \#1 \$record of method LaraSlice\\Slices\\FileMedia\\Services\\MediaService\:\:delete\(\) expects LaraSlice\\Slices\\FileMedia\\Models\\MediaRecord, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Slices/FileMedia/Services/MediaService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationPreference\:\:\$channel\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationPreference\:\:\$delivery\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationPreference\:\:\$enabled\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationPreference\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationPreference\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationTemplate\:\:\$body\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationTemplate\:\:\$key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationTemplate\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationTemplate\:\:\$subject\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Controllers/NotificationApiController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Controllers/NotificationWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Controllers/NotificationWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$channel\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Models/Notification.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Models/Notification.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Slices/Notifications/Services/NotificationDigestService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$body\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationDigestService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationDigestService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Slices/Notifications/Services/NotificationDispatchService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$body\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$channel\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$created_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$data\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$digest_batch_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$subject\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\Notification\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Notifications/Services/NotificationInboxService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 7
+			path: src/Slices/Notifications/Services/NotificationPreferenceService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationPreference\:\:\$enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationPreferenceService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationPreference\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationPreferenceService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationTemplate\:\:\$body\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationTemplateStore.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationTemplate\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationTemplateStore.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Notifications\\Models\\NotificationTemplate\:\:\$subject\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationTemplateStore.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: src/Slices/Notifications/Services/NotificationsGate.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$principal_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Controllers/PartyWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Controllers/PartyWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Controllers/PartyWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\PartyMembership\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Controllers/PartyWebController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, Illuminate\\Foundation\\Auth\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Slices/Party/Controllers/PartyWebController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, LaraSlice\\Slices\\Party\\Models\\PartyMembership\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Slices/Party/Controllers/PartyWebController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, LaraSlice\\Slices\\Party\\Models\\Party\|null given\.$#'
+			identifier: argument.type
+			count: 3
+			path: src/Slices/Party/Controllers/PartyWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Party/Models/Party.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\PartyMembership\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Models/PartyMembership.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\PartyMembership\:\:\$valid_from\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Models/PartyMembership.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\PartyMembership\:\:\$valid_to\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Models/PartyMembership.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: src/Slices/Party/Services/PartyGate.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$anonymised_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$is_tenant\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$purged_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 5
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$status_actor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$status_changed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\Party\:\:\$subtype\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\PartyMembership\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\PartyMembership\:\:\$revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\PartyMembership\:\:\$revoked_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Party\\Models\\PartyMembership\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Method LaraSlice\\Slices\\Party\\Services\\PartyService\:\:createPersonPartyForPrincipal\(\) should return LaraSlice\\Slices\\Party\\Models\\Party\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Method LaraSlice\\Slices\\Party\\Services\\PartyService\:\:partyForPrincipal\(\) should return LaraSlice\\Slices\\Party\\Models\\Party\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Offset ''name'' on array\{type\: string, name\: string, subtype\?\: string\|null, isTenant\?\: bool, principalId\?\: int\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Offset ''type'' on array\{type\: string, name\: string, subtype\?\: string\|null, isTenant\?\: bool, principalId\?\: int\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Slices/Party/Services/PartyService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/QueuesJobs/Services/FailedJobService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Slices/QueuesJobs/Services/JobRegistry.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: src/Slices/QueuesJobs/Services/QueuesGate.php
+
+		-
 			message: '#^Access to an undefined property LaraSlice\\Core\\Contracts\\IBusinessObject\:\:\$slug\.$#'
 			identifier: property.notFound
 			count: 1
@@ -237,7 +2866,7 @@ parameters:
 		-
 			message: '#^Call to function method_exists\(\) with LaraSlice\\Slices\\Roles\\Models\\Role and ''permissions'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
+			count: 2
 			path: src/Slices/Roles/Services/RoleSliceService.php
 
 		-
@@ -245,6 +2874,18 @@ parameters:
 			identifier: ternary.alwaysTrue
 			count: 1
 			path: src/Slices/Roles/Services/RoleSliceService.php
+
+		-
+			message: '#^Offset ''nullable'' on array\{name\: string, type\: string, type_name\: string, collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Slices/Settings/Controllers/SettingWebController.php
+
+		-
+			message: '#^Offset ''type'' on array\{name\: string, type\: string, type_name\: ''enum'', collation\: string\|null, nullable\: bool, default\: mixed, auto_increment\: bool, comment\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Slices/Settings/Controllers/SettingWebController.php
 
 		-
 			message: '#^Left side of && is always true\.$#'
@@ -301,6 +2942,30 @@ parameters:
 			path: src/Slices/Users/Models/UserSecurityLog.php
 
 		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: src/Slices/Users/Services/SecurityPolicyService.php
+
+		-
+			message: '#^Cannot call method copy\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Slices/Users/Services/UserLifecycleService.php
+
+		-
+			message: '#^Property LaraSlice\\Slices\\Users\\Models\\User\:\:\$remember_token \(string\) does not accept null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Slices/Users/Services/UserLifecycleService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\<0, max\> and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Slices/Users/Services/UserLifecycleService.php
+
+		-
 			message: '#^Call to function method_exists\(\) with LaraSlice\\Slices\\Users\\Models\\User and ''getAllPermissions'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 2
@@ -331,7 +2996,1231 @@ parameters:
 			path: src/Slices/Users/Services/WebAuthnService.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Controllers/WebhookWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Controllers/WebhookWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$next_attempt_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Jobs/DeliverWebhookDelivery.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Webhooks/Jobs/DeliverWebhookDelivery.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$events\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Models/WebhookEndpoint.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Models/WebhookEndpoint.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 10
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$url\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$attempts\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$endpoint_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$event\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$next_attempt_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$payload\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$response_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$signature\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$signature_timestamp\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookDelivery\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$events\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$revision\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$secret_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$secret_hash\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Webhooks\\Models\\WebhookEndpoint\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Webhooks/Services/WebhookService.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: src/Slices/Webhooks/Services/WebhooksGate.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$to_state\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Workflows/Controllers/WorkflowActionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$badge_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$button_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$from_state_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$icon\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_initial\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_terminal\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$label\.$#'
+			identifier: property.notFound
+			count: 6
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$permission_gate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$requires_attachment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$requires_remarks\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$routingRules\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sla_hours\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$to_state_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$entity_model\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$slice_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:routingRule\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: src/Slices/Workflows/Controllers/WorkflowWebController.php
+
+		-
+			message: '#^Method LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:getState\(\) should return LaraSlice\\Slices\\Workflows\\Models\\WorkflowState\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Slices/Workflows/Models/Workflow.php
+
+		-
+			message: '#^Method LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:getTransition\(\) should return LaraSlice\\Slices\\Workflows\\Models\\WorkflowTransition\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Slices/Workflows/Models/Workflow.php
+
+		-
+			message: '#^Method LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:initialState\(\) should return LaraSlice\\Slices\\Workflows\\Models\\WorkflowState\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Slices/Workflows/Models/Workflow.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$assigned_to_department\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Models/WorkflowLog.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$assigned_to_role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Models/WorkflowLog.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$assigned_to_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Models/WorkflowLog.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$performed_by_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Workflows/Models/WorkflowLog.php
+
+		-
+			message: '#^Class App\\Models\\User not found\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Slices/Workflows/Models/WorkflowLog.php
+
+		-
+			message: '#^Parameter \#1 \$related of method Illuminate\\Database\\Eloquent\\Model\:\:belongsTo\(\) expects class\-string\<Illuminate\\Database\\Eloquent\\Model\>, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Slices/Workflows/Models/WorkflowLog.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowState\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Workflows/Models/WorkflowState.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowTransition\:\:\$from_state_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Models/WorkflowTransition.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowTransition\:\:\$permission_gate\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Workflows/Models/WorkflowTransition.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$assign_current_user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$routing_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_department\.$#'
+			identifier: property.notFound
+			count: 7
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_role\.$#'
+			identifier: property.notFound
+			count: 7
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_user_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_field\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowRoutingRule\:\:\$target_department\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowRoutingRule\:\:\$target_role\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''App\\\\Models\\\\User'' and ''role'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Call to static method query\(\) on an unknown class App\\Models\\User\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Class App\\Models\\User not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Parameter \#1 \$rule of method LaraSlice\\Slices\\Workflows\\Services\\RoutingResolver\:\:resolveRoundRobin\(\) expects LaraSlice\\Slices\\Workflows\\Models\\WorkflowRoutingRule, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Slices/Workflows/Services/RoutingResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_terminal\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/SlaEscalationManager.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/SlaEscalationManager.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$entity_model\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/SlaEscalationManager.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/SlaEscalationManager.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowLog\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/SlaEscalationManager.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\Workflow\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowTransition\:\:\$label\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowTransition\:\:\$requires_remarks\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowTransition\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Access to an undefined property LaraSlice\\Slices\\Workflows\\Models\\WorkflowTransition\:\:\$to_state_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:canApply\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''department'' and array\{user_id\: int\|null, role\: string\|null, department\: string\|null\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''role'' and array\{user_id\: int\|null, role\: string\|null, department\: string\|null\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''user_id'' and array\{user_id\: int\|null, role\: string\|null, department\: string\|null\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^Method LaraSlice\\Slices\\Workflows\\Services\\WorkflowEngineService\:\:getAvailableTransitions\(\) should return array\<LaraSlice\\Slices\\Workflows\\Models\\WorkflowTransition\> but returns list\<Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Slices/Workflows/Services/WorkflowEngineService.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(array\{AGENTS\.md\: string, CLAUDE\.md\: string\} status per file\: written\|kept\)\: Unexpected token "\.md\:", expected ''\}'' at offset 101 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/Support/AgentGuide.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Support/BenchmarkGate.php
+
+		-
+			message: '#^Offset ''manifest'' on array\{manifest\: array, model\: string\|null, routes\: array\{index\?\: string\|null, show\?\: string\|null\}\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DashboardUi.php
+
+		-
+			message: '#^Offset ''routes'' on array\{manifest\: array, model\: string\|null, routes\: array\{index\?\: string\|null, show\?\: string\|null\}\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DashboardUi.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Call to an undefined method DateTimeInterface\:\:setTimezone\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments null, array\{''date'', ''datetime'', ''timestamp''\} and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{key\: string\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Call to function is_string\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Expression in empty\(\) is always falsy\.$#'
+			identifier: empty.expr
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''badge'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''code_badge'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''composite_user'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''date'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''date_overdue'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''date_time'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''date_weekday'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''duration'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''icon_text'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''lines'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''money'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''money_breakdown'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''progress_bar'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''status_pill'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''text_with_badge'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''timer'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Match arm comparison between \*NEVER\* and ''user_stack'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''badge_from'' on array\{key\: string, parent_table\?\: non\-empty\-string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''breakdown'' on array\{key\: string, parent_table\?\: non\-empty\-string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''compute'' on array\{key\: string, parent_table\?\: non\-empty\-string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''field_type'' on array\{key\: string, parent_table\?\: non\-empty\-string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''formatter'' on array\{key\: string, parent_table\?\: non\-empty\-string\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''formatter'' on array\{key\: string, parent_table\?\: non\-empty\-string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''label_column'' does not exist on array\{key\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''label_column'' on array\{key\: string\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''label_table'' does not exist on array\{key\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''label_table'' on array\{key\: string\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''options'' does not exist on array\{key\: string, parent_table\?\: non\-empty\-string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''options'' on array\{key\: string, parent_table\?\: non\-empty\-string\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''parent_table'' on array\{key\: string\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Offset ''value_from'' on array\{key\: string, parent_table\?\: non\-empty\-string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 6
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between \*NEVER\* and ''text'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and ''thread_activity'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Unsafe call to private method LaraSlice\\Support\\DataTableRows\:\:applyProgress\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 3
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Support/DataTableRows.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/DirectoryConditions.php
+
+		-
+			message: '#^Call to an undefined method DateTimeInterface\:\:setTimezone\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Method LaraSlice\\Support\\DirectoryUi\:\:foreignKeyOptions\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Offset ''admin_role'' on array\{user_id\: int, customised\: bool, admin_role\: bool, roles\: list\<string\>, modules\: list\<array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Offset ''formatter'' on array\{formatter\: string, is_money\: bool, is_status\: bool, is_date\: bool, is_due\: bool, is_progress\: bool, is_assignee\: bool, is_priority\: bool, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Offset ''is_date'' on array\{formatter\: string, is_money\: bool, is_status\: bool, is_date\: bool, is_due\: bool, is_progress\: bool, is_assignee\: bool, is_priority\: bool, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Offset ''is_money'' on array\{formatter\: string, is_money\: bool, is_status\: bool, is_date\: bool, is_due\: bool, is_progress\: bool, is_assignee\: bool, is_priority\: bool, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-list\<array\{value\: \(int\|string\), label\: mixed\}\> and array\{\} will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>permissions" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>raw" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Support/DirectoryUi.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Support/GitStatus.php
+
+		-
+			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Support/GlobalTimer.php
+
+		-
+			message: '#^Offset ''title'' on array\{title\: string, url\: string, icon\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Support/InstalledSliceNav.php
+
+		-
+			message: '#^Offset ''url'' on array\{title\: string, url\: string, icon\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/InstalledSliceNav.php
+
+		-
+			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Support/InviteTarget.php
+
+		-
+			message: '#^Cannot access property \$roles on class\-string\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Support/ModuleSettings.php
+
+		-
+			message: '#^Offset ''items'' on array\{title\: string, items\: array\<int, array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 4
+			path: src/Support/NavHtml.php
+
+		-
+			message: '#^Offset ''title'' on array\{title\: string, items\: array\<int, array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: src/Support/NavHtml.php
+
+		-
+			message: '#^Offset ''icon'' on array\{name\: string, slug\: string, title\: string, label\: string, url\: string, icon\: string, version\: string, installed\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/NavStructure.php
+
+		-
+			message: '#^Offset ''installed'' on array\{title\: string, items\: array\<int, array\<string, mixed\>\>\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: src/Support/NavStructure.php
+
+		-
+			message: '#^Offset ''items'' on array\{title\: string, items\: array\<int, array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Support/NavStructure.php
+
+		-
+			message: '#^Offset ''order'' on array\{title\: mixed, url\: mixed, icon\: string, order\: mixed, section\: mixed, children\: array\<array\{title\: mixed, url\: mixed\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Support/NavStructure.php
+
+		-
+			message: '#^Offset ''title'' on array\{title\: string, items\: array\<int, array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Support/NavStructure.php
+
+		-
+			message: '#^Static method LaraSlice\\Facades\\LaraSlice\:\:getNavigableSlices\(\) invoked with 1 parameter, 0 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/Support/NavStructure.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-falsy\-string and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Support/NavStructure.php
+
+		-
+			message: '#^Offset ''ok'' on array\{ok\: bool, broken_entry_id\: int\|null, checked\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/OperateProjector.php
+
+		-
+			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Support/QuickCreate.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Support/RecordActions.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Support/RecordWorkplace.php
+
+		-
+			message: '#^Offset ''count'' on array\{slice\: string, title\: string, count\: int, records\: array\<int, array\{id\: mixed, label\: string, url\: string\|null\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/RecordWorkplace.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>\(Expression\)" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Support/RecordWorkplace.php
+
+		-
+			message: '#^Offset ''foreign_key'' on array\{handle\: string, table\: string, foreign_key\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/RepeaterDeclarationAudit.php
+
+		-
+			message: '#^Offset ''handle'' on array\{handle\: string, table\: string, foreign_key\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/RepeaterDeclarationAudit.php
+
+		-
+			message: '#^Offset ''repeaters'' on array\{slice\: string, repeaters\: list\<array\{handle\: string, table\: string, foreign_key\: string\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/RepeaterDeclarationAudit.php
+
+		-
+			message: '#^Offset ''table'' on array\{handle\: string, table\: string, foreign_key\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/RepeaterDeclarationAudit.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Support/ScheduledEffects.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>\(Expression\)" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Support/ScheduledEffects.php
+
+		-
+			message: '#^Method LaraSlice\\Support\\SettingsUi\:\:savedTheme\(\) should return array\<string, string\> but returns object\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Support/SettingsUi.php
+
+		-
+			message: '#^Offset ''slice'' on array\{slice\: string, manifest\: array\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/SettingsUi.php
+
+		-
+			message: '#^Static property LaraSlice\\Support\\SettingsUi\:\:\$boundRowCache \(array\<string, object\|null\>\) does not accept array\<string, array\<string, mixed\>\|object\|null\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Support/SettingsUi.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/SetupProgress.php
+
+		-
+			message: '#^Comparison operation "\>" between 6 and 0 is always true\.$#'
+			identifier: greater.alwaysTrue
+			count: 1
+			path: src/Support/SetupProgress.php
+
+		-
+			message: '#^Static property LaraSlice\\Support\\SliceCatalogIndex\:\:\$memoVersion \(list\<string\>\|null\) is never assigned list\<string\> so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Support/SliceCatalogIndex.php
+
+		-
+			message: '#^Static property LaraSlice\\Support\\SliceCatalogIndex\:\:\$memoVersion is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Support/SliceCatalogIndex.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/SliceRecordOptions.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Discovery\\SliceManifest\:\:\$raw \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/Support/SliceRelationGraph.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''actors'' and array\{name\: string, actor\: string, steps\: string, outcome\: string\} will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''metrics'' and array\{name\: string, actor\: string, steps\: string, outcome\: string\} will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Offset ''journeys'' on array\{name\: string, actor\: string, steps\: string, outcome\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Offset ''operations'' on array\{name\: string, actor\: string, steps\: string, outcome\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Offset ''purpose'' on array\{name\: string, actor\: string, steps\: string, outcome\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Offset ''roles'' on array\{name\: string, actor\: string, steps\: string, outcome\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 4
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Property LaraSlice\\Core\\Discovery\\SliceManifest\:\:\$raw \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Support/SystemMind.php
+
+		-
+			message: '#^Offset ''available'' on array\{available\: bool, reason\?\: string, files_scanned\?\: int, findings\?\: list\<array\{file\: string, line\: int, term\: string, excerpt\: string, suggestion\: string\}\>, by_term\?\: array\<string, int\>, bindings\?\: int, clean\?\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/SystemOperate.php
+
+		-
+			message: '#^Offset ''failed'' on array\{suite\: string, file\: string, recorded_at\: string\|null, app\: string\|null, checks\: int, passed\: int, failed\: list\<array\{id\: string, label\: string, detail\: string\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/SystemOperate.php
+
+		-
+			message: '#^Offset ''severity'' on array\{kind\: string, severity\: string, message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/SystemOperate.php
+
+		-
+			message: '#^Call to function is_bool\(\) with float\|int\|numeric\-string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Support/XlsxWriter.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<mixed\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Support/XlsxWriter.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Cache\\Lock\:\:acquire\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Wizard/WizardController.php
+
+		-
 			message: '#^Parameter \#1 \$array \(array\<int\<0, max\>, non\-falsy\-string\>\) to function array_filter does not contain falsy values, the array will always stay the same\.$#'
 			identifier: arrayFilter.same
+			count: 1
+			path: src/Wizard/WizardController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
 			count: 1
 			path: src/Wizard/WizardController.php

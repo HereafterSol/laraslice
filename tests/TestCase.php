@@ -3,7 +3,7 @@
 namespace LaraSlice\Tests;
 
 use BladeUI\Icons\BladeIconsServiceProvider;
-use Illuminate\Support\Facades\File;
+use Illuminate\Filesystem\Filesystem;
 use LaraSlice\LaraSliceServiceProvider;
 use LaraSlice\Slices\Roles\Models\Permission;
 use LaraSlice\Slices\Roles\Models\Role;
@@ -41,7 +41,7 @@ abstract class TestCase extends Orchestra
         // defineEnvironment), so this cannot touch another class.
         $slicesPath = config('laraslice.slices_path');
         if (is_string($slicesPath) && $slicesPath !== '' && is_dir($slicesPath)) {
-            $this->app['files']->deleteDirectory($slicesPath);
+            (new Filesystem)->deleteDirectory($slicesPath);
         }
 
         // The discovery caches live in the skeleton's bootstrap
@@ -98,7 +98,7 @@ abstract class TestCase extends Orchestra
         // never inherit a previous run's leftovers.
         $slicesPath = self::isolatedSlicesPath();
         if (is_dir($slicesPath)) {
-            File::deleteDirectory($slicesPath);
+            (new Filesystem)->deleteDirectory($slicesPath);
         }
     }
 
