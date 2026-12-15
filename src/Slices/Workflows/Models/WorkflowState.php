@@ -32,7 +32,7 @@ class WorkflowState extends Model
         return $this->hasMany(WorkflowTransition::class, 'workflow_id', 'workflow_id')
             ->where(function ($q) {
                 $q->where('from_state_slug', $this->slug)
-                  ->orWhere('from_state_slug', '*');
+                    ->orWhere('from_state_slug', '*');
             });
     }
 

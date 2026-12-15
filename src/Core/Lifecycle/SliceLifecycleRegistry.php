@@ -742,6 +742,7 @@ final class SliceLifecycleRegistry
                     'default' => null,
                     'values' => [],
                 ];
+
                 continue;
             }
             if (! is_array($spec)) {

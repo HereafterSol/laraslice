@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Core;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Auth\User as HostUser;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Slices\Users\Services\SecurityPolicyService;
@@ -14,7 +15,7 @@ class CommandSmokeTest extends TestCase
 {
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory(config('laraslice.slices_path'));
+        (new Filesystem)->deleteDirectory(config('laraslice.slices_path'));
         @unlink(app()->bootstrapPath('cache/laraslice-slices.php'));
         parent::tearDown();
     }

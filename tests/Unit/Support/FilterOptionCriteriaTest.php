@@ -29,7 +29,7 @@ final class FilterOptionCriteriaTest extends TestCase
         ];
     }
 
-    public function testOptionWithCriteriaTranslatesWithTokensResolved(): void
+    public function test_option_with_criteria_translates_with_tokens_resolved(): void
     {
         $conditions = DirectoryUi::optionConditions($this->statusFilter(), 'overdue', 7);
 
@@ -39,14 +39,14 @@ final class FilterOptionCriteriaTest extends TestCase
         ], $conditions);
     }
 
-    public function testOptionWithoutCriteriaFallsBackToPlainEquality(): void
+    public function test_option_without_criteria_falls_back_to_plain_equality(): void
     {
         self::assertNull(DirectoryUi::optionConditions($this->statusFilter(), 'in progress', 7));
         self::assertNull(DirectoryUi::optionConditions($this->statusFilter(), 'bogus', 7));
         self::assertNull(DirectoryUi::optionConditions(['handle' => 'x'], 'overdue', 7));
     }
 
-    public function testBucketCriteriaAndUserToken(): void
+    public function test_bucket_criteria_and_user_token(): void
     {
         $filter = [
             'handle' => 'progress',

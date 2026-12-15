@@ -1,4 +1,5 @@
 <?php
+
 /**
  * QueuesJobsBridge — the Queues/Jobs slice of the LaraSlice
  * conformance bridge: a faithful PHP port of run_queuesjobs in
@@ -32,6 +33,7 @@ final class QueuesJobsBridge
 
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
@@ -84,6 +86,7 @@ final class QueuesJobsBridge
                     return $e;
                 }
             }
+
             return null;
         };
         $validEntry = static function (array $e): bool {
@@ -104,6 +107,7 @@ final class QueuesJobsBridge
                     return false;
                 }
             }
+
             return true;
         };
         $resolve = function ($key) use ($findEntry, $validEntry): array {
@@ -113,6 +117,7 @@ final class QueuesJobsBridge
                 $p['job'] = $key;
                 $p['name'] = null;
                 $p['registered'] = false;
+
                 // Keep the oracle's key order: job, name, registered
                 // precede nothing in the subset comparison; order is
                 // irrelevant to the runner, values are normative.
@@ -124,6 +129,7 @@ final class QueuesJobsBridge
                 return [null, BridgeCommon::envelope('queuesjobs.invalid_policy', 'validation',
                     "That job's registry policy is not valid.")];
             }
+
             return [['job' => $e['job'], 'name' => $e['name'], 'registered' => true,
                 'queue' => $e['queue'], 'attempts' => $e['attempts'],
                 'timeout' => $e['timeout'], 'backoff' => array_values($e['backoff'])], null];
@@ -133,6 +139,7 @@ final class QueuesJobsBridge
                 return true;
             }
             $perms = $actors[$actor]['permissions'] ?? [];
+
             return in_array('queues.edit', $perms, true) || in_array('queues.*', $perms, true);
         };
         $nextId = static function (array $rows): int {
@@ -140,10 +147,12 @@ final class QueuesJobsBridge
             foreach ($rows as $r) {
                 $max = max($max, (int) $r['id']);
             }
+
             return $max + 1;
         };
         $presentFailed = function (array $row) use ($findEntry): array {
             $e = $findEntry($row['job']);
+
             return ['id' => $row['id'], 'job' => $row['job'],
                 'name' => $e['name'] ?? null, 'registered' => $e !== null,
                 'queue' => $row['queue'],
@@ -160,8 +169,10 @@ final class QueuesJobsBridge
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated',
                         "The operation's actor cannot be resolved."));
+
                     return false;
                 }
+
                 return true;
             };
             if ($op === 'resolvePolicy') {
@@ -173,6 +184,7 @@ final class QueuesJobsBridge
                 [$policy, $err] = $resolve($key);
                 if ($err !== null) {
                     $fail($err);
+
                     continue;
                 }
                 $policyResult = $policy;
@@ -186,6 +198,7 @@ final class QueuesJobsBridge
                 if ($err !== null) {
                     $fail($err);
                     $dispatchResult = ['error' => $err];
+
                     continue;
                 }
                 $pid = $nextId(array_values($pending));
@@ -213,11 +226,13 @@ final class QueuesJobsBridge
                 if (! $canEdit($actor)) {
                     $fail(BridgeCommon::envelope('queuesjobs.forbidden', 'forbidden',
                         'That actor may not perform this operation.'));
+
                     continue;
                 }
                 if (! isset($failed[$fid])) {
                     $fail(BridgeCommon::envelope('queuesjobs.not_found', 'not-found',
                         'That failed job does not exist.'));
+
                     continue;
                 }
                 $row = $failed[$fid];
@@ -306,6 +321,7 @@ final class QueuesJobsBridge
         if ($firstError !== null) {
             $result['error'] = $firstError;
         }
+
         return $result;
     }
 }

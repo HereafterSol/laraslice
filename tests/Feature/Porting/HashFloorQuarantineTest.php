@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use LaraSlice\Core\Security\HashFloor;
 use LaraSlice\Porting\SliceDataPortService;
 use LaraSlice\Slices\Auth\Services\LoginAttemptService;
+use LaraSlice\Slices\Users\Models\User;
 use LaraSlice\Tests\TestCase;
 
 /**
@@ -71,7 +72,7 @@ final class HashFloorQuarantineTest extends TestCase
         return $result['results']['users'];
     }
 
-    private function attemptLogin(string $email, string $password): \LaraSlice\Slices\Users\Models\User
+    private function attemptLogin(string $email, string $password): User
     {
         $request = Request::create('/login', 'POST', [], [], [], ['REMOTE_ADDR' => '127.0.0.1']);
 

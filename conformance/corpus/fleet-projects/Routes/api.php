@@ -1,7 +1,7 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Slices\ERP\Adjudication\Work\Projects\Controllers\ProjectApiController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('work/projects')->middleware(config('laraslice.generated_routes.api_middleware', ['api', 'auth:sanctum']))->group(function () {
     Route::post('/list', [ProjectApiController::class, 'getList']);

@@ -55,9 +55,50 @@ final class Phase0ReproTest extends TestCase
 
     public function test_f6_notes_slice_yaml_now_validates_through_the_engine(): void
     {
-        $path = getenv('PHASE0_NOTES_YAML') ?: '/home/hatch/workspace/fresh-lab/fresh-app/app/Slices/Notes/slice.yaml';
-        $this->assertFileExists($path);
-        $source = (string) file_get_contents($path);
+        // Inline copy of the shipped Notes manifest shape, including the
+        // generator-owned keys (`active`, `namespace`) that F6 is about.
+        // No local-machine path: this must run identically in CI.
+        $source = <<<'YAML'
+name: Notes
+title: Notes
+version: 1.0.0
+description: 'Vertical slice module for Notes'
+author: null
+active: true
+workflow: false
+roles: {  }
+models:
+  -
+    handle: note
+    table: notes
+    root: true
+    fields:
+      -
+        handle: title
+        label: Title
+        type: string
+        required: false
+      -
+        handle: body
+        label: Body
+        type: text
+        required: false
+    relations: {  }
+permissions:
+  - note.view
+  - note.create
+  - note.edit
+  - note.delete
+namespace: App\Slices\Notes
+navigation:
+  label: Notes
+  url: /notes
+  icon: package
+  order: 50
+table_prefix: null
+multitenant: false
+tenant_key: company_id
+YAML;
 
         $controller = app(BlueprintStudioController::class);
         $response = $controller->blueprintValidate(

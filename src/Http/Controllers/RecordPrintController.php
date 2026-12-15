@@ -147,6 +147,7 @@ final class RecordPrintController
             $target = $form->{$viaField} ?? null;
             if (is_string($target) && $target !== '') {
                 $resolved = SliceRecordOptions::resolveSliceName($target);
+
                 return $resolved !== '' ? $resolved : $target;
             }
 

@@ -13,6 +13,7 @@ class SliceAiCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:ai {prompt : Natural language prompt (e.g. "Create an Invoice slice with line items and approval workflow")}
                             {--flutter : Also generate Flutter views} {--json : Emit one JSON object instead of text}';
 

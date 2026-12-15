@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Support;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -238,8 +239,8 @@ class CustomFields
      * rendered form submits every field, so absence means the
      * caller did not render custom fields at all.
      *
-     * @param  array<string, mixed>  $input   the request's custom_fields_data values
-     * @param  array<string, mixed>  $files   the request's custom_fields_data uploads
+     * @param  array<string, mixed>  $input  the request's custom_fields_data values
+     * @param  array<string, mixed>  $files  the request's custom_fields_data uploads
      */
     public static function persist(string $modelClass, int $modelId, array $input, array $files = []): void
     {
@@ -326,7 +327,7 @@ class CustomFields
                 return $options[(int) $raw] ?? $raw;
             case 'date':
                 try {
-                    return \Illuminate\Support\Carbon::parse($raw)->format(self::appDateFormat());
+                    return Carbon::parse($raw)->format(self::appDateFormat());
                 } catch (\Throwable) {
                     return $raw;
                 }

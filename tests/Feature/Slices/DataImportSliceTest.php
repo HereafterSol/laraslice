@@ -291,7 +291,7 @@ class DataImportSliceTest extends TestCase
     {
         $actor = $this->makeUserWithPermissions(['dataimport.view']);
         $rows = [['line' => 2, 'values' => ['Name' => 'Ok', 'Email' => 'ok@example.test', 'Password' => $this->hash12(), 'Status' => 'active']],
-                 ['line' => 7, 'values' => ['Name' => '', 'Email' => 'late@example.test', 'Password' => $this->hash12(), 'Status' => 'active']]];
+            ['line' => 7, 'values' => ['Name' => '', 'Email' => 'late@example.test', 'Password' => $this->hash12(), 'Status' => 'active']]];
         $report = $this->service()->dryRun('users_import', $rows, $actor);
         $this->assertSame([['line' => 7, 'field' => 'name', 'code' => 'dataimport.invalid_row']], $report['errors']);
     }

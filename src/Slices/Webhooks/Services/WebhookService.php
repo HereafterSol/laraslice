@@ -160,6 +160,7 @@ class WebhookService
             if ($existing !== null) {
                 if ($existing->event === $event && $existing->payload === $payload) {
                     $created[] = $existing;
+
                     continue;
                 }
                 throw WebhookException::conflict('webhooks.idempotency_conflict', 'That idempotency key was already used with a different request.');

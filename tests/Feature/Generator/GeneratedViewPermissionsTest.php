@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Tests\TestCase;
@@ -13,7 +14,7 @@ class GeneratedViewPermissionsTest extends TestCase
 {
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory(config('laraslice.slices_path'));
+        (new Filesystem)->deleteDirectory(config('laraslice.slices_path'));
         parent::tearDown();
     }
 

@@ -6,16 +6,21 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use LaraSlice\Core\Ai\AiEngine;
 use LaraSlice\Core\Ai\JevDecisionService;
+use LaraSlice\Core\Ai\WriteApprovalStore;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Security\Access;
 use LaraSlice\Generator\SliceName;
 use LaraSlice\Porting\SlicePortService;
+use LaraSlice\Support\AppFlow;
 use LaraSlice\Support\BlueprintLibrary;
+use LaraSlice\Support\DeclarationHistory;
 use LaraSlice\Support\EnvironmentDrift;
 use LaraSlice\Support\OperateProjector;
 use LaraSlice\Support\ReleaseStatusProvider;
@@ -23,6 +28,7 @@ use LaraSlice\Support\SystemMind;
 use LaraSlice\Support\SystemOperate;
 use LaraSlice\Wizard\Middleware\AuthorizeStudio;
 use LaraSlice\Wizard\StudioActionLog;
+use LaraSlice\Wizard\StudioPermissions;
 use LaraSlice\Wizard\WizardController;
 use RuntimeException;
 use Symfony\Component\Yaml\Yaml;
@@ -546,7 +552,7 @@ final class BlueprintStudioController extends Controller
                 $migrated = false;
                 $migrationMessage = null;
                 $domainName = $slicesList[0]['domain'] ?? 'Domain';
-                $mayMigrate = \LaraSlice\Wizard\StudioPermissions::allows($request->user(), 'studio.migrate');
+                $mayMigrate = StudioPermissions::allows($request->user(), 'studio.migrate');
                 if ($request->boolean('auto_migrate', false) && ! $mayMigrate) {
                     $migrationMessage = 'Migrations were not run: running migrations requires the studio.migrate permission.';
                 } elseif ($request->boolean('auto_migrate', false)) {
@@ -606,9 +612,9 @@ final class BlueprintStudioController extends Controller
                 ->apply($blueprint, $plan, $slicesPath, config('laraslice.slices_namespace', 'App\\Slices'), $overwriteExisting, $request->input('confirm_destructive'));
 
             // Phase 0 item 9: append-only action log.
-            \LaraSlice\Wizard\StudioActionLog::record(
+            StudioActionLog::record(
                 'blueprint_apply', (string) ($blueprint['name'] ?? basename($target)), null,
-                \LaraSlice\Wizard\StudioActionLog::manifestHash($target),
+                StudioActionLog::manifestHash($target),
                 $request->user() ? (int) $request->user()->getAuthIdentifier() : null
             );
 
@@ -618,7 +624,7 @@ final class BlueprintStudioController extends Controller
             // Auto-migration is opt-in and needs the separate studio.migrate permission
             $migrated = false;
             $migrationMessage = null;
-            $mayMigrate = \LaraSlice\Wizard\StudioPermissions::allows($request->user(), 'studio.migrate');
+            $mayMigrate = StudioPermissions::allows($request->user(), 'studio.migrate');
             if ($request->boolean('auto_migrate', false) && ! $mayMigrate) {
                 $migrationMessage = 'Migrations were not run: running migrations requires the studio.migrate permission.';
             } elseif ($request->boolean('auto_migrate', false)) {
@@ -1633,7 +1639,7 @@ final class BlueprintStudioController extends Controller
         $sourceConn = config('laraslice.porting.source_connection');
         if ($sourceConn) {
             try {
-                $conn = \Illuminate\Support\Facades\DB::connection($sourceConn);
+                $conn = DB::connection($sourceConn);
                 $row = $conn->selectOne('select count(*) as c from information_schema.tables where table_schema = ?', [$conn->getDatabaseName()]);
 
                 return response()->json(['success' => true, 'tables' => (int) ($row->c ?? 0), 'kind' => 'database']);
@@ -2160,9 +2166,11 @@ final class BlueprintStudioController extends Controller
         try {
             $created = SystemOperate::runBackup();
             StudioActionLog::record('operate.backup', 'system', null, null, $request->user()?->getAuthIdentifier());
+
             return response()->json(['success' => true, 'created' => $created, 'backups' => SystemOperate::backups()]);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             report($e);
+
             return response()->json(['success' => false, 'error' => 'Backup failed: '.$e->getMessage(), 'backups' => SystemOperate::backups()], 500);
         }
     }
@@ -2174,7 +2182,7 @@ final class BlueprintStudioController extends Controller
         }
 
         return response()->stream(function () use ($request) {
-            echo "data: ".json_encode(['line' => 'Starting backup…'])."\n\n";
+            echo 'data: '.json_encode(['line' => 'Starting backup…'])."\n\n";
             if (ob_get_level() > 0) {
                 ob_flush();
             }
@@ -2182,12 +2190,12 @@ final class BlueprintStudioController extends Controller
             try {
                 $created = SystemOperate::runBackup();
                 StudioActionLog::record('operate.backup_stream', 'system', null, null, $request->user()?->getAuthIdentifier());
-                echo "data: ".json_encode(['line' => 'Backup completed: '.$created])."\n\n";
-            } catch (\Throwable $e) {
+                echo 'data: '.json_encode(['line' => 'Backup completed: '.$created])."\n\n";
+            } catch (Throwable $e) {
                 report($e);
-                echo "data: ".json_encode(['line' => 'Backup failed: '.$e->getMessage(), 'error' => true])."\n\n";
+                echo 'data: '.json_encode(['line' => 'Backup failed: '.$e->getMessage(), 'error' => true])."\n\n";
             }
-            echo "data: ".json_encode(['done' => true])."\n\n";
+            echo 'data: '.json_encode(['done' => true])."\n\n";
             if (ob_get_level() > 0) {
                 ob_flush();
             }
@@ -2207,9 +2215,11 @@ final class BlueprintStudioController extends Controller
         try {
             $drill = SystemOperate::backupRestoreDrill();
             StudioActionLog::record('operate.backup_drill', 'system', null, null, $request->user()?->getAuthIdentifier());
+
             return response()->json(['success' => $drill['failed'] === [], 'drill' => $drill, 'backups' => SystemOperate::backups()]);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             report($e);
+
             return response()->json(['success' => false, 'error' => 'Backup/restore drill failed: '.$e->getMessage()], 500);
         }
     }
@@ -2468,7 +2478,7 @@ PROMPT;
             return response()->json(['drafted' => false, 'reason' => 'A brief of 20–8000 characters is needed to draft from.'], 422);
         }
 
-        $engine = app(\LaraSlice\Core\Ai\AiEngine::class);
+        $engine = app(AiEngine::class);
         $provider = $engine->getActiveProvider();
         $key = $engine->providerKey($provider);
         if ($key === null || $key === '') {
@@ -2480,7 +2490,7 @@ PROMPT;
             $providerError = null;
             try {
                 $providerError = $engine->lastProviderError();
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 $providerError = null; // a stubbed engine in tests may not carry it
             }
 
@@ -2500,10 +2510,10 @@ PROMPT;
         try {
             $parsed = Yaml::parse($yaml);
             if (! is_array($parsed)) {
-                throw new \RuntimeException('The drafted YAML is not a blueprint map.');
+                throw new RuntimeException('The drafted YAML is not a blueprint map.');
             }
             (new BlueprintValidator)->validate($parsed);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Surface the first DETAIL line ("- Model 'x' is not reachable…"),
             // not the generic "Blueprint is invalid:" header — the header alone
             // once hid the one fixable error a real provider draft had.
@@ -2546,7 +2556,7 @@ PROMPT;
                         ];
                     }
                 }
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 $mind = null;
             }
         }
@@ -2604,7 +2614,7 @@ PROMPT;
             return response()->json(['proposed' => false, 'reason' => 'This app has no Mind yet. Seed one from a brief in Design first — proposals add to an existing Mind.']);
         }
 
-        $engine = app(\LaraSlice\Core\Ai\AiEngine::class);
+        $engine = app(AiEngine::class);
         $provider = $engine->getActiveProvider();
         $key = $engine->providerKey($provider);
         if ($key === null || $key === '') {
@@ -2620,7 +2630,7 @@ PROMPT;
             $providerError = null;
             try {
                 $providerError = $engine->lastProviderError();
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 $providerError = null;
             }
 
@@ -2763,9 +2773,9 @@ PROMPT;
             return response()->json(['has_mind' => false, 'journeys' => [], 'pages' => 0, 'sections' => 0, 'candidate' => null]);
         }
 
-        $pages = \LaraSlice\Support\AppFlow::pagesFromSlices(app(SliceManager::class)->discoveredSlices());
+        $pages = AppFlow::pagesFromSlices(app(SliceManager::class)->discoveredSlices());
         $summarize = function (array $m) use ($pages): array {
-            $flow = \LaraSlice\Support\AppFlow::build($m, $pages);
+            $flow = AppFlow::build($m, $pages);
             $rows = [];
             foreach ($flow['journeys'] as $journey) {
                 $linked = array_values(array_filter($journey['steps'], fn ($s) => $s['slice'] !== null));
@@ -2975,25 +2985,25 @@ PROMPT;
         }
 
         return response()->stream(function () use ($request) {
-            echo "data: ".json_encode(['line' => 'Preparing Mind update…'])."\n\n";
+            echo 'data: '.json_encode(['line' => 'Preparing Mind update…'])."\n\n";
             flush();
             try {
                 $mind = SystemMind::load() ?? ['system' => ['name' => config('app.name')]];
                 $updated = SystemMind::applyForm($mind, $request->only(['purpose', 'actors', 'roles', 'journeys', 'metrics', 'operations']));
                 $path = SystemMind::path() ?? SystemMind::defaultPath();
                 if (! is_dir(dirname($path)) && ! @mkdir(dirname($path), 0775, true) && ! is_dir(dirname($path))) {
-                    throw new \RuntimeException('Could not create the Mind directory.');
+                    throw new RuntimeException('Could not create the Mind directory.');
                 }
                 if (@file_put_contents($path, SystemMind::render($updated)) === false) {
-                    throw new \RuntimeException('Could not write the Mind file.');
+                    throw new RuntimeException('Could not write the Mind file.');
                 }
                 StudioActionLog::record('plan.save_mind_stream', 'system.yaml', null, null, $request->user()?->getAuthIdentifier());
-                echo "data: ".json_encode(['line' => 'Mind saved.'])."\n\n";
-            } catch (\Throwable $e) {
+                echo 'data: '.json_encode(['line' => 'Mind saved.'])."\n\n";
+            } catch (Throwable $e) {
                 report($e);
-                echo "data: ".json_encode(['line' => 'Mind save failed: '.$e->getMessage(), 'error' => true])."\n\n";
+                echo 'data: '.json_encode(['line' => 'Mind save failed: '.$e->getMessage(), 'error' => true])."\n\n";
             }
-            echo "data: ".json_encode(['done' => true])."\n\n";
+            echo 'data: '.json_encode(['done' => true])."\n\n";
             flush();
         }, 200, [
             'Content-Type' => 'text/event-stream',
@@ -3045,7 +3055,7 @@ PROMPT;
                 'releaseStatus' => ReleaseStatusProvider::collect(),
                 'envDrift' => $envDrift,
                 'operateProjections' => OperateProjector::projectAll(),
-                'pendingApprovals' => app(\LaraSlice\Core\Ai\WriteApprovalStore::class)->pending(),
+                'pendingApprovals' => app(WriteApprovalStore::class)->pending(),
             ]);
         }
 
@@ -3053,11 +3063,11 @@ PROMPT;
             // Phase 1 item 3 (Decision 9): History is a real
             // screen — every declaration change, its diff, and
             // a revert path with a down-migration plan.
-            $history = new \LaraSlice\Support\DeclarationHistory;
+            $history = new DeclarationHistory;
 
             return view('laraslice::partials.history-panel', [
                 'entries' => $history->entries(),
-                'canRevert' => \LaraSlice\Wizard\StudioPermissions::allows($request->user(), 'studio.apply'),
+                'canRevert' => StudioPermissions::allows($request->user(), 'studio.apply'),
             ]);
         }
 

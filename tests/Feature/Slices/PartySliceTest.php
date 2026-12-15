@@ -2,6 +2,8 @@
 
 namespace LaraSlice\Tests\Feature\Slices;
 
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Slices\Party\Exceptions\PartyException;
 use LaraSlice\Slices\Party\Models\Party;
@@ -151,9 +153,9 @@ class PartySliceTest extends TestCase
         $user = $this->user('d@example.test');
         PartyService::createParty(['type' => 'person', 'name' => 'Linked', 'principalId' => $user->id], 'principal:1');
         // SQLite enforces FKs only with the pragma on (MySQL/MariaDB always enforce).
-        \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = ON');
-        $this->expectException(\Illuminate\Database\QueryException::class);
-        \Illuminate\Support\Facades\DB::table('users')->where('id', $user->id)->delete();
+        DB::statement('PRAGMA foreign_keys = ON');
+        $this->expectException(QueryException::class);
+        DB::table('users')->where('id', $user->id)->delete();
     }
 
     public function test_activation_backfills_idempotently_and_deactivation_keeps_data(): void

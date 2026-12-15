@@ -3,13 +3,14 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
-use LaraSlice\Commands\Concerns\PromptsSafely;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use LaraSlice\Commands\Concerns\JsonOutput;
+use LaraSlice\Commands\Concerns\PromptsSafely;
 use LaraSlice\Core\Discovery\ManifestRepository;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Slices\Workflows\Services\WorkflowEngineService;
@@ -24,6 +25,7 @@ use LaraSlice\Support\DeclarationHistory;
 class SliceSyncCommand extends Command
 {
     use JsonOutput, PromptsSafely;
+
     protected $signature = 'slice:sync 
                             {slice? : The name of the vertical slice (e.g. Orders, Billing/Invoices, or empty for all)}
                             {--migrate : Automatically run pending slice migrations}
@@ -40,7 +42,7 @@ class SliceSyncCommand extends Command
         // a hard dependency.
         $lock = null;
         try {
-            $lock = \Illuminate\Support\Facades\Cache::lock('laraslice.slice-sync', 120);
+            $lock = Cache::lock('laraslice.slice-sync', 120);
         } catch (\Throwable) {
             $lock = null;
         }

@@ -7,6 +7,7 @@ use LaraSlice\Blueprint\BlueprintLoader;
 use LaraSlice\Blueprint\BlueprintPlanner;
 use LaraSlice\Blueprint\BlueprintStudioController;
 use LaraSlice\Blueprint\BlueprintValidator;
+use LaraSlice\Core\Discovery\ManifestRepository;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -47,7 +48,7 @@ final class BlueprintApplierTest extends TestCase
         $migrationNames = array_map('basename', glob($target.'/Migrations/*.php'));
         sort($migrationNames);
         $this->assertLessThan($migrationNames[1], $migrationNames[0]);
-        $manifest = \LaraSlice\Core\Discovery\ManifestRepository::read($target.'/slice.yaml');
+        $manifest = ManifestRepository::read($target.'/slice.yaml');
         $this->assertSame(['service_desks', 'tickets'], $manifest['tables']);
         $this->assertFileExists($target.'/slice.yaml');
         $this->assertCount(2, glob($target.'/Migrations/*.php'));
@@ -144,7 +145,7 @@ final class BlueprintApplierTest extends TestCase
         $this->assertStringContainsString('namespace App\\Slices\\ECommerce\\ShopProduct\\Models;', file_get_contents($target.'/Models/ShopProduct.php'));
         $this->assertStringContainsString('namespace App\\Slices\\ECommerce\\ShopProduct\\Models;', file_get_contents($target.'/Models/ShopVariant.php'));
 
-        $manifest = \LaraSlice\Core\Discovery\ManifestRepository::read($target.'/slice.yaml');
+        $manifest = ManifestRepository::read($target.'/slice.yaml');
         $this->assertSame('E-Commerce', $manifest['domain']);
         $this->assertSame('/e-commerce/shop_products', $manifest['navigation']['url']);
         $this->assertSame('E-Commerce', $manifest['navigation']['group']);
@@ -194,7 +195,7 @@ final class BlueprintApplierTest extends TestCase
         $plan = (new BlueprintPlanner)->plan($blueprint, $this->temporaryDirectory.'/Slices');
         $target = (new BlueprintApplier)->apply($blueprint, $plan, $this->temporaryDirectory.'/Slices', 'App\\Slices');
 
-        $manifest = \LaraSlice\Core\Discovery\ManifestRepository::read($target.'/slice.yaml');
+        $manifest = ManifestRepository::read($target.'/slice.yaml');
         $rootModel = current(array_filter($manifest['models'] ?? [], static fn (array $m): bool => ($m['root'] ?? false) === true));
         $this->assertIsArray($rootModel);
         $this->assertSame(

@@ -3,8 +3,8 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Str;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Generator\FlutterSliceGenerator;
 
@@ -14,6 +14,7 @@ class SliceExportFlutterCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:export-flutter
                             {name : Name of the slice to export to Flutter}
                             {--force : Overwrite Flutter files that already exist} {--json : Emit one JSON object instead of text}';

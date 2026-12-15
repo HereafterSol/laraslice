@@ -12,6 +12,7 @@ class SliceClearCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:clear {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Remove the slice discovery cache file (run after copying a port tree, then slice:cache)';

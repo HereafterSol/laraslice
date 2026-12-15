@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Slices;
 
+use Illuminate\Support\Facades\DB;
 use LaraSlice\Core\Audit\AuditLogger;
 use LaraSlice\Tests\TestCase;
 
@@ -33,7 +34,7 @@ class AuditWebTest extends TestCase
     public function test_web_show_renders_diff_and_integrity(): void
     {
         AuditLogger::record(['slice' => 'users', 'action' => 'user.updated', 'actor' => 'principal:42', 'entity_type' => 'user', 'entity_id' => 3, 'old_values' => ['name' => 'Old'], 'new_values' => ['name' => 'New']]);
-        $id = (int) \Illuminate\Support\Facades\DB::table('laraslice_audit_logs')->max('id');
+        $id = (int) DB::table('laraslice_audit_logs')->max('id');
         $reader = $this->makeUserWithPermissions(['audit.view']);
         $response = $this->actingAs($reader)->get('/audit/'.$id);
         $response->assertOk();

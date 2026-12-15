@@ -3,9 +3,13 @@
 namespace LaraSlice\Slices\Auth\Services;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use LaraSlice\Core\Audit\AuditLogger;
+use LaraSlice\Core\Security\HashFloor;
+use LaraSlice\Core\Security\QuarantinedVerifier;
 use LaraSlice\Slices\Audit\AuditEvents;
 use LaraSlice\Slices\Users\Models\User;
 use LaraSlice\Slices\Users\Models\UserAttempt;
@@ -129,23 +133,23 @@ class LoginAttemptService
      */
     protected function verifyQuarantined(User $user, string $password, Request $request): bool
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('laraslice_quarantined_verifiers')) {
+        if (! Schema::hasTable('laraslice_quarantined_verifiers')) {
             return false;
         }
 
-        $rows = \LaraSlice\Core\Security\QuarantinedVerifier::where('user_id', $user->id)->get();
+        $rows = QuarantinedVerifier::where('user_id', $user->id)->get();
 
         foreach ($rows as $row) {
             if ($row->sunsetPassed()) {
                 continue; // B10: dead — path back is account recovery only.
             }
 
-            if (! \LaraSlice\Core\Security\HashFloor::verifyLegacy($password, $row->verifier, $row->algorithm)) {
+            if (! HashFloor::verifyLegacy($password, $row->verifier, $row->algorithm)) {
                 continue;
             }
 
             // B9: re-derive at the current floor BEFORE proceeding.
-            $rehash = \LaraSlice\Core\Security\HashFloor::rehashAtFloor($password);
+            $rehash = HashFloor::rehashAtFloor($password);
             if ($rehash === null) {
                 return false;
             }
@@ -154,7 +158,7 @@ class LoginAttemptService
             // cast rejects pre-hashed values whose parameters differ
             // from the app's configured hasher (Hash::verifyConfiguration),
             // which would defeat an upgrade to a stricter floor.
-            \Illuminate\Support\Facades\DB::table('users')->where('id', $user->id)->update(['password' => $rehash]);
+            DB::table('users')->where('id', $user->id)->update(['password' => $rehash]);
             $user->refresh();
             $row->delete();
             $this->record($request, $user, $user->email, 'quarantined_verifier_upgraded', "Credential upgraded from quarantined {$row->algorithm} verifier (source: {$row->source}) at login.");

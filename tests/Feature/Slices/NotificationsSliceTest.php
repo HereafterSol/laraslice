@@ -15,6 +15,7 @@ use LaraSlice\Slices\Notifications\Services\NotificationDigestService;
 use LaraSlice\Slices\Notifications\Services\NotificationDispatchService;
 use LaraSlice\Slices\Notifications\Services\NotificationInboxService;
 use LaraSlice\Slices\Notifications\Services\NotificationPreferenceService;
+use LaraSlice\Slices\Notifications\Services\NotificationTemplateStore;
 use LaraSlice\Slices\Notifications\Services\SyncJobDispatcher;
 use LaraSlice\Tests\TestCase;
 
@@ -259,7 +260,7 @@ class NotificationsSliceTest extends TestCase
             ->putJson('/api/notifications/admin/templates/welcome', ['subject' => 'Hacked', 'body' => 'Hacked'])
             ->assertForbidden();
         $this->assertSame(0, NotificationTemplate::count());
-        $rendered = app(\LaraSlice\Slices\Notifications\Services\NotificationTemplateStore::class)
+        $rendered = app(NotificationTemplateStore::class)
             ->renderTemplate('welcome', ['name' => 'Ada']);
         $this->assertSame('Welcome, Ada!', $rendered['subject']);
     }

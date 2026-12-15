@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Catalog;
 
+use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Support\SliceCatalogIndex;
 use LaraSlice\Tests\TestCase;
 
@@ -26,7 +27,7 @@ final class CatalogScaleTest extends TestCase
             file_put_contents($dir.'/slice.yaml', "name: {$name}\ntitle: {$name} title\ndomain: {$domain}\nactive: true\nversion: 1.0.0\nmodels:\n  -\n    handle: item{$i}\n    table: items_{$i}\n    fields:\n      -\n        handle: title\n        type: string\n");
         }
         SliceCatalogIndex::invalidate();
-        $manager = app(\LaraSlice\Core\Discovery\SliceManager::class);
+        $manager = app(SliceManager::class);
         $manager->clearCache();
         $manager->discover(true);
 

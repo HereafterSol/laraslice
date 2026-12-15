@@ -652,6 +652,7 @@ class SliceGenerator
                 </div>
 HTML;
                 }
+
                 continue;
             }
             if (empty($f['hidden']) && ($f['show_in_form'] ?? true)) {
@@ -682,6 +683,7 @@ HTML;
                     // flow; the dialog gates it, so behaviour
                     // clauses come off the dialog copy.
                     $dialogMarkups[$dialogFieldMap[$fName]][] = (string) preg_replace('/\s+data-ls-(?:depends-on|mandatory-on)="[^"]*"/', '', $markup);
+
                     continue;
                 }
                 $formInputs[] = $markup;

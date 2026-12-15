@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Support\RecordWorkplace;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Seat 2 (record workplace) write endpoints: notes,
@@ -163,7 +165,7 @@ class RecordExtrasController extends Controller
      * through here too, so no attachment stays publicly
      * reachable by URL alone.
      */
-    public function attachmentDownload(Request $request, string $slice, string $id, string $attachment): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function attachmentDownload(Request $request, string $slice, string $id, string $attachment): StreamedResponse
     {
         [$manifest] = $this->resolveTarget($slice, $id);
         $this->authorizeExtras($request, $manifest, 'view');
@@ -252,8 +254,8 @@ class RecordExtrasController extends Controller
         // assignment field assign into the workplace store
         // instead of a record column. It exists only when
         // no field seat does — the two never compete.
-        if ($field === \LaraSlice\Support\RecordWorkplace::GENERIC_ASSIGNMENT_FIELD) {
-            if (\LaraSlice\Support\RecordWorkplace::assignmentField($manifest->raw) !== null
+        if ($field === RecordWorkplace::GENERIC_ASSIGNMENT_FIELD) {
+            if (RecordWorkplace::assignmentField($manifest->raw) !== null
                 || ! Schema::hasTable('laraslice_record_assignments')) {
                 abort(422, 'That field is not assignable.');
             }
@@ -275,7 +277,7 @@ class RecordExtrasController extends Controller
         // owner-shaped column; never an arbitrary write.
         // ($manifest->raw is the parsed Heart; toArray() is
         // a summary shape without ui/fields.)
-        if ($field !== \LaraSlice\Support\RecordWorkplace::assignmentField($manifest->raw)
+        if ($field !== RecordWorkplace::assignmentField($manifest->raw)
             || ! Schema::hasColumn($table, $field)) {
             abort(422, 'That field is not assignable.');
         }

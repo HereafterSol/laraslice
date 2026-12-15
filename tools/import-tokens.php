@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Token importer — SKELETON (C10 U2). Pipeline shape only.
  *

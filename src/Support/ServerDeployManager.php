@@ -34,8 +34,7 @@ final class ServerDeployManager
         private string $localRoot,
         private string $remoteRoot,
         private DeployTransport $transport,
-    ) {
-    }
+    ) {}
 
     /** Remote root / host values that are safe as positional args. */
     public static function isSafeRemoteRoot(string $root): bool

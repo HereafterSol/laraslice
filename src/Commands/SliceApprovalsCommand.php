@@ -17,6 +17,7 @@ use LaraSlice\Core\Ai\WriteApprovalStore;
 class SliceApprovalsCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'slice:approvals {--format= : Output format: text (default) or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'List pending AI write proposals awaiting out-of-band approval';

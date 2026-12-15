@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Governance;
 
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -16,7 +15,6 @@ use LaraSlice\Core\Tenancy\ConnectionTenantEnforcer;
 use LaraSlice\Slices\FileMedia\Services\MediaService;
 use LaraSlice\Slices\QueuesJobs\Services\DatabaseOutboxService;
 use LaraSlice\Slices\QueuesJobs\Services\WorkerLeaseService;
-use LaraSlice\Support\AgentGuide;
 use LaraSlice\Support\SliceCatalogIndex;
 use LaraSlice\Support\SystemMind;
 use LaraSlice\Tests\TestCase;

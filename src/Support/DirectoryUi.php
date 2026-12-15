@@ -4,6 +4,7 @@ namespace LaraSlice\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -12,6 +13,7 @@ use LaraSlice\Core\Audit\AuditLogger;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Core\Security\UserPermissionTypes;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -273,6 +275,7 @@ final class DirectoryUi
                 || str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
                 continue;
             }
+
             return $value;
         }
 
@@ -401,11 +404,11 @@ final class DirectoryUi
             return self::emptyDash();
         }
         try {
-            $date = \Illuminate\Support\Carbon::parse((string) $value);
+            $date = Carbon::parse((string) $value);
         } catch (\Throwable $e) {
             return self::emptyDash();
         }
-        $next = $date->copy()->setYear(\Illuminate\Support\Carbon::now()->year);
+        $next = $date->copy()->setYear(Carbon::now()->year);
         if ($next->isPast()) {
             $next->addYear();
         }
@@ -644,7 +647,7 @@ final class DirectoryUi
         }
 
         try {
-            $manager = app(\LaraSlice\Core\Discovery\SliceManager::class);
+            $manager = app(SliceManager::class);
             $slice = $manager->getSlice($sliceName);
             if ($slice === null) {
                 return null;
@@ -658,7 +661,7 @@ final class DirectoryUi
                 return null;
             }
             $namePrefix = $m[2];
-            if (! \Illuminate\Support\Facades\Route::has($namePrefix.'.store')) {
+            if (! Route::has($namePrefix.'.store')) {
                 return null;
             }
             $user = auth()->user();
@@ -1039,7 +1042,7 @@ final class DirectoryUi
         }
 
         $tab['user_id'] = $userId;
-        $tab['matrix'] = \LaraSlice\Core\Security\UserPermissionTypes::matrixForUser($userId);
+        $tab['matrix'] = UserPermissionTypes::matrixForUser($userId);
 
         try {
             $viewer = function_exists('auth') ? auth()->user() : null;
@@ -1048,14 +1051,14 @@ final class DirectoryUi
         }
         $tab['editable'] = is_object($viewer)
             && ($tab['matrix'] !== null && ($tab['matrix']['admin_role'] ?? false) !== true)
-            && (\LaraSlice\Core\Security\Access::isSuperAdmin($viewer)
-                || \LaraSlice\Core\Security\Access::isSuperDev($viewer)
-                || \LaraSlice\Core\Security\Access::allows($viewer, 'employee_detail.edit'));
+            && (Access::isSuperAdmin($viewer)
+                || Access::isSuperDev($viewer)
+                || Access::allows($viewer, 'employee_detail.edit'));
 
         try {
-            $tab['update_url'] = \Illuminate\Support\Facades\Route::has('laraslice.user_permissions.update')
+            $tab['update_url'] = Route::has('laraslice.user_permissions.update')
                 ? route('laraslice.user_permissions.update', ['userId' => $userId]) : null;
-            $tab['reset_url'] = \Illuminate\Support\Facades\Route::has('laraslice.user_permissions.reset')
+            $tab['reset_url'] = Route::has('laraslice.user_permissions.reset')
                 ? route('laraslice.user_permissions.reset', ['userId' => $userId]) : null;
         } catch (\Throwable $e) {
             $tab['update_url'] = null;
@@ -2111,7 +2114,7 @@ final class DirectoryUi
                         // Fallback (table) rows cannot traverse a
                         // dotted label path — resolve one hop via
                         // the row's foreign key.
-                        if (($label === null || ! is_scalar($label)) && ! $item instanceof \Illuminate\Database\Eloquent\Model
+                        if (($label === null || ! is_scalar($label)) && ! $item instanceof Model
                             && str_contains($labelField, '.')) {
                             [$relName, $relColumn] = explode('.', $labelField, 2);
                             $relTable = Str::snake(Str::plural($relName));
@@ -2175,6 +2178,7 @@ final class DirectoryUi
                                 'empty' => (string) $def['empty_text'],
                             ];
                         }
+
                         continue;
                     }
                     $labelsMap = (array) ($def['labels'] ?? []);
@@ -2357,6 +2361,7 @@ final class DirectoryUi
                     now()->startOfMonth()->toDateString(),
                     now()->endOfMonth()->toDateString(),
                 ]);
+
                 continue;
             }
             if (is_array($value)) {
@@ -2957,7 +2962,7 @@ final class DirectoryUi
         if ($period === 'week' && is_array($window) && ! empty($window[0]) && ! empty($window[1])) {
             $start = new \DateTimeImmutable((string) $window[0]);
             $end = new \DateTimeImmutable((string) $window[1]);
-            $anchorLabel = $start->format('j M') . ' - ' . $end->format('d M');
+            $anchorLabel = $start->format('j M').' - '.$end->format('d M');
             $prevAnchor = $start->modify('-7 days')->format('Y-m-d');
             $nextAnchor = $start->modify('+7 days')->format('Y-m-d');
         } else {
@@ -4064,6 +4069,7 @@ final class DirectoryUi
 
                         return $out;
                     }
+
                     continue;
                 }
                 $out = [];

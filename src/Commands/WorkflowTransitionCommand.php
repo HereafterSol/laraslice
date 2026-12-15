@@ -3,8 +3,8 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Str;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Slices\Workflows\Services\WorkflowEngineService;
 
@@ -14,6 +14,7 @@ class WorkflowTransitionCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'workflow:transition 
                             {slice : Name of slice or entity model (e.g. Invoices, Tickets)}
                             {id : Primary key of the entity record}

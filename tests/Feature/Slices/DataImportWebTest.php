@@ -3,6 +3,7 @@
 namespace LaraSlice\Tests\Feature\Slices;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use LaraSlice\Slices\Users\Models\User;
 use LaraSlice\Tests\TestCase;
@@ -84,7 +85,7 @@ class DataImportWebTest extends TestCase
         // Found in the fresh-install lab: a legacy seeded run
         // whose errors payload decodes to a plain string must
         // not 500 the history (count() on a string).
-        \Illuminate\Support\Facades\DB::table('import_runs')->insert([
+        DB::table('import_runs')->insert([
             'definition' => 'users_import', 'mode' => 'commit',
             'total' => 1, 'written' => 1, 'skipped' => 0, 'updated' => 0,
             'errors' => json_encode('legacy payload'), 'created_by' => 'principal:1',

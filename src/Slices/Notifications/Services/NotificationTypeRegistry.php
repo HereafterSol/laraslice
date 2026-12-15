@@ -2,6 +2,8 @@
 
 namespace LaraSlice\Slices\Notifications\Services;
 
+use LaraSlice\Slices\Notifications\Exceptions\NotificationException;
+
 /**
  * The notification TYPE REGISTRY (NT-R2): types are declared
  * DATA, read from config `laraslice.notifications.types`:
@@ -34,7 +36,7 @@ class NotificationTypeRegistry
     {
         $row = self::all()[$type] ?? null;
         if ($row === null) {
-            throw \LaraSlice\Slices\Notifications\Exceptions\NotificationException::validation(
+            throw NotificationException::validation(
                 'notifications.unknown_type', 'That notification type is not in the registry.');
         }
 

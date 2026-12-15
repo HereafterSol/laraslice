@@ -2,6 +2,8 @@
 
 namespace LaraSlice\Core\Base\Traits;
 
+use Illuminate\Support\Facades\DB;
+
 /**
  * View-scope clause machinery (Body v2 access) shared by
  * the web and API slice controllers.
@@ -187,7 +189,7 @@ trait ResolvesViewScope
                 }
             } elseif (isset($clause['pivot']) && ($clause['foreign_key'] ?? '') !== '') {
                 try {
-                    if (\Illuminate\Support\Facades\DB::table((string) $clause['pivot'])
+                    if (DB::table((string) $clause['pivot'])
                         ->where((string) $clause['foreign_key'], $record->getKey())
                         ->where((string) ($clause['user_key'] ?? 'user_id'), $clause['value'])
                         ->exists()) {

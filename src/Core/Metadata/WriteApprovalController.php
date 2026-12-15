@@ -7,6 +7,7 @@ namespace LaraSlice\Core\Metadata;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use LaraSlice\Core\Ai\WriteApprovalStore;
+use LaraSlice\Wizard\StudioActionLog;
 
 /**
  * Out-of-band approval of agent write proposals from the Studio
@@ -28,7 +29,7 @@ class WriteApprovalController
         if ($problem !== null) {
             return response()->json(['success' => false, 'error' => $problem], 422);
         }
-        \LaraSlice\Wizard\StudioActionLog::record(
+        StudioActionLog::record(
             'write_proposal.'.$decision,
             $id,
             null,

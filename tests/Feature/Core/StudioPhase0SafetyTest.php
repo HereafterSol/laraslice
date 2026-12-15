@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace LaraSlice\Tests\Feature\Core;
 
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use LaraSlice\Core\Ai\WriteApprovalStore;
+use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Generator\SliceGenerator;
 use LaraSlice\Generator\SliceName;
 use LaraSlice\Tests\TestCase;
@@ -39,7 +40,7 @@ final class StudioPhase0SafetyTest extends TestCase
         $roles = (array) config('laraslice.studio.roles', []);
         $this->assertArrayNotHasKey('promote', $roles);
 
-        $store = new \LaraSlice\Core\Ai\WriteApprovalStore;
+        $store = new WriteApprovalStore;
         $proposal = $store->create('seed_slice', ['slice' => 'Ledger'], 'agent:mcp-stdio', false, 300);
         $this->assertSame(
             'Agent principals can never approve a write proposal.',
@@ -134,7 +135,7 @@ final class StudioPhase0SafetyTest extends TestCase
         // Same-process generation: refresh the registry so the
         // endpoint sees the slice (a real request discovers at
         // boot). Established pattern in this suite.
-        app(\LaraSlice\Core\Discovery\SliceManager::class)->discover(true);
+        app(SliceManager::class)->discover(true);
 
         $this->actingAs($this->makeSuperAdmin())
             ->withSession(['mfa_verified_at' => now()->timestamp])
@@ -212,4 +213,3 @@ final class StudioPhase0SafetyTest extends TestCase
         $this->assertFalse(Schema::hasTable($legacyTable), 'generate must not run other slices pending migrations');
     }
 }
-

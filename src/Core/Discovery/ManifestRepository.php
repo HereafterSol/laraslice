@@ -3,6 +3,7 @@
 namespace LaraSlice\Core\Discovery;
 
 use Illuminate\Support\Facades\Log;
+use LaraSlice\Generator\Provenance;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -254,7 +255,7 @@ final class ManifestRepository
         // hand edits. No-op when the slice has no provenance
         // yet (e.g. mid-generation staging).
         try {
-            \LaraSlice\Generator\Provenance::refresh(dirname($jsonFile));
+            Provenance::refresh(dirname($jsonFile));
         } catch (\Throwable) {
             // Provenance upkeep must never break a write.
         }

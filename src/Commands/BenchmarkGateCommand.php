@@ -11,6 +11,7 @@ use LaraSlice\Support\BenchmarkGate;
 class BenchmarkGateCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'slice:benchmark-gate {spec : Path to the benchmark spec YAML (written from the source system)} {--evidence= : Walkthrough captures directory (default: <spec dir>/evidence)} {--heart= : Slice Heart (slice.yaml) for the behaviour column} {--threshold= : Override the pass threshold} {--format= : Output format: text (default) or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Benchmark gate: grade a port surface against a source-written spec — surface columns from walkthrough DOM captures, behaviour column from Heart declarations. Exits 1 on FAIL or NOT-CHECKED evidence.';

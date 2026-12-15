@@ -16,8 +16,7 @@ final class SshDeployTransport extends ProcessDeployTransport
         private string $host,
         private int $port = 22,
         private ?string $identityFile = null,
-    ) {
-    }
+    ) {}
 
     public function describe(): string
     {

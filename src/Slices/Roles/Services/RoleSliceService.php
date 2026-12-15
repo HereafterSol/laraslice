@@ -5,12 +5,13 @@ namespace LaraSlice\Slices\Roles\Services;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Audit\AuditLogger;
+use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Contracts\IBusinessObject;
-use LaraSlice\Slices\Audit\AuditEvents;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Slices\Audit\AuditEvents;
 use LaraSlice\Slices\Roles\Contracts\RoleFormBusinessObject;
 use LaraSlice\Slices\Roles\Contracts\RoleListingBusinessObject;
 use LaraSlice\Slices\Roles\Models\Permission;
@@ -79,12 +80,12 @@ class RoleSliceService extends BaseSliceService
         /** @var RoleFormBusinessObject $form */
         /** @var Role $model */
         $scopes = request()->input('permission_scopes', []);
-        
+
         // The permission_type_id pivot column is optional (see the
         // Roles form view): only attach it where the schema has it.
-        $hasScopeColumn = \Illuminate\Support\Facades\Schema::hasColumn('permission_role', 'permission_type_id');
+        $hasScopeColumn = Schema::hasColumn('permission_role', 'permission_type_id');
 
-        if (!empty($scopes) && is_array($scopes)) {
+        if (! empty($scopes) && is_array($scopes)) {
             $syncData = [];
             foreach ($scopes as $pId => $scopeId) {
                 $sId = (int) $scopeId;
@@ -96,6 +97,7 @@ class RoleSliceService extends BaseSliceService
                 $model->permissions()->sync($syncData);
             }
             $this->auditPermissionChange($model, array_map('intval', array_keys($syncData)));
+
             return;
         }
 
@@ -107,8 +109,8 @@ class RoleSliceService extends BaseSliceService
 
         if (method_exists($model, 'permissions')) {
             $syncData = [];
-            foreach ((array)$permList as $pId) {
-                $syncData[(int)$pId] = $hasScopeColumn ? ['permission_type_id' => 4] : []; // Default 'all'
+            foreach ((array) $permList as $pId) {
+                $syncData[(int) $pId] = $hasScopeColumn ? ['permission_type_id' => 4] : []; // Default 'all'
             }
             $model->permissions()->sync($syncData);
             $this->auditPermissionChange($model, array_map('intval', array_keys($syncData)));

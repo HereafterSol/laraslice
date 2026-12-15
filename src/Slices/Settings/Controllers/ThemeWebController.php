@@ -4,6 +4,7 @@ namespace LaraSlice\Slices\Settings\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -81,7 +82,7 @@ class ThemeWebController extends Controller
      * byte-identical across seats. The bridge adds one button:
      * POST the editor's design.slice.yaml to saveDesign().
      */
-    public function editor(): \Illuminate\Http\Response
+    public function editor(): Response
     {
         $html = (string) file_get_contents(__DIR__.'/../../../../resources/theme-editor/theme-editor.html');
         $bridge = '<script>(function(){var b=document.createElement("button");'

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\ManifestRepository;
 use LaraSlice\Core\Discovery\SliceManager;
 
@@ -34,6 +34,7 @@ class SliceDeriveNavigationCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:derive-navigation
                             {--probe= : Path to the source menu probe JSON}
                             {--hide-children : Hide non-menu child slices (FK-holding detail tables)}
@@ -90,6 +91,7 @@ class SliceDeriveNavigationCommand extends Command
                 [$sliceName, $score] = $this->matchSlice($slug, $byTable);
                 if ($sliceName === null) {
                     $unmatched[] = $label !== '' ? $label : $slug;
+
                     continue;
                 }
                 // A slice keeps its strongest menu claim: module

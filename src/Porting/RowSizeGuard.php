@@ -149,6 +149,7 @@ final class RowSizeGuard
                 } elseif ($c === "'") {
                     $inString = false;
                 }
+
                 continue;
             }
             if ($c === "'") {

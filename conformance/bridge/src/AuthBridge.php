@@ -1,4 +1,5 @@
 <?php
+
 /**
  * AuthBridge — the Auth slice of the LaraSlice conformance
  * bridge: a faithful PHP port of run_auth in the standard's
@@ -21,22 +22,29 @@ use stdClass;
 final class AuthBridge
 {
     private array $world;
+
     private $persist;
+
     private array $result = [];
+
     private array $stepEnvelopes = [];
+
     private array $authOutcomes = [];
+
     private array $resultsWords = [];
+
     private int $issued = 0;
+
     private array $sessionsBefore = [];
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
     {
         $this->persist = $persist;
         $given = $vector['given'] ?? [];
-        $givenObj = $vectorObj->given ?? new stdClass();
+        $givenObj = $vectorObj->given ?? new stdClass;
         $clock = new BridgeClock(is_array($given) ? $given : []);
         $this->world = [
-            'principal' => !empty($given['principal']) ? $given['principal'] : null,
+            'principal' => ! empty($given['principal']) ? $given['principal'] : null,
             'credential' => null,
             'recovery_cred' => null,
             'recovery_used' => false,
@@ -44,7 +52,7 @@ final class AuthBridge
             'tokens' => [],
             'idem' => [],
         ];
-        if (!empty($given['credential'])) {
+        if (! empty($given['credential'])) {
             $cred = [
                 'failed_attempts' => 0,
                 'locked_until' => null,
@@ -60,7 +68,7 @@ final class AuthBridge
         $floor = $given['declared_hash_floor'] ?? null;
         if ($this->world['credential'] !== null) {
             $cred = &$this->world['credential'];
-            if (!BridgeCommon::pyBool($cred['verifier_alg'] ?? null)) {
+            if (! BridgeCommon::pyBool($cred['verifier_alg'] ?? null)) {
                 $cred['verifier_alg'] = $floor !== null ? ($floor['alg'] ?? null) : 'sha256';
             }
             if (($cred['verifier_params'] ?? null) === null) {
@@ -72,7 +80,7 @@ final class AuthBridge
             $this->recordVerifier($cred);
             unset($cred);
         }
-        if (!empty($given['recovery_credential'])) {
+        if (! empty($given['recovery_credential'])) {
             $rc = ['consumed_at' => null, 'expires_at' => null];
             foreach ($given['recovery_credential'] as $k => $v) {
                 $rc[$k] = $v;
@@ -91,7 +99,7 @@ final class AuthBridge
             }
             $this->world['sessions'][$s['id']] = $s;
         };
-        if (!empty($given['session'])) {
+        if (! empty($given['session'])) {
             $seedSession($given['session']);
         }
         foreach (($given['sessions'] ?? []) as $row) {
@@ -119,7 +127,7 @@ final class AuthBridge
         $steps = $given['steps'] ?? [];
         $stepsObj = isset($givenObj->steps) && is_array($givenObj->steps) ? $givenObj->steps : [];
         foreach ($steps as $i => $step) {
-            $stepObj = $stepsObj[$i] ?? new stdClass();
+            $stepObj = $stepsObj[$i] ?? new stdClass;
             $this->doStep($step, $stepObj, $given, $clock, $floor, $idemTtl, $ttl, $maxAttempts, $lockoutMs, $capabilities);
             $this->world = ($this->persist)($this->world);
         }
@@ -150,6 +158,7 @@ final class AuthBridge
         if (is_float($v)) {
             return BridgeCommon::pyFloatRepr($v);
         }
+
         return (string) $v;
     }
 
@@ -163,12 +172,13 @@ final class AuthBridge
         if (count($keys) > 0) {
             $kv = [];
             foreach ($keys as $k) {
-                $kv[] = $k . '=' . self::pyStr($params[$k]);
+                $kv[] = $k.'='.self::pyStr($params[$k]);
             }
             $parts[] = implode(',', $kv);
         }
         $parts[] = $digest;
-        return '$' . implode('$', $parts);
+
+        return '$'.implode('$', $parts);
     }
 
     private function recordVerifier(array &$cred): void
@@ -192,6 +202,7 @@ final class AuthBridge
                 return true;
             }
         }
+
         return false;
     }
 
@@ -212,13 +223,14 @@ final class AuthBridge
         if ($now >= BridgeCommon::num($sess['expires_at'] ?? null)) {
             return 'expired';
         }
+
         return 'active';
     }
 
     private function issueSession($userId, $now, $ttl, $rotatedFrom = null): array
     {
         $sid = BridgeCommon::nextId(array_values($this->world['sessions']));
-        $bearer = 'sess-' . $sid . '-' . $now;
+        $bearer = 'sess-'.$sid.'-'.$now;
         $this->world['sessions'][$sid] = [
             'id' => $sid,
             'user_id' => $userId,
@@ -231,15 +243,17 @@ final class AuthBridge
             'token_stored_as_hash' => true,
             'plaintext_stored' => false,
         ];
+
         return $this->world['sessions'][$sid];
     }
 
     private function recoveryAuthorised(): bool
     {
         $rc = $this->world['recovery_cred'];
+
         return $rc !== null
             && ($rc['consumed_at'] ?? null) !== null
-            && !$this->world['recovery_used'];
+            && ! $this->world['recovery_used'];
     }
 
     private function revokeSuccessorChain(int $rootId, $now): void
@@ -273,9 +287,9 @@ final class AuthBridge
         foreach ($sorted as $s2) {
             $chain = $s2['rotated_from'] ?? null;
             $seen = [];
-            while ($chain !== null && !isset($seen[$chain])) {
+            while ($chain !== null && ! isset($seen[$chain])) {
                 if ($chain === $root['id']) {
-                    $reuse['session_' . $s2['id']] = $s2;
+                    $reuse['session_'.$s2['id']] = $s2;
                     break;
                 }
                 $seen[$chain] = true;
@@ -283,6 +297,7 @@ final class AuthBridge
                 $chain = $parent !== null ? ($parent['rotated_from'] ?? null) : null;
             }
         }
+
         return $reuse;
     }
 
@@ -308,17 +323,18 @@ final class AuthBridge
             $inpPresent = property_exists($stepObj, 'input');
             $inpRaw = $inpPresent ? $step['input'] : [];
             $idemKeyRaw = $step['idempotencyKey'] ?? null;
-            if ($idemKeyRaw !== null && !BridgeCommon::validIdemKey($idemKeyRaw)) {
+            if ($idemKeyRaw !== null && ! BridgeCommon::validIdemKey($idemKeyRaw)) {
                 $err = BridgeCommon::validation(
                     'auth.invalid_input',
                     'That idempotency key is not valid for this operation.'
                 );
                 $this->stepEnvelopes[] = $err;
                 $this->resultsWords[] = 'validation_failed';
+
                 return;
             }
             $idemNs = $idemKeyRaw !== null
-                ? BridgeCommon::idemKey('auth', !empty($step['actor']) ? $step['actor'] : 'anonymous', $op, $idemKeyRaw)
+                ? BridgeCommon::idemKey('auth', ! empty($step['actor']) ? $step['actor'] : 'anonymous', $op, $idemKeyRaw)
                 : null;
             // Fingerprint body: the input with its secret
             // NFC-normalised (a copy; the raw input is kept for
@@ -354,15 +370,17 @@ final class AuthBridge
                     $this->stepEnvelopes[] = $err;
                     $this->resultsWords[] = 'idempotency_conflict';
                 }
+
                 return;
             }
-            if ($inpPresent && !($stepObj->input instanceof stdClass)) {
+            if ($inpPresent && ! ($stepObj->input instanceof stdClass)) {
                 $err = BridgeCommon::validation(
                     'auth.invalid_input',
                     'The request body must be a JSON object.'
                 );
                 $this->stepEnvelopes[] = $err;
                 $this->resultsWords[] = 'validation_failed';
+
                 return;
             }
             $inp = is_array($inpRaw) ? $inpRaw : [];
@@ -451,7 +469,7 @@ final class AuthBridge
             $sess = &$this->world['sessions'][$step['session'] ?? ''];
             if ($sess !== null) {
                 $expRev = $step['expectedRevision'] ?? null;
-                if ($expRev !== null && !BridgeCommon::validExpectedRevision($expRev)) {
+                if ($expRev !== null && ! BridgeCommon::validExpectedRevision($expRev)) {
                     $env = BridgeCommon::envelope('auth.invalid_input', 'validation', 'The expected revision must be an integer.');
                     $this->stepEnvelopes[] = $env;
                     $this->result['revoke_result'] = ['error' => $env];
@@ -486,7 +504,7 @@ final class AuthBridge
                 $count += 1;
             }
             unset($s2);
-            if (!isset($this->result['bulk_revokes'])) {
+            if (! isset($this->result['bulk_revokes'])) {
                 $this->result['bulk_revokes'] = [];
             }
             $this->result['bulk_revokes'][] = ['revoked_count' => $count];
@@ -514,8 +532,8 @@ final class AuthBridge
                 $oldAfter = $oldRef;
                 unset($oldRef);
                 $this->result['after_refresh'] = [
-                    'session_' . $old['id'] => $oldAfter,
-                    'session_' . $nw['id'] => $nw,
+                    'session_'.$old['id'] => $oldAfter,
+                    'session_'.$nw['id'] => $nw,
                 ];
             }
         } elseif ($op === 'changeCredential') {
@@ -531,17 +549,19 @@ final class AuthBridge
                 : $perfSess !== null
                     && ($perfSess['revoked_at'] ?? null) === null
                     && $now < BridgeCommon::num($perfSess['expires_at'] ?? null);
-            if (!$authorised) {
+            if (! $authorised) {
                 $env = self::sessionInvalid();
                 $this->stepEnvelopes[] = $env;
                 $this->result['change_result'] = ['error' => $env];
+
                 return;
             }
             $expRev = $step['expectedRevision'] ?? null;
-            if ($expRev !== null && !BridgeCommon::validExpectedRevision($expRev)) {
+            if ($expRev !== null && ! BridgeCommon::validExpectedRevision($expRev)) {
                 $env = BridgeCommon::envelope('auth.invalid_input', 'validation', 'The expected revision must be an integer.');
                 $this->stepEnvelopes[] = $env;
                 $this->result['change_result'] = ['error' => $env];
+
                 return;
             }
             if ($expRev !== null && $this->world['credential'] !== null
@@ -549,20 +569,23 @@ final class AuthBridge
                 $env = BridgeCommon::envelope('auth.stale_revision', 'conflict', 'The credential has changed; re-read and retry.');
                 $this->stepEnvelopes[] = $env;
                 $this->result['change_result'] = ['error' => $env];
+
                 return;
             }
-            if ($inpPresent && !($stepObj->input instanceof stdClass)) {
+            if ($inpPresent && ! ($stepObj->input instanceof stdClass)) {
                 $env = BridgeCommon::validation('auth.invalid_input', 'The request body must be a JSON object.');
                 $this->stepEnvelopes[] = $env;
                 $this->result['change_result'] = ['error' => $env];
+
                 return;
             }
             $inp = is_array($inpRaw) ? $inpRaw : [];
             if ($this->world['credential'] !== null) {
-                if (!is_string($inp['secret'] ?? null)) {
+                if (! is_string($inp['secret'] ?? null)) {
                     $env = BridgeCommon::validation('auth.invalid_input', 'That input is not valid for this operation.');
                     $this->stepEnvelopes[] = $env;
                     $this->result['change_result'] = ['error' => $env];
+
                     return;
                 }
                 $cred = &$this->world['credential'];
@@ -591,7 +614,7 @@ final class AuthBridge
                 }
             }
             unset($s);
-            if (!BridgeCommon::pyBool($inp['retain_tokens'] ?? null)) {
+            if (! BridgeCommon::pyBool($inp['retain_tokens'] ?? null)) {
                 foreach ($this->world['tokens'] as &$t) {
                     if (($t['user_id'] ?? null) === $principalId
                         && ($t['revoked_at'] ?? null) === null) {
@@ -603,26 +626,27 @@ final class AuthBridge
             }
         } elseif ($op === 'issueApiToken') {
             $idemKeyRaw = $step['idempotencyKey'] ?? null;
-            if ($idemKeyRaw !== null && !BridgeCommon::validIdemKey($idemKeyRaw)) {
+            if ($idemKeyRaw !== null && ! BridgeCommon::validIdemKey($idemKeyRaw)) {
                 $err = BridgeCommon::validation(
                     'auth.invalid_input',
                     'That idempotency key is not valid for this operation.'
                 );
                 $this->stepEnvelopes[] = $err;
                 $this->result['result'] = ['error' => $err];
+
                 return;
             }
             $presenter = $step['actor'] ?? null;
-            if (!BridgeCommon::pyBool($presenter)) {
+            if (! BridgeCommon::pyBool($presenter)) {
                 $pid = $principal !== null ? ($principal['id'] ?? null) : null;
-                $presenter = $pid !== null ? 'principal:' . $pid : 'anonymous';
+                $presenter = $pid !== null ? 'principal:'.$pid : 'anonymous';
             }
             $idemNs = $idemKeyRaw !== null
                 ? BridgeCommon::idemKey('auth', $presenter, $op, $idemKeyRaw)
                 : null;
             $inpPresent = property_exists($stepObj, 'input');
             $bodyFp = BridgeCommon::bodyFingerprint(
-                !$inpPresent
+                ! $inpPresent
                     ? new JObj([])
                     : BridgeCommon::fromObjectForm($stepObj->input),
                 false
@@ -644,17 +668,18 @@ final class AuthBridge
                     $this->stepEnvelopes[] = $err;
                     $this->result['result'] = ['error' => $err];
                 }
-            } elseif (!in_array('api-tokens', $capabilities, true)) {
+            } elseif (! in_array('api-tokens', $capabilities, true)) {
                 $this->result['result'] = ['capability' => 'api-tokens', 'status' => 'capability_absent'];
                 $this->result['writes'] = 0;
             } else {
-                if ($inpPresent && !($stepObj->input instanceof stdClass)) {
+                if ($inpPresent && ! ($stepObj->input instanceof stdClass)) {
                     $err = BridgeCommon::validation(
                         'auth.invalid_input',
                         'The request body must be a JSON object.'
                     );
                     $this->stepEnvelopes[] = $err;
                     $this->result['result'] = ['error' => $err];
+
                     return;
                 }
                 $inp = $inpPresent ? $step['input'] : [];
@@ -687,7 +712,7 @@ final class AuthBridge
             $tok = &$this->world['tokens'][$step['token'] ?? ''];
             if ($tok !== null) {
                 $expRev = $step['expectedRevision'] ?? null;
-                if ($expRev !== null && !BridgeCommon::validExpectedRevision($expRev)) {
+                if ($expRev !== null && ! BridgeCommon::validExpectedRevision($expRev)) {
                     $env = BridgeCommon::envelope('auth.invalid_input', 'validation', 'The expected revision must be an integer.');
                     $this->stepEnvelopes[] = $env;
                     $this->result['revoke_token_result'] = ['error' => $env];
@@ -697,7 +722,7 @@ final class AuthBridge
                     $this->result['revoke_token_result'] = ['error' => $env];
                 } else {
                     $tok['revoked_at'] = $now;
-                    $tok['revoked_reason'] = !empty($step['reason']) ? $step['reason'] : 'revoked';
+                    $tok['revoked_reason'] = ! empty($step['reason']) ? $step['reason'] : 'revoked';
                     $tok['revision'] = (int) BridgeCommon::num($tok['revision'] ?? 1) + 1;
                     $this->result['after_revoke_token'] = $tok;
                 }
@@ -716,7 +741,7 @@ final class AuthBridge
             unset($rc);
             $this->result['recovery_result'] = ['consumed' => $consumed];
         } else {
-            throw new \RuntimeException('unknown auth op: ' . json_encode($op));
+            throw new \RuntimeException('unknown auth op: '.json_encode($op));
         }
     }
 
@@ -769,23 +794,23 @@ final class AuthBridge
         }
         $result['api_tokens_active'] = $active;
         foreach ($tokens as $t) {
-            $result['api_token_' . $t['id']] = $t;
+            $result['api_token_'.$t['id']] = $t;
         }
         foreach ($sessions as $s) {
             if (($s['revoked_at'] ?? null) !== null) {
-                $result['session_' . $s['id']] = [
+                $result['session_'.$s['id']] = [
                     'revoked_at' => $s['revoked_at'],
                     'revoked_reason' => $s['revoked_reason'] ?? null,
                 ];
             } else {
-                $result['session_' . $s['id']] = $this->sessionStatus($s, $now);
+                $result['session_'.$s['id']] = $this->sessionStatus($s, $now);
             }
         }
         if (count($this->stepEnvelopes) > 0) {
             $result['error'] = $this->stepEnvelopes[count($this->stepEnvelopes) - 1];
             $identical = true;
             foreach ($this->stepEnvelopes as $e) {
-                if (!BridgeCommon::deepEqual($e, $this->stepEnvelopes[0])) {
+                if (! BridgeCommon::deepEqual($e, $this->stepEnvelopes[0])) {
                     $identical = false;
                     break;
                 }
@@ -815,6 +840,7 @@ final class AuthBridge
             sort($keys, SORT_STRING);
             $result['issue_result_keys'] = $keys;
         }
+
         return $result;
     }
 }

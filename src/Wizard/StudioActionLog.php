@@ -80,6 +80,7 @@ final class StudioActionLog
         if ($lines === []) {
             return 'GENESIS';
         }
+
         // When the file is larger than the tail window the first
         // fragment is a partial line — it is never the last line,
         // so taking the final element is always correct.
@@ -144,6 +145,7 @@ final class StudioActionLog
             if (! isset($decoded['hash'], $decoded['prev_hash'])) {
                 $result['legacy']++;
                 $prevRawHash = hash('sha256', $line);
+
                 continue;
             }
             $result['chained']++;

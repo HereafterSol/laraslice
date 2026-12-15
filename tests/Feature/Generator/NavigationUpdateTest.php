@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use LaraSlice\Blueprint\BlueprintApplier;
@@ -25,7 +26,7 @@ class NavigationUpdateTest extends TestCase
 
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory($this->slicesPath);
+        (new Filesystem)->deleteDirectory($this->slicesPath);
         parent::tearDown();
     }
 

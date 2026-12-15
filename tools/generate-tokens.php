@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Token generator (C10 U1/U2/U9) — the small, single generator.
  *
@@ -55,7 +56,7 @@ foreach ($light as $name => $v) {
 }
 $out .= '    --radius: '.$radius['value'].$radius['unit'].";\n";
 $out .= '    --scroll-offset: '.$scrollOffset['value'].$scrollOffset['unit'].";\n";
-$out .= "    --font-arabic: ".implode(', ', array_map(fn ($f) => str_contains($f, ' ') ? "'{$f}'" : $f, $tokens['font']['arabic']['$value'])).";\n";
+$out .= '    --font-arabic: '.implode(', ', array_map(fn ($f) => str_contains($f, ' ') ? "'{$f}'" : $f, $tokens['font']['arabic']['$value'])).";\n";
 $out .= "}\n.dark {\n";
 foreach ($dark as $name => $v) {
     $out .= "    --{$name}: {$v};\n";

@@ -14,7 +14,9 @@ class SliceWipeCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     use PromptsSafely;
+
     protected $signature = 'slice:wipe 
                             {slice? : The name of the slice to wipe} 
                             {--domain= : Wipe all slices within a domain} 

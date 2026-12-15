@@ -20,6 +20,7 @@ class SliceAuditPruneCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:audit-prune
                             {--actor= : Named actor performing the prune (C1 canonical form)}
                             {--force : Accepted for scheduler compatibility; pruning is not interactive} {--json : Emit one JSON object instead of text}';

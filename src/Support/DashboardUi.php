@@ -3,6 +3,8 @@
 namespace LaraSlice\Support;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Security\Access;
@@ -264,7 +266,7 @@ class DashboardUi
                 try {
                     $table = (new $modelClass)->getTable();
                     foreach (['user_id', 'created_by'] as $column) {
-                        if (\Illuminate\Support\Facades\Schema::hasColumn($table, $column)) {
+                        if (Schema::hasColumn($table, $column)) {
                             $clauses = [['field' => $column, 'value' => $uid]];
                             break;
                         }
@@ -414,8 +416,8 @@ class DashboardUi
         }
         if ($names === [] && $id > 0) {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('role_user') && \Illuminate\Support\Facades\Schema::hasTable('roles')) {
-                    $names = \Illuminate\Support\Facades\DB::table('role_user')
+                if (Schema::hasTable('role_user') && Schema::hasTable('roles')) {
+                    $names = DB::table('role_user')
                         ->join('roles', 'roles.id', '=', 'role_user.role_id')
                         ->where('role_user.user_id', $id)
                         ->pluck('roles.name')
@@ -543,7 +545,7 @@ class DashboardUi
                     $userKey = (string) ($clause['user_key'] ?? 'user_id');
                     $value = $clause['value'] ?? null;
                     $q->orWhereExists(function ($sub) use ($pivot, $foreignKey, $userKey, $value, $table) {
-                        $sub->select(\Illuminate\Support\Facades\DB::raw(1))
+                        $sub->select(DB::raw(1))
                             ->from($pivot)
                             ->whereColumn($pivot.'.'.$foreignKey, $table.'.id')
                             ->where($pivot.'.'.$userKey, $value);
@@ -691,8 +693,8 @@ class DashboardUi
             foreach ($columns as $col) {
                 $v = data_get($item, $col['field']);
                 $cells[] = match ($col['format']) {
-                    'date' => $v ? \Illuminate\Support\Carbon::parse($v)->format('d-m-Y') : '—',
-                    'datetime' => $v ? \Illuminate\Support\Carbon::parse($v)->format('d-m-Y, h:i A') : '—',
+                    'date' => $v ? Carbon::parse($v)->format('d-m-Y') : '—',
+                    'datetime' => $v ? Carbon::parse($v)->format('d-m-Y, h:i A') : '—',
                     'status' => $v !== null && $v !== '' ? Str::headline((string) $v) : '—',
                     default => $v !== null && $v !== '' ? $col['prefix'].(string) $v : '—',
                 };
@@ -738,10 +740,10 @@ class DashboardUi
             if (! $v) {
                 continue;
             }
-            $byDay[\Illuminate\Support\Carbon::parse($v)->format('Y-m-d')][] = (string) data_get($item, $labelField, '');
+            $byDay[Carbon::parse($v)->format('Y-m-d')][] = (string) data_get($item, $labelField, '');
         }
         $weeks = [];
-        $cursor = $start->copy()->startOfWeek(\Illuminate\Support\Carbon::MONDAY);
+        $cursor = $start->copy()->startOfWeek(Carbon::MONDAY);
         while ($cursor->lte($end)) {
             $week = [];
             for ($i = 0; $i < 7; $i++) {
@@ -1187,6 +1189,7 @@ class DashboardUi
                     'neq' => $query->where((string) $column, '!=', $v),
                     default => $query,
                 };
+
                 continue;
             }
             if (is_array($value)) {

@@ -11,7 +11,6 @@ use LaraSlice\Slices\Webhooks\Exceptions\WebhookException;
 use LaraSlice\Slices\Webhooks\Models\WebhookDelivery;
 use LaraSlice\Slices\Webhooks\Models\WebhookEndpoint;
 use LaraSlice\Slices\Webhooks\Services\SsrfValidator;
-use LaraSlice\Slices\Webhooks\Services\WebhookDispatcher;
 use LaraSlice\Slices\Webhooks\Services\WebhookService;
 use LaraSlice\Slices\Webhooks\Services\WebhookSigner;
 use LaraSlice\Tests\TestCase;

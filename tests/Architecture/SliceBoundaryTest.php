@@ -36,7 +36,13 @@ class SliceBoundaryTest extends TestCase
         'Party/Services/PartyService.php' => 'LaraSlice\\Slices\\Users\\Models\\User',
         'Party/Services/PartyActivationService.php' => 'LaraSlice\\Slices\\Users\\Models\\User',
         'Party/Controllers/PartyWebController.php' => 'LaraSlice\\Slices\\Users\\Models\\User',
+        // Surfaced 15 Dec 2026 when Pint converted fully-qualified
+        // references to imports; same identity-cluster decision.
+        'Audit/Controllers/AuditWebController.php' => 'LaraSlice\\Slices\\Users\\Models\\User',
+        'FileMedia/Controllers/MediaWebController.php' => 'LaraSlice\\Slices\\Users\\Models\\User',
+        'Notifications/Models/Notification.php' => 'LaraSlice\\Slices\\Users\\Models\\User',
     ];
+
     public function test_slices_do_not_import_internal_models_of_other_slices(): void
     {
         $slicesDir = realpath(__DIR__.'/../../src/Slices');
@@ -80,6 +86,7 @@ class SliceBoundaryTest extends TestCase
                             $import = ltrim($im[1], '\\');
                             if ((self::KNOWN_DEFERRALS[$relPath] ?? null) === $import) {
                                 $deferredSeen[$relPath] = $import;
+
                                 continue;
                             }
                             $violations[] = "[Boundary Violation] {$relPath}:".($lineNum + 1)." imports internal Model from '{$otherSlice}': {$trimmed}";

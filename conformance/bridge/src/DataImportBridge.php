@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DataImportBridge — the Data Import slice of the LaraSlice
  * conformance bridge: a faithful PHP port of run_dataimport in
@@ -44,10 +45,12 @@ final class DataImportBridge
     ];
 
     private const TRANSFORMS = ['trim', 'lower', 'int', 'date', 'hash-verifier'];
+
     private const MAX_FILE_BYTES = 5242880;
 
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     public static function sanitize(mixed $value): mixed
@@ -62,6 +65,7 @@ final class DataImportBridge
         if ($trimmed !== '' && in_array($trimmed[0], ['=', '+', '-', '@'], true)) {
             return "'".$value;
         }
+
         return $value;
     }
 
@@ -80,8 +84,10 @@ final class DataImportBridge
                     return true;
                 }
             }
+
             return false;
         }
+
         return false;
     }
 
@@ -94,6 +100,7 @@ final class DataImportBridge
         if (count($parts) !== 3 || strlen($parts[0]) !== 4 || strlen($parts[1]) !== 2 || strlen($parts[2]) !== 2) {
             return false;
         }
+
         return checkdate((int) $parts[1], (int) $parts[2], (int) $parts[0]);
     }
 
@@ -146,6 +153,7 @@ final class DataImportBridge
                         "That definition's natural key is not a target field.");
                 }
             }
+
             return null;
         };
         $process = static function (array $defn, array $rows): array {
@@ -172,6 +180,7 @@ final class DataImportBridge
                         $s = is_scalar($value) ? trim((string) $value) : '';
                         if (! preg_match('/^[+-]?\d+$/', $s)) {
                             $rowErrors[] = ['line' => $line, 'field' => $field, 'code' => 'dataimport.invalid_row'];
+
                             continue;
                         }
                         $value = (int) $s;
@@ -181,11 +190,13 @@ final class DataImportBridge
                         }
                         if (! self::validDate($value)) {
                             $rowErrors[] = ['line' => $line, 'field' => $field, 'code' => 'dataimport.invalid_row'];
+
                             continue;
                         }
                     } elseif ($transform === 'hash-verifier') {
                         if ($value !== null && $value !== '' && ! self::meetsFloor($value)) {
                             $rowErrors[] = ['line' => $line, 'field' => $field, 'code' => 'dataimport.verifier_quarantined'];
+
                             continue;
                         }
                     }
@@ -215,6 +226,7 @@ final class DataImportBridge
                     $validRecords[] = $record;
                 }
             }
+
             return [$validRecords, $errors];
         };
 
@@ -227,8 +239,10 @@ final class DataImportBridge
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated',
                         "The operation's actor cannot be resolved."));
+
                     return false;
                 }
+
                 return true;
             };
             if ($op === 'validateDefinition') {
@@ -238,6 +252,7 @@ final class DataImportBridge
                 $err = $validateDefinition($inp['definition'] ?? []);
                 if ($err !== null) {
                     $fail($err);
+
                     continue;
                 }
                 $definitionResult = ['valid' => true];
@@ -249,16 +264,19 @@ final class DataImportBridge
                 if ($defn === null) {
                     $fail(BridgeCommon::envelope('dataimport.unknown_field', 'validation',
                         'That import definition does not exist.'));
+
                     continue;
                 }
                 $err = $validateDefinition($defn);
                 if ($err !== null) {
                     $fail($err);
+
                     continue;
                 }
                 if ((int) ($inp['file_bytes'] ?? 0) > self::MAX_FILE_BYTES) {
                     $fail(BridgeCommon::envelope('dataimport.file_too_large', 'validation',
                         'That file exceeds the maximum size.'));
+
                     continue;
                 }
                 if ($op === 'importCommit') {
@@ -272,6 +290,7 @@ final class DataImportBridge
                     if (! $canEdit) {
                         $fail(BridgeCommon::envelope('dataimport.forbidden', 'forbidden',
                             'That actor may not perform this operation.'));
+
                         continue;
                     }
                 }
@@ -285,6 +304,7 @@ final class DataImportBridge
                         foreach ($keyFields as $f) {
                             $parts[] = (string) ($rec[$f] ?? '');
                         }
+
                         return implode("\x1F", $parts);
                     };
                     $index = [];
@@ -329,6 +349,7 @@ final class DataImportBridge
         if ($firstError !== null) {
             $result['error'] = $firstError;
         }
+
         return $result;
     }
 }

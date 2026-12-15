@@ -372,6 +372,7 @@ final class NavHtml
             if ($class === '') {
                 return $svg;
             }
+
             // Merge the caller's class into the raw svg tag.
             return preg_replace('/<svg\b/', '<svg class="'.e($class).'"', $svg, 1) ?? $svg;
         }

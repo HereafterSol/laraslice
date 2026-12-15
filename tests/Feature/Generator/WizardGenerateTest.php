@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use Illuminate\Filesystem\Filesystem;
 use LaraSlice\Tests\TestCase;
 
 /**
@@ -11,7 +12,7 @@ class WizardGenerateTest extends TestCase
 {
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory(config('laraslice.slices_path'));
+        (new Filesystem)->deleteDirectory(config('laraslice.slices_path'));
         parent::tearDown();
     }
 

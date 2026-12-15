@@ -1,4 +1,5 @@
 <?php
+
 /**
  * WebhooksBridge — the Webhooks slice of the LaraSlice
  * conformance bridge: a faithful PHP port of run_webhooks in
@@ -29,10 +30,12 @@ final class WebhooksBridge
     ];
 
     private const BACKOFF_MS = [60000, 300000, 1500000];
+
     private const REPLAY_WINDOW_MS = 300000;
 
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     private static function ipBlocked(string $ip): bool
@@ -189,13 +192,16 @@ final class WebhooksBridge
             if (is_string($actor) && str_starts_with($actor, 'system:')) {
                 return true;
             }
+
             return ! empty(($actors[$actor] ?? [])['privileged']);
         };
         $actorPrincipal = static function ($actor) {
             if (is_string($actor) && str_starts_with($actor, 'principal:')) {
                 $t = substr($actor, strlen('principal:'));
+
                 return ctype_digit($t) ? (int) $t : $t;
             }
+
             return null;
         };
 
@@ -208,6 +214,7 @@ final class WebhooksBridge
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                     $sync();
+
                     continue;
                 }
                 $inp = $step['input'] ?? [];
@@ -215,21 +222,37 @@ final class WebhooksBridge
                 $target = ($targetId !== null && isset($principals[$targetId])) ? $principals[$targetId] : null;
                 if ($target === null) {
                     $err = BridgeCommon::envelope('webhooks.principal_not_found', 'not-found', 'That principal does not exist.');
-                    $fail($err); $registerResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $registerResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 if (($target['status'] ?? null) !== 'active') {
                     $err = BridgeCommon::conflict('webhooks.principal_not_active', 'Endpoints can be registered only to an active principal.');
-                    $fail($err); $registerResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $registerResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $targetId) {
                     $err = BridgeCommon::envelope('webhooks.forbidden', 'forbidden', 'That actor may not register endpoints for another principal.');
-                    $fail($err); $registerResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $registerResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $events = $inp['events'] ?? null;
                 $secret = $inp['secret'] ?? null;
                 if (! is_array($events) || $events === [] || ! is_string($secret) || $secret === '') {
                     $err = BridgeCommon::validation('webhooks.invalid_input', 'That input is not valid for this operation.');
-                    $fail($err); $registerResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $registerResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $unknown = false;
                 foreach ($events as $e) {
@@ -240,11 +263,19 @@ final class WebhooksBridge
                 }
                 if ($unknown) {
                     $err = BridgeCommon::validation('webhooks.unknown_event', 'That event is not in the catalogue.');
-                    $fail($err); $registerResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $registerResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $err = self::ssrfError($inp['url'] ?? null, $dns, $allowLocal);
                 if ($err !== null) {
-                    $fail($err); $registerResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $registerResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $eid = BridgeCommon::nextId(array_values($endpoints));
                 $endpoints[$eid] = ['id' => $eid, 'user_id' => $targetId, 'url' => $inp['url'],
@@ -259,6 +290,7 @@ final class WebhooksBridge
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                     $sync();
+
                     continue;
                 }
                 $epId = $step['endpoint'] ?? null;
@@ -266,23 +298,27 @@ final class WebhooksBridge
                 if ($ep === null) {
                     $fail(BridgeCommon::envelope('webhooks.not_found', 'not-found', 'That endpoint does not exist.'));
                     $sync();
+
                     continue;
                 }
                 $subjectEp = $ep['id'];
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $ep['user_id']) {
                     $fail(BridgeCommon::envelope('webhooks.forbidden', 'forbidden', 'That actor may not manage this endpoint.'));
                     $sync();
+
                     continue;
                 }
                 $exp = $step['expectedRevision'] ?? null;
                 if ($exp !== null && ! BridgeCommon::validExpectedRevision($exp)) {
                     $fail(BridgeCommon::validation('webhooks.invalid_input', 'The expected revision must be an integer.'));
                     $sync();
+
                     continue;
                 }
                 if ($exp !== null && $exp !== $ep['revision']) {
                     $fail(BridgeCommon::conflict('webhooks.stale_revision', 'The endpoint has changed; re-read and retry.'));
                     $sync();
+
                     continue;
                 }
                 $endpoints[$ep['id']]['status'] = 'disabled';
@@ -294,23 +330,36 @@ final class WebhooksBridge
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                     $sync();
+
                     continue;
                 }
                 $inp = $step['input'] ?? [];
                 $idemKey = $step['idempotencyKey'] ?? null;
                 if ($idemKey !== null && ! BridgeCommon::validIdemKey($idemKey)) {
                     $err = BridgeCommon::validation('webhooks.invalid_input', 'That idempotency key is not valid for this operation.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $event = is_array($inp) ? ($inp['event'] ?? null) : null;
                 $payload = is_array($inp) ? ($inp['payload'] ?? null) : null;
                 if (! in_array($event, self::EVENTS, true)) {
                     $err = BridgeCommon::validation('webhooks.unknown_event', 'That event is not in the catalogue.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 if (! is_string($payload)) {
                     $err = BridgeCommon::validation('webhooks.invalid_input', 'That input is not valid for this operation.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $created = 0;
                 $ids = [];
@@ -341,6 +390,7 @@ final class WebhooksBridge
                         if ($existing['event'] === $event && $existing['payload'] === $payload) {
                             $ids[] = $existing['id'];
                             $subjectDl = $existing['id'];
+
                             continue;
                         }
                         $err = BridgeCommon::conflict('webhooks.idempotency_conflict', 'That idempotency key was already used with a different request.');
@@ -372,12 +422,14 @@ final class WebhooksBridge
                 if ($dl === null) {
                     $fail(BridgeCommon::envelope('webhooks.not_found', 'not-found', 'That delivery does not exist.'));
                     $sync();
+
                     continue;
                 }
                 $subjectDl = $dl['id'];
                 if ($dl['status'] !== 'pending') {
                     $fail(BridgeCommon::conflict('webhooks.delivery_not_pending', 'That delivery is not pending.'));
                     $sync();
+
                     continue;
                 }
                 $inp = $step['input'] ?? [];
@@ -422,6 +474,7 @@ final class WebhooksBridge
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                     $sync();
+
                     continue;
                 }
                 $dlId = $step['delivery'] ?? null;
@@ -429,6 +482,7 @@ final class WebhooksBridge
                 if ($dl === null) {
                     $fail(BridgeCommon::envelope('webhooks.not_found', 'not-found', 'That delivery does not exist.'));
                     $sync();
+
                     continue;
                 }
                 $subjectDl = $dl['id'];
@@ -436,11 +490,13 @@ final class WebhooksBridge
                 if (! $privileged($actor) && $ep !== null && $actorPrincipal($actor) !== $ep['user_id']) {
                     $fail(BridgeCommon::envelope('webhooks.forbidden', 'forbidden', 'That actor may not redrive this delivery.'));
                     $sync();
+
                     continue;
                 }
                 if (! in_array($dl['status'], ['dead', 'failed'], true)) {
                     $fail(BridgeCommon::conflict('webhooks.delivery_not_redrivable', 'Only a dead or failed delivery can be redriven.'));
                     $sync();
+
                     continue;
                 }
                 $dl['status'] = 'pending';
@@ -452,7 +508,7 @@ final class WebhooksBridge
                 $deliveries[$dl['id']] = $dl;
                 $writes++;
             } else {
-                throw new \RuntimeException('unknown webhooks op: ' . var_export($op, true));
+                throw new \RuntimeException('unknown webhooks op: '.var_export($op, true));
             }
             $sync();
         }

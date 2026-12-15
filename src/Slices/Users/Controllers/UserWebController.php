@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 use LaraSlice\Core\Base\BaseSliceWebController;
 use LaraSlice\Core\Contracts\IFormDataService;
 use LaraSlice\Core\Contracts\IListingDataService;
+use LaraSlice\Core\Governance\PolicyAsCode;
+use LaraSlice\Core\Governance\PolicyViolationException;
 use LaraSlice\Core\Security\Access;
 use LaraSlice\Slices\Roles\Models\Permission;
 use LaraSlice\Slices\Roles\Models\Role;
@@ -995,10 +997,10 @@ class UserWebController extends BaseSliceWebController
         ]);
 
         try {
-            \LaraSlice\Core\Governance\PolicyAsCode::assertRuntimeOverridesAllowed([
+            PolicyAsCode::assertRuntimeOverridesAllowed([
                 'mfa_enforcement' => (string) $request->input('mfa_enforcement'),
             ]);
-        } catch (\LaraSlice\Core\Governance\PolicyViolationException $e) {
+        } catch (PolicyViolationException $e) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'control' => $e->control, 'message' => $e->getMessage()], 422);
             }

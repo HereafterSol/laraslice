@@ -100,24 +100,25 @@ class FieldConditionTest extends TestCase
         $this->assertSame('lead.email_id', $fields[0]['fetch_from']);
         $this->assertStringContainsString('data-ls-fetch-from="lead.email_id"', $fields[0]['form']);
     }
-public function test_any_groups_hold_when_one_group_holds(): void
+
+    public function test_any_groups_hold_when_one_group_holds(): void
     {
-        $groups = \LaraSlice\Support\FieldCondition::normalizeGroups([
+        $groups = FieldCondition::normalizeGroups([
             'any' => [
                 ['field' => 'opportunity_from', 'is' => 'Customer'],
                 ['field' => 'party_name', 'not_empty' => true],
             ],
         ], 'contact_display');
 
-        $this->assertTrue(\LaraSlice\Support\FieldCondition::evaluateGroups($groups, ['opportunity_from' => 'Leads', 'party_name' => '15']));
-        $this->assertTrue(\LaraSlice\Support\FieldCondition::evaluateGroups($groups, ['opportunity_from' => 'Customer', 'party_name' => null]));
-        $this->assertFalse(\LaraSlice\Support\FieldCondition::evaluateGroups($groups, ['opportunity_from' => 'Leads', 'party_name' => null]));
+        $this->assertTrue(FieldCondition::evaluateGroups($groups, ['opportunity_from' => 'Leads', 'party_name' => '15']));
+        $this->assertTrue(FieldCondition::evaluateGroups($groups, ['opportunity_from' => 'Customer', 'party_name' => null]));
+        $this->assertFalse(FieldCondition::evaluateGroups($groups, ['opportunity_from' => 'Leads', 'party_name' => null]));
     }
 
     public function test_normalize_is_idempotent_for_normalized_clauses(): void
     {
-        $once = \LaraSlice\Support\FieldCondition::normalize([['field' => 'status', 'is' => 'open']], 'x');
-        $twice = \LaraSlice\Support\FieldCondition::normalize($once, 'x');
+        $once = FieldCondition::normalize([['field' => 'status', 'is' => 'open']], 'x');
+        $twice = FieldCondition::normalize($once, 'x');
 
         $this->assertSame($once, $twice);
     }

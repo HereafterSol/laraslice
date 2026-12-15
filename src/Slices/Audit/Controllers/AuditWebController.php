@@ -12,6 +12,7 @@ use LaraSlice\Core\Security\Access;
 use LaraSlice\Core\Tenancy\TenantManager;
 use LaraSlice\Slices\Audit\Services\AuditChain;
 use LaraSlice\Slices\Audit\Services\AuditListService;
+use LaraSlice\Slices\Users\Models\User;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -95,7 +96,7 @@ class AuditWebController extends Controller
     {
         static $cache = [];
         if (! array_key_exists($id, $cache)) {
-            $user = \LaraSlice\Slices\Users\Models\User::find($id);
+            $user = User::find($id);
             $cache[$id] = $user ? $user->name : 'Former user';
         }
 

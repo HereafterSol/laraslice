@@ -21,6 +21,7 @@ use LaraSlice\Slices\Audit\Exceptions\AuditException;
 class AuditListService
 {
     public const FILTERS = ['actor', 'action', 'entity_kind', 'entity_id', 'at', 'at_from', 'at_to'];
+
     public const MAX_PAGE_SIZE = 100;
 
     /**

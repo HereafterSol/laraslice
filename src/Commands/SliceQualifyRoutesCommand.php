@@ -23,6 +23,7 @@ final class SliceQualifyRoutesCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:qualify-routes {slice? : Only qualify the slice with this name} {--dry-run : Report what would change without writing} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Qualify nested slices\' route names with their path prefix so same-named slices stop sharing route names.';

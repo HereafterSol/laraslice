@@ -55,6 +55,6 @@ class AliasRedirectGuardTest extends TestCase
         $this->assertStringContainsString("Route::redirect('contacts/{id}', '/crm/contacts/{id}')->where('id', '[0-9]+');", $routes);
         $this->assertStringContainsString("Route::redirect('contacts/{id}/edit', '/crm/contacts/{id}/edit')->where('id', '[0-9]+');", $routes);
         $this->assertStringNotContainsString('{any}', $routes);
-        $this->assertStringNotContainsString(".*", $routes);
+        $this->assertStringNotContainsString('.*', $routes);
     }
 }

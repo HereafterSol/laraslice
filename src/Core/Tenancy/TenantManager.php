@@ -5,6 +5,7 @@ namespace LaraSlice\Core\Tenancy;
 use Closure;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Session;
+use LaraSlice\Core\Security\Access;
 
 class TenantManager
 {
@@ -118,9 +119,9 @@ class TenantManager
         }
 
         try {
-            if (\LaraSlice\Core\Security\Access::isSuperAdmin($user)
-                || (\LaraSlice\Core\Security\Access::isSuperDev($user)
-                    && \LaraSlice\Core\Security\Access::superDevScope() === 'all')) {
+            if (Access::isSuperAdmin($user)
+                || (Access::isSuperDev($user)
+                    && Access::superDevScope() === 'all')) {
                 return true;
             }
         } catch (\Throwable) {

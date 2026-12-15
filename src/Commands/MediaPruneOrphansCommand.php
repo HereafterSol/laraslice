@@ -18,6 +18,7 @@ class MediaPruneOrphansCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'media:prune-orphans
         {--dry-run : Report orphans without removing anything} {--json : Emit one JSON object instead of text}';
 

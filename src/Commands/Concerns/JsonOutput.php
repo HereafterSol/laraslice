@@ -50,7 +50,7 @@ trait JsonOutput
     protected function beginJson(): void
     {
         if ($this->wantsJson()) {
-            $this->output->setVerbosity(\Symfony\Component\Console\Output\OutputInterface::VERBOSITY_QUIET);
+            $this->output->setVerbosity(OutputInterface::VERBOSITY_QUIET);
         }
     }
 
@@ -59,7 +59,7 @@ trait JsonOutput
     {
         $this->output->writeln(
             (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            \Symfony\Component\Console\Output\OutputInterface::VERBOSITY_QUIET
+            OutputInterface::VERBOSITY_QUIET
         );
 
         return $exit;

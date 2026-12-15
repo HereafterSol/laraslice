@@ -3,9 +3,9 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Generator\SliceAlterer;
 use Throwable;
@@ -44,6 +44,7 @@ final class SliceAlterCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:alter
                             {slice : Slice name (or use --path for a specific twin)}
                             {--path= : Explicit slice directory (disambiguates name twins)}

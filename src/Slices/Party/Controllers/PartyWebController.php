@@ -10,10 +10,12 @@ use Illuminate\View\View;
 use LaraSlice\Core\Security\Access;
 use LaraSlice\Slices\Party\Exceptions\PartyException;
 use LaraSlice\Slices\Party\Models\Party;
-use LaraSlice\Slices\Party\Services\PartyService;
+use LaraSlice\Slices\Party\Models\PartyMembership;
 // KNOWN-DEFERRED boundary coupling (owner hybrid decision,
 // 10 Dec 2026): Party→Users imports stay until the identity
 // decision at INSANIFI start. See SliceBoundaryTest deferrals.
+use LaraSlice\Slices\Party\Models\PartyPrincipal;
+use LaraSlice\Slices\Party\Services\PartyService;
 use LaraSlice\Slices\Users\Models\User;
 
 /**
@@ -81,10 +83,10 @@ class PartyWebController extends Controller
             if ($party->principalLink) {
                 throw PartyException::conflict('party.link_conflict', 'This party is already linked to a principal.');
             }
-            if (\LaraSlice\Slices\Party\Models\PartyPrincipal::where('principal_id', (int) $request->input('user_id'))->exists()) {
+            if (PartyPrincipal::where('principal_id', (int) $request->input('user_id'))->exists()) {
                 throw PartyException::conflict('party.link_conflict', 'That principal is already linked to a party.');
             }
-            \LaraSlice\Slices\Party\Models\PartyPrincipal::create([
+            PartyPrincipal::create([
                 'party_id' => $party->id,
                 'principal_id' => (int) $request->input('user_id'),
                 'revision' => 1,
@@ -99,7 +101,7 @@ class PartyWebController extends Controller
     public function revokeMembership(Request $request, int $id, int $membershipId): RedirectResponse
     {
         $this->requirePermission($request, 'party.manage');
-        $membership = \LaraSlice\Slices\Party\Models\PartyMembership::where('id', $membershipId)
+        $membership = PartyMembership::where('id', $membershipId)
             ->where(function ($q) use ($id) {
                 $q->where('container_party_id', $id)->orWhere('member_party_id', $id);
             })->first();

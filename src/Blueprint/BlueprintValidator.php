@@ -5,6 +5,7 @@ namespace LaraSlice\Blueprint;
 use Illuminate\Support\Str;
 use LaraSlice\Generator\BladeSafeText;
 use LaraSlice\Schema\FieldType;
+use LaraSlice\Support\DataTableRows;
 
 final class BlueprintValidator
 {
@@ -23,7 +24,7 @@ final class BlueprintValidator
      * is an alias so validator, renderer and Studio
      * pickers can never drift apart again.
      */
-    public const ALLOWED_FORMATTERS = \LaraSlice\Support\DataTableRows::FORMATTERS;
+    public const ALLOWED_FORMATTERS = DataTableRows::FORMATTERS;
 
     /** @param array<string, mixed> $blueprint
      * @return array<string, mixed> Validated blueprint.
@@ -975,6 +976,7 @@ final class BlueprintValidator
                     && ! str_starts_with($child, 'env:')
                     && ! preg_match('/^\$\{[A-Z0-9_]+\}$/', trim($child))) {
                     $errors[] = "E_SECRET_LITERAL: {$childPath} holds a literal secret. Use a secret:// reference instead — declarations never contain credentials.";
+
                     continue;
                 }
             }

@@ -18,6 +18,7 @@ use Throwable;
 final class BlueprintApplyCommand extends Command
 {
     use JsonOutput, PromptsSafely;
+
     protected $signature = 'slice:blueprint:apply
                             {path : Path to a validated .json, .yaml, or .yml blueprint}
                             {--plan-hash= : SHA-256 plan hash shown by slice:blueprint:plan}

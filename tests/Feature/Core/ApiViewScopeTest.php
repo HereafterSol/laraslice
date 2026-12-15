@@ -9,11 +9,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 use LaraSlice\Core\Base\BaseFilter;
 use LaraSlice\Core\Base\BaseFormBusinessObject;
 use LaraSlice\Core\Base\BaseSliceApiController;
 use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Contracts\IBusinessObject;
+use LaraSlice\Core\Contracts\IFormDataService;
+use LaraSlice\Core\Contracts\IListingDataService;
 use LaraSlice\Slices\Users\Models\User;
 use LaraSlice\Tests\TestCase;
 
@@ -107,7 +110,7 @@ final class ApiViewScopeTest extends TestCase
     }
 
     /** @return list<int> the ids in a getList response, ascending */
-    private function listedIds(\Illuminate\Testing\TestResponse $response): array
+    private function listedIds(TestResponse $response): array
     {
         $ids = array_map(fn ($item) => (int) $item['id'], $response->json('items') ?? []);
         sort($ids);
@@ -263,7 +266,7 @@ final class ScopeProbeApiController extends BaseSliceApiController
         return app(ScopeProbeService::class)->manifestArray();
     }
 
-    protected function getService(): \LaraSlice\Core\Contracts\IFormDataService&\LaraSlice\Core\Contracts\IListingDataService
+    protected function getService(): IFormDataService&IListingDataService
     {
         return app(ScopeProbeService::class);
     }

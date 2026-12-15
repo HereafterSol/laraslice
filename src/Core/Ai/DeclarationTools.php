@@ -247,6 +247,7 @@ final class DeclarationTools
             $proposedHandles[] = $handle;
             if (! isset($existingModels[$handle])) {
                 $entries[] = ['kind' => 'model_added', 'path' => "models.{$handle}", 'detail' => "Model {$handle} (table {$model['table']}) is new."];
+
                 continue;
             }
             $existingFields = [];

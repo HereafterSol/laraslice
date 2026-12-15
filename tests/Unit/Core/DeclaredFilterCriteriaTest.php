@@ -5,6 +5,7 @@ namespace LaraSlice\Tests\Unit\Core;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Eloquent\Model;
 use LaraSlice\Core\Base\BaseFilter;
+use LaraSlice\Core\Base\BaseListingBusinessObject;
 use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Contracts\IBusinessObject;
 use PHPUnit\Framework\TestCase;
@@ -98,7 +99,7 @@ class WidgetService extends BaseSliceService
     }
 }
 
-class WidgetListing extends \LaraSlice\Core\Base\BaseListingBusinessObject
+class WidgetListing extends BaseListingBusinessObject
 {
     public function __construct(public ?string $title = null) {}
 }

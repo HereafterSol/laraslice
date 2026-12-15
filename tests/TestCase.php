@@ -3,6 +3,7 @@
 namespace LaraSlice\Tests;
 
 use BladeUI\Icons\BladeIconsServiceProvider;
+use Illuminate\Support\Facades\File;
 use LaraSlice\LaraSliceServiceProvider;
 use LaraSlice\Slices\Roles\Models\Permission;
 use LaraSlice\Slices\Roles\Models\Role;
@@ -97,7 +98,7 @@ abstract class TestCase extends Orchestra
         // never inherit a previous run's leftovers.
         $slicesPath = self::isolatedSlicesPath();
         if (is_dir($slicesPath)) {
-            \Illuminate\Support\Facades\File::deleteDirectory($slicesPath);
+            File::deleteDirectory($slicesPath);
         }
     }
 

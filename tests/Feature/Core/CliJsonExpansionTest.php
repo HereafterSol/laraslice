@@ -4,6 +4,7 @@ namespace LaraSlice\Tests\Feature\Core;
 
 use Illuminate\Support\Facades\Artisan;
 use LaraSlice\Tests\TestCase;
+use Symfony\Component\Console\Command\Command;
 
 /**
  * Round 2 WS4: --json expansion beyond the core twelve.
@@ -21,7 +22,7 @@ class CliJsonExpansionTest extends TestCase
 {
     private const EXCEPTIONS = ['laraslice:mcp', 'slice:wizard', 'slice:port', 'slice:audit-export'];
 
-    /** @return array<string, \Symfony\Component\Console\Command\Command> */
+    /** @return array<string, Command> */
     private function ourCommands(): array
     {
         $ours = [];

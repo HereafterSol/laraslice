@@ -10,6 +10,7 @@ use LaraSlice\Core\Security\Access;
 use LaraSlice\Slices\FileMedia\Contracts\ImageVariantGenerator;
 use LaraSlice\Slices\FileMedia\Contracts\VirusScanner;
 use LaraSlice\Slices\FileMedia\Exceptions\MediaException;
+use LaraSlice\Slices\FileMedia\Jobs\GenerateMediaVariant;
 use LaraSlice\Slices\FileMedia\Models\MediaRecord;
 
 /**
@@ -180,7 +181,7 @@ class MediaService
         if ($parent === null && $record->isPreviewable()
             && MediaSettings::bool('auto_variant', (bool) config('laraslice.media.auto_variant', true))
             && ! $this->variants instanceof NullImageVariantGenerator) {
-            \LaraSlice\Slices\FileMedia\Jobs\GenerateMediaVariant::dispatch($record->id, 'thumb');
+            GenerateMediaVariant::dispatch($record->id, 'thumb');
         }
 
         return $record;

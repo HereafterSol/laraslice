@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
+use LaraSlice\Core\Security\Access;
 use LaraSlice\Slices\Auth\Services\AuthSliceService;
 use LaraSlice\Slices\Auth\Services\LoginAttemptService;
 use LaraSlice\Slices\Users\Models\User;
@@ -645,7 +646,7 @@ class AuthWebController extends Controller
     protected function markMfaVerified(): void
     {
         session(['mfa_verified_at' => now()->timestamp]);
-        \LaraSlice\Core\Security\Access::markStepUp();
+        Access::markStepUp();
     }
 
     protected function hasEnrolledFactor(User $user): bool

@@ -92,7 +92,8 @@ final class SliceName
     /**
      * Return the namespace segment for a domain name (e.g. "Human Resources" -> "HumanResources").
      */
-    public static function domainSegment(string $domain): string    {
+    public static function domainSegment(string $domain): string
+    {
         $domain = trim($domain);
         if (preg_match('/^[A-Za-z][A-Za-z0-9]*$/', $domain)) {
             $segment = ucfirst($domain);

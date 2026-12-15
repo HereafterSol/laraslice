@@ -15,9 +15,7 @@ use LaraSlice\Slices\Audit\Services\AuditListService;
  */
 class AuditApiController extends Controller
 {
-    public function __construct(protected AuditListService $listService)
-    {
-    }
+    public function __construct(protected AuditListService $listService) {}
 
     /** GET /api/audit */
     public function index(Request $request): JsonResponse

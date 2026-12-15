@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Ai;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Ai\AiEngine;
@@ -64,7 +65,7 @@ class CopilotRoutingTest extends TestCase
 
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory($this->slicePath);
+        (new Filesystem)->deleteDirectory($this->slicePath);
         if ($this->seatScript !== null) {
             @unlink($this->seatScript);
         }

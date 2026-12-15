@@ -1,4 +1,5 @@
 <?php
+
 /**
  * PartyBridge — the Party slice of the LaraSlice conformance
  * bridge: a faithful PHP port of run_party in the standard's
@@ -18,6 +19,7 @@ final class PartyBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     private const TRANSITIONS = [
@@ -120,18 +122,20 @@ final class PartyBridge
             $op = $step['op'] ?? null;
             $actor = $step['actor'] ?? null;
             $gated = BridgeCommon::validActorForm($actor);
-            if (!$gated) {
+            if (! $gated) {
                 $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                 $sync();
+
                 continue;
             }
 
             if ($op === 'createParty') {
                 $inp = $step['input'] ?? [];
                 $ptype = $inp['type'] ?? null;
-                if (!in_array($ptype, ['person', 'organization'], true)) {
+                if (! in_array($ptype, ['person', 'organization'], true)) {
                     $fail(BridgeCommon::validation('party.invalid_type', "A party's type must be person or organization."));
                     $sync();
+
                     continue;
                 }
                 $linkPrincipal = $inp['linkPrincipal'] ?? null;
@@ -139,6 +143,7 @@ final class PartyBridge
                     if ($ptype !== 'person') {
                         $fail(BridgeCommon::validation('party.link_requires_person', 'Only a Person party can link to a principal.'));
                         $sync();
+
                         continue;
                     }
                     $conflict = false;
@@ -151,6 +156,7 @@ final class PartyBridge
                     if ($conflict) {
                         $fail(BridgeCommon::conflict('party.link_conflict', 'That principal is already linked to a party.'));
                         $sync();
+
                         continue;
                     }
                 }
@@ -159,7 +165,7 @@ final class PartyBridge
                 $row = array_merge($row, [
                     'id' => $pid, 'type' => $ptype, 'subtype' => $inp['subtype'] ?? null,
                     'name' => $inp['name'] ?? '', 'status' => 'active',
-                    'is_tenant' => !empty($inp['isTenant']), 'revision' => 1,
+                    'is_tenant' => ! empty($inp['isTenant']), 'revision' => 1,
                     'created_at' => $now, 'created_by' => $actor,
                     'updated_at' => $now, 'updated_by' => $actor,
                     'status_actor' => $actor, 'status_changed_at' => $now,
@@ -181,16 +187,18 @@ final class PartyBridge
                 if ($row === null) {
                     $fail(BridgeCommon::envelope('party.not_found', 'not-found', 'That party does not exist.'));
                     $sync();
+
                     continue;
                 }
                 if ($row['type'] !== 'person') {
                     $fail(BridgeCommon::validation('party.link_requires_person', 'Only a Person party can link to a principal.'));
                     $sync();
+
                     continue;
                 }
                 $principal = $step['principal'] ?? null;
                 $conflict = isset($links[$row['id']]);
-                if (!$conflict) {
+                if (! $conflict) {
                     foreach ($links as $l) {
                         if (($l['principal_id'] ?? null) === $principal) {
                             $conflict = true;
@@ -201,6 +209,7 @@ final class PartyBridge
                 if ($conflict) {
                     $fail(BridgeCommon::conflict('party.link_conflict', 'That party or principal is already linked.'));
                     $sync();
+
                     continue;
                 }
                 $lr = self::linkDefaults();
@@ -217,23 +226,27 @@ final class PartyBridge
                 if ($row === null) {
                     $fail(BridgeCommon::envelope('party.not_found', 'not-found', 'That party does not exist.'));
                     $sync();
+
                     continue;
                 }
                 $to = $step['to'] ?? null;
-                if (!in_array($row['status'] . '|' . $to, self::TRANSITIONS, true)) {
+                if (! in_array($row['status'].'|'.$to, self::TRANSITIONS, true)) {
                     $fail(BridgeCommon::conflict('party.illegal_transition', 'That lifecycle transition is not permitted.'));
                     $sync();
+
                     continue;
                 }
                 $exp = $step['expectedRevision'] ?? null;
                 if ($exp !== null && $exp !== $row['revision']) {
                     $fail(BridgeCommon::conflict('party.revision_conflict', 'The party has changed since it was read.'));
                     $sync();
+
                     continue;
                 }
                 if ($to === 'purged' && empty(($step['input'] ?? [])['retentionSatisfied'])) {
                     $fail(BridgeCommon::conflict('party.retention_unmet', 'The retention condition for purge does not hold.'));
                     $sync();
+
                     continue;
                 }
                 $row['status'] = $to;
@@ -261,11 +274,13 @@ final class PartyBridge
                 if ($container === null || $member === null) {
                     $fail(BridgeCommon::envelope('party.not_found', 'not-found', 'Both parties of a membership must exist.'));
                     $sync();
+
                     continue;
                 }
-                if (!self::relationshipOk($inp['relationship'] ?? null)) {
+                if (! self::relationshipOk($inp['relationship'] ?? null)) {
                     $fail(BridgeCommon::validation('party.relationship_invalid', 'That relationship is outside the bounded vocabulary.'));
                     $sync();
+
                     continue;
                 }
                 $vf = $inp['validFrom'] ?? null;
@@ -273,6 +288,7 @@ final class PartyBridge
                 if ($vf !== null && $vt !== null && $vt <= $vf) {
                     $fail(BridgeCommon::validation('party.invalid_window', 'The validity window closes before it opens.'));
                     $sync();
+
                     continue;
                 }
                 $mid = BridgeCommon::nextId(array_values($memberships));
@@ -295,17 +311,20 @@ final class PartyBridge
                 if ($mr === null) {
                     $fail(BridgeCommon::envelope('party.membership_not_found', 'not-found', 'That membership does not exist.'));
                     $sync();
+
                     continue;
                 }
                 $exp = $step['expectedRevision'] ?? null;
                 if ($exp !== null && $exp !== $mr['revision']) {
                     $fail(BridgeCommon::conflict('party.revision_conflict', 'The membership has changed since it was read.'));
                     $sync();
+
                     continue;
                 }
                 if ($mr['status'] === 'revoked') {
                     $fail(BridgeCommon::conflict('party.membership_revoked', 'That membership is already revoked.'));
                     $sync();
+
                     continue;
                 }
                 $mr['status'] = 'revoked';
@@ -322,6 +341,7 @@ final class PartyBridge
                 if ($row === null) {
                     $fail(BridgeCommon::envelope('party.not_found', 'not-found', 'That party does not exist.'));
                     $sync();
+
                     continue;
                 }
                 $actorParty = null;
@@ -348,12 +368,13 @@ final class PartyBridge
                         }
                     }
                 }
-                if (!$live) {
+                if (! $live) {
                     $denials++;
                     $subject = $row['id'];
                     $lastDelegation = ['actor' => $actor, 'on_behalf_of_party_id' => $row['id'], 'applied' => false];
                     $fail(BridgeCommon::envelope('party.delegation_denied', 'forbidden', 'No live relationship grants acting for that party.'));
                     $sync();
+
                     continue;
                 }
                 $row['name'] = ($step['input'] ?? [])['name'] ?? $row['name'];
@@ -369,17 +390,20 @@ final class PartyBridge
                 if ($row === null) {
                     $fail(BridgeCommon::envelope('party.not_found', 'not-found', 'That party does not exist.'));
                     $sync();
+
                     continue;
                 }
                 $inp = $step['input'] ?? [];
-                if (array_key_exists('isTenant', $inp) && !empty($inp['isTenant']) !== !empty($row['is_tenant'])) {
+                if (array_key_exists('isTenant', $inp) && ! empty($inp['isTenant']) !== ! empty($row['is_tenant'])) {
                     $fail(BridgeCommon::validation('party.scope_immutable', "A party's scope identity cannot change by ordinary update."));
                     $sync();
+
                     continue;
                 }
                 if (array_key_exists('name', $inp) && in_array($row['status'], ['anonymised', 'purged'], true)) {
                     $fail(BridgeCommon::conflict('party.immutable_tombstone', 'An anonymised or purged party cannot be edited.'));
                     $sync();
+
                     continue;
                 }
                 if (array_key_exists('name', $inp)) {
@@ -392,7 +416,7 @@ final class PartyBridge
                 $writes++;
                 $subject = $row['id'];
             } else {
-                throw new \RuntimeException('unknown party op: ' . var_export($op, true));
+                throw new \RuntimeException('unknown party op: '.var_export($op, true));
             }
             $sync();
         }

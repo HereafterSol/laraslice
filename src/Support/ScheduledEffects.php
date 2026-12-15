@@ -225,6 +225,7 @@ final class ScheduledEffects
                 $form = $service->getItemById($id);
                 if ($form === null) {
                     $skipped++;
+
                     continue;
                 }
                 $host->apply($form);

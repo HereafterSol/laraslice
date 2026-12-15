@@ -1,4 +1,5 @@
 <?php
+
 /**
  * SettingsBridge — the Settings slice of the LaraSlice
  * conformance bridge: a faithful PHP port of run_settings in
@@ -19,14 +20,16 @@ final class SettingsBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
+
     private array $catalogue = [];
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
     {
         $this->persist = $persist;
         $given = $vector['given'] ?? [];
-        $givenObj = $vectorObj->given ?? new stdClass();
+        $givenObj = $vectorObj->given ?? new stdClass;
         $clock = new BridgeClock(is_array($given) ? $given : []);
 
         // Catalogue and seeded rows are built from the OBJECT
@@ -73,18 +76,18 @@ final class SettingsBridge
         $steps = $given['steps'] ?? [];
         $stepsObj = isset($givenObj->steps) && is_array($givenObj->steps) ? $givenObj->steps : [];
         foreach ($steps as $i => $step) {
-            $stepObj = $stepsObj[$i] ?? new stdClass();
+            $stepObj = $stepsObj[$i] ?? new stdClass;
             $now = $clock->step($step);
             $op = $step['op'] ?? null;
             if ($op === 'get') {
                 $key = $step['setting'] ?? null;
                 $pid = $step['principal'] ?? null;
-                if (!$anchorSet) {
+                if (! $anchorSet) {
                     $anchor = $pid;
                     $anchorSet = $pid !== null;
                 }
                 $cat = $key !== null ? ($this->catalogue[$key] ?? null) : null;
-                if ($cat === null || !empty($cat['secret'])) {
+                if ($cat === null || ! empty($cat['secret'])) {
                     $err = BridgeCommon::validation('settings.undeclared_key', 'That setting is not declared.');
                     $noteError($err);
                     $res = ['error' => $err];
@@ -104,13 +107,15 @@ final class SettingsBridge
                     $noteError($err);
                     $allStepResults[] = ['error' => $err];
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
-                if (!empty($cat['secret'])) {
+                if (! empty($cat['secret'])) {
                     $err = BridgeCommon::validation('settings.secret_requires_secret_write', 'That key holds a secret; write it as a secret.');
                     $noteError($err);
                     $allStepResults[] = ['error' => $err];
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $rawValue = property_exists($stepObj, 'value')
@@ -121,6 +126,7 @@ final class SettingsBridge
                     $noteError($err);
                     $allStepResults[] = ['error' => $err];
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $ck = self::ck((string) $scopeKind, $scopeKey, (string) $key);
@@ -131,6 +137,7 @@ final class SettingsBridge
                     $allStepResults[] = ['error' => $err];
                     unset($rowsNow);
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 if (isset($rowsNow[$ck])) {
@@ -166,17 +173,18 @@ final class SettingsBridge
             } elseif ($op === 'setSecret') {
                 $key = $step['secret'] ?? null;
                 $scopeKind = $step['scope'] ?? 'system';
-                if ($key === null || !isset($this->catalogue[$key])) {
+                if ($key === null || ! isset($this->catalogue[$key])) {
                     $err = BridgeCommon::validation('settings.undeclared_key', 'That setting is not declared.');
                     $noteError($err);
                     $allStepResults[] = ['error' => $err];
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
-                $skey = $scopeKind . "\0" . $key;
+                $skey = $scopeKind."\0".$key;
                 $prev = $this->world['secrets'][$skey] ?? null;
                 $this->world['secrets'][$skey] = [
-                    'secret_ref' => 'secret:' . $scopeKind . ':' . $key,
+                    'secret_ref' => 'secret:'.$scopeKind.':'.$key,
                     'created_at' => $prev !== null ? $prev['created_at'] : $now,
                     'created_by' => $prev !== null ? $prev['created_by'] : ($step['actor'] ?? null),
                     'updated_at' => $now,
@@ -189,13 +197,14 @@ final class SettingsBridge
             } elseif ($op === 'listSettings') {
                 $scopeKind = $step['scope'] ?? 'system';
                 $filtPresent = property_exists($stepObj, 'filter');
-                $filtIsObj = !$filtPresent || $stepObj->filter instanceof stdClass;
+                $filtIsObj = ! $filtPresent || $stepObj->filter instanceof stdClass;
                 $filt = $step['filter'] ?? [];
-                if (!$filtIsObj || !is_array($filt)) {
+                if (! $filtIsObj || ! is_array($filt)) {
                     $err = BridgeCommon::validation('settings.invalid_input', 'That filter is not valid for this list.');
                     $noteError($err);
                     $allStepResults[] = ['error' => $err];
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $undeclared = false;
@@ -210,6 +219,7 @@ final class SettingsBridge
                     $noteError($err);
                     $allStepResults[] = ['error' => $err];
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $keySet = [];
@@ -234,11 +244,11 @@ final class SettingsBridge
             } elseif ($op === 'secretExists') {
                 $key = $step['secret'] ?? null;
                 $scopeKind = $step['scope'] ?? 'system';
-                $res = ['exists' => isset($this->world['secrets'][$scopeKind . "\0" . $key])];
+                $res = ['exists' => isset($this->world['secrets'][$scopeKind."\0".$key])];
                 $result['existence_check'] = $res;
                 $allStepResults[] = $res;
             } else {
-                throw new \RuntimeException('unknown settings op: ' . json_encode($op));
+                throw new \RuntimeException('unknown settings op: '.json_encode($op));
             }
             $this->world = ($this->persist)($this->world);
         }
@@ -248,16 +258,16 @@ final class SettingsBridge
         }
         foreach ($getResults as [$pid, $res, $afterDel]) {
             if ($afterDel && $pid === $anchor) {
-                if (!array_key_exists('after_delete_principal_row', $result)) {
+                if (! array_key_exists('after_delete_principal_row', $result)) {
                     $result['after_delete_principal_row'] = $res;
                 }
             } elseif ($pid === $anchor) {
-                $name = 'for_principal_' . self::pyStr($pid);
-                if (!array_key_exists($name, $result)) {
+                $name = 'for_principal_'.self::pyStr($pid);
+                if (! array_key_exists($name, $result)) {
                     $result[$name] = $res;
                 }
             } else {
-                if (!array_key_exists('for_other_principal', $result)) {
+                if (! array_key_exists('for_other_principal', $result)) {
                     $result['for_other_principal'] = $res;
                 }
             }
@@ -280,7 +290,7 @@ final class SettingsBridge
         unset($result['_list_keys']);
         $secretKeys = [];
         foreach ($this->catalogue as $k => $c) {
-            if (!empty($c['secret'])) {
+            if (! empty($c['secret'])) {
                 $secretKeys[] = $k;
             }
         }
@@ -294,6 +304,7 @@ final class SettingsBridge
         }
         $result['secret_value_returned'] = $returned;
         $result['secret_ref_returned'] = str_contains($blob, 'secret:');
+
         return $result;
     }
 
@@ -312,6 +323,7 @@ final class SettingsBridge
         if ($row !== null && ($row['deleted_at'] ?? null) === null) {
             return ['value' => self::typed($row['value'] ?? null, $cat['value_type'] ?? null), 'source' => 'system'];
         }
+
         return ['value' => $cat['default'] ?? null, 'source' => 'default'];
     }
 
@@ -330,6 +342,7 @@ final class SettingsBridge
             } else {
                 return null;
             }
+
             return floor($f) === $f ? (int) $f : $f;
         }
         if ($valueType === 'boolean') {
@@ -344,10 +357,13 @@ final class SettingsBridge
                 if ($parsedObj instanceof stdClass || is_array($parsedObj)) {
                     return BridgeCommon::fromObjectForm($parsedObj);
                 }
+
                 return null;
             }
+
             return null;
         }
+
         return $value;
     }
 
@@ -364,6 +380,7 @@ final class SettingsBridge
         if (is_bool($v)) {
             return $v ? 'True' : 'False';
         }
+
         return (string) $v;
     }
 }

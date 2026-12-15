@@ -174,6 +174,7 @@ final class EnvironmentDrift
 
             if ($changes === []) {
                 $counts['matched']++;
+
                 continue;
             }
 

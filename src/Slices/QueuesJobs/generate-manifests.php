@@ -1,11 +1,12 @@
 <?php
 
+use Symfony\Component\Yaml\Yaml;
+
 /**
  * Regenerate slice.yaml + slice.json from manifest.source.php.
  * Usage: php src/Slices/QueuesJobs/generate-manifests.php
  * Run from anywhere; paths resolve relative to this file.
  */
-
 $dir = __DIR__;
 $manifest = require $dir.'/manifest.source.php';
 
@@ -14,8 +15,8 @@ file_put_contents(
     json_encode($manifest, JSON_UNESCAPED_SLASHES)."\n"
 );
 
-if (class_exists(\Symfony\Component\Yaml\Yaml::class)) {
-    file_put_contents($dir.'/slice.yaml', \Symfony\Component\Yaml\Yaml::dump($manifest, 6, 2));
+if (class_exists(Yaml::class)) {
+    file_put_contents($dir.'/slice.yaml', Yaml::dump($manifest, 6, 2));
 } else {
     // Fallback: minimal YAML emitter for this manifest's shape
     // (scalars, lists, nested maps) when symfony/yaml is absent.
@@ -58,7 +59,7 @@ if (class_exists(\Symfony\Component\Yaml\Yaml::class)) {
                 : (preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/', (string) $k)
                     && ! in_array(strtolower((string) $k),
                         ['y', 'n', 'yes', 'no', 'on', 'off', 'true',
-                         'false', 'null', '~'], true)
+                            'false', 'null', '~'], true)
                     ? (string) $k : $scalar((string) $k));
             if (is_array($v) && $v !== []) {
                 $out .= $isList ? $pad."-\n".$emit($v, $indent + 2) : $pad.$key.":\n".$emit($v, $indent + 2);

@@ -3,8 +3,8 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Str;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\ManifestRepository;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Porting\SlicePortService;
@@ -15,6 +15,7 @@ class SliceRepairCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:repair
                             {slice? : Repair only this slice}
                             {--dry-run : List the files that would change without writing them}

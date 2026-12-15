@@ -4,6 +4,7 @@ namespace LaraSlice\Generator;
 
 use Illuminate\Support\Str;
 use LaraSlice\Schema\FieldType;
+use LaraSlice\Support\FieldCondition;
 
 /**
  * Turns the field definitions given to SliceGenerator (CLI, Slice Studio, blueprints) into
@@ -149,9 +150,9 @@ final class FieldDefinitionNormalizer
                             // the shape both evaluators (PHP
                             // normalizeGroups, the JS mirror)
                             // read natively.
-                            $behaviour[$behaviourKey] = ['any' => \LaraSlice\Support\FieldCondition::normalizeGroups($definition[$behaviourKey], $name)];
+                            $behaviour[$behaviourKey] = ['any' => FieldCondition::normalizeGroups($definition[$behaviourKey], $name)];
                         } else {
-                            $behaviour[$behaviourKey] = \LaraSlice\Support\FieldCondition::normalize($definition[$behaviourKey], $name);
+                            $behaviour[$behaviourKey] = FieldCondition::normalize($definition[$behaviourKey], $name);
                         }
                     } catch (\InvalidArgumentException $e) {
                         throw new SliceFieldDefinitionException($e->getMessage());
@@ -170,9 +171,9 @@ final class FieldDefinitionNormalizer
                 }
                 try {
                     if (is_array($definition['stamp_when']['when']) && isset($definition['stamp_when']['when']['any'])) {
-                        $stampGroups = ['any' => \LaraSlice\Support\FieldCondition::normalizeGroups($definition['stamp_when']['when'], $name)];
+                        $stampGroups = ['any' => FieldCondition::normalizeGroups($definition['stamp_when']['when'], $name)];
                     } else {
-                        $stampGroups = \LaraSlice\Support\FieldCondition::normalize($definition['stamp_when']['when'], $name);
+                        $stampGroups = FieldCondition::normalize($definition['stamp_when']['when'], $name);
                     }
                 } catch (\InvalidArgumentException $e) {
                     throw new SliceFieldDefinitionException($e->getMessage());

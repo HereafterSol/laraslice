@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Core;
 
+use Illuminate\Support\Facades\Route;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Core\Metadata\MetadataProjector;
@@ -404,8 +405,8 @@ final class MetadataProjectionTest extends TestCase
 
     public function test_endpoints_are_registered_and_gated_by_studio_access(): void
     {
-        $this->assertTrue(\Illuminate\Support\Facades\Route::has('laraslice.studio.metadata'));
-        $this->assertTrue(\Illuminate\Support\Facades\Route::has('laraslice.studio.metadata_slice'));
+        $this->assertTrue(Route::has('laraslice.studio.metadata'));
+        $this->assertTrue(Route::has('laraslice.studio.metadata_slice'));
 
         // Guests are refused before the gate (auth middleware).
         $this->getJson('/laraslice/studio/metadata')->assertUnauthorized();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * adapter.php — the LaraSlice conformance bridge adapter.
  *
@@ -34,22 +35,23 @@
 declare(strict_types=1);
 
 $frameworkRoot = dirname(__DIR__, 2);
-require $frameworkRoot . '/vendor/autoload.php';
+require $frameworkRoot.'/vendor/autoload.php';
 
 // BridgeCommon.php defines two classes (BridgeCommon and
 // BridgeClock); load it directly, autoload the rest by name.
-require __DIR__ . '/src/BridgeCommon.php';
+require __DIR__.'/src/BridgeCommon.php';
 
 spl_autoload_register(function (string $class): void {
     $prefix = 'LaraSlice\\Bridge\\';
     if (str_starts_with($class, $prefix)) {
-        $file = __DIR__ . '/src/' . substr($class, strlen($prefix)) . '.php';
+        $file = __DIR__.'/src/'.substr($class, strlen($prefix)).'.php';
         if (is_file($file)) {
             require $file;
         }
     }
 });
 
+use BladeUI\Icons\BladeIconsServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -59,31 +61,35 @@ use LaraSlice\Bridge\AuthBridge;
 use LaraSlice\Bridge\BridgeCommon;
 use LaraSlice\Bridge\BrownfieldBridge;
 use LaraSlice\Bridge\CrossBridge;
+use LaraSlice\Bridge\DataImportBridge;
 use LaraSlice\Bridge\ExportBridge;
+use LaraSlice\Bridge\FileMediaBridge;
+use LaraSlice\Bridge\JObj;
+use LaraSlice\Bridge\NotificationsBridge;
 use LaraSlice\Bridge\PartyBridge;
+use LaraSlice\Bridge\QueuesJobsBridge;
 use LaraSlice\Bridge\RolesBridge;
 use LaraSlice\Bridge\ScopeBridge;
 use LaraSlice\Bridge\SelfserviceBridge;
 use LaraSlice\Bridge\SettingsBridge;
 use LaraSlice\Bridge\UsersBridge;
-use LaraSlice\Bridge\FileMediaBridge;
-use LaraSlice\Bridge\NotificationsBridge;
-use LaraSlice\Bridge\DataImportBridge;
-use LaraSlice\Bridge\QueuesJobsBridge;
 use LaraSlice\Bridge\WebhooksBridge;
+use LaraSlice\LaraSliceServiceProvider;
+use Laravel\Sanctum\SanctumServiceProvider;
+use MallardDuck\LucideIcons\BladeLucideIconsServiceProvider;
 use Orchestra\Testbench\Foundation\Application;
 
 // ------------------------------------------------------------ boot
 
 $app = Application::create(null, null, [
     'providers' => [
-        BladeUI\Icons\BladeIconsServiceProvider::class,
-        MallardDuck\LucideIcons\BladeLucideIconsServiceProvider::class,
-        Laravel\Sanctum\SanctumServiceProvider::class,
-        LaraSlice\LaraSliceServiceProvider::class,
+        BladeIconsServiceProvider::class,
+        BladeLucideIconsServiceProvider::class,
+        SanctumServiceProvider::class,
+        LaraSliceServiceProvider::class,
     ],
 ]);
-$app['config']->set('app.key', 'base64:' . base64_encode(str_repeat('a', 32)));
+$app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
 $app['config']->set('database.connections.bridge', [
     'driver' => 'mysql',
     'host' => getenv('BRIDGE_DB_HOST') ?: '127.0.0.1',
@@ -97,9 +103,9 @@ $app['config']->set('database.connections.bridge', [
 ]);
 $app['config']->set('database.default', 'bridge');
 
-fwrite(STDERR, 'bridge: booted Laravel ' . $app->version()
-    . ' with LaraSlice; DB=' . $app['config']->get('database.connections.bridge.database')
-    . ' server=' . DB::connection('bridge')->selectOne('select version() as v')->v . PHP_EOL);
+fwrite(STDERR, 'bridge: booted Laravel '.$app->version()
+    .' with LaraSlice; DB='.$app['config']->get('database.connections.bridge.database')
+    .' server='.DB::connection('bridge')->selectOne('select version() as v')->v.PHP_EOL);
 
 // ------------------------------------------------------------ store
 
@@ -123,20 +129,20 @@ final class BridgeStore
     {
         $schema = Schema::connection('bridge');
         foreach (self::ENTITY_TABLES as $table) {
-            if (!$schema->hasTable($table)) {
+            if (! $schema->hasTable($table)) {
                 $schema->create($table, function (Blueprint $t): void {
                     $t->string('id', 64)->primary();
                     $t->longText('data');
                 });
             }
         }
-        if (!$schema->hasTable('bridge_idem')) {
+        if (! $schema->hasTable('bridge_idem')) {
             $schema->create('bridge_idem', function (Blueprint $t): void {
                 $t->string('ns', 512)->primary();
                 $t->longText('data');
             });
         }
-        if (!$schema->hasTable('bridge_meta')) {
+        if (! $schema->hasTable('bridge_meta')) {
             $schema->create('bridge_meta', function (Blueprint $t): void {
                 $t->string('k', 191)->primary();
                 $t->longText('data');
@@ -182,6 +188,7 @@ final class BridgeStore
             $row = $this->decode($r->data);
             $back[$row[$keyField]] = $row;
         }
+
         return $back;
     }
 
@@ -200,6 +207,7 @@ final class BridgeStore
         foreach ($db->table('bridge_idem')->get() as $r) {
             $back[$r->ns] = $this->decode($r->data);
         }
+
         return $back;
     }
 
@@ -218,6 +226,7 @@ final class BridgeStore
         foreach ($db->table('bridge_meta')->get() as $r) {
             $back[$r->k] = $this->decode($r->data);
         }
+
         return $back;
     }
 
@@ -234,6 +243,7 @@ final class BridgeStore
             ]);
             $world['subject_id'] = $meta['subject_id'];
             $world['initial_revision'] = $meta['initial_revision'];
+
             return $world;
         });
     }
@@ -256,6 +266,7 @@ final class BridgeStore
             $world['credential'] = $meta['credential'];
             $world['recovery_cred'] = $meta['recovery_cred'];
             $world['recovery_used'] = $meta['recovery_used'];
+
             return $world;
         });
     }
@@ -280,16 +291,18 @@ final class BridgeStore
 
     private function toStorable($v)
     {
-        if ($v instanceof \LaraSlice\Bridge\JObj) {
-            $obj = new \stdClass();
+        if ($v instanceof JObj) {
+            $obj = new stdClass;
             foreach ($v->map as $k => $val) {
                 $obj->{$k} = $this->toStorable($val);
             }
+
             return $obj;
         }
         if (is_array($v)) {
             return array_map(fn ($x) => $this->toStorable($x), $v);
         }
+
         return $v;
     }
 
@@ -304,28 +317,31 @@ final class BridgeStore
      * becomes a JObj, arrays stay lists. */
     private function fromStored($v)
     {
-        if ($v instanceof \stdClass) {
+        if ($v instanceof stdClass) {
             $vars = get_object_vars($v);
             if ($vars === []) {
-                return new \LaraSlice\Bridge\JObj([]);
+                return new JObj([]);
             }
             $out = [];
             foreach ($vars as $k => $val) {
                 $out[$k] = $this->fromStored($val);
             }
+
             return $out;
         }
         if (is_array($v)) {
             return array_map(fn ($x) => $this->fromStored($x), $v);
         }
+
         return $v;
     }
 
     private function unwrapRow($decoded): array
     {
-        if ($decoded instanceof \LaraSlice\Bridge\JObj) {
+        if ($decoded instanceof JObj) {
             return $decoded->map;
         }
+
         return is_array($decoded) ? $decoded : [];
     }
 
@@ -345,6 +361,7 @@ final class BridgeStore
             $row = $this->unwrapRow($this->decodeEx($r->data));
             $back[$row[$keyField]] = $row;
         }
+
         return $back;
     }
 
@@ -363,12 +380,13 @@ final class BridgeStore
         foreach ($db->table('bridge_meta')->get() as $r) {
             $back[$r->k] = $this->decodeEx($r->data);
         }
+
         return $back;
     }
 
     private function unwrapDoc($doc): array
     {
-        return $doc instanceof \LaraSlice\Bridge\JObj ? $doc->map : (is_array($doc) ? $doc : []);
+        return $doc instanceof JObj ? $doc->map : (is_array($doc) ? $doc : []);
     }
 
     /** Roles world: given-static lists, carried as one meta
@@ -377,6 +395,7 @@ final class BridgeStore
     {
         return DB::connection('bridge')->transaction(function () use ($world): array {
             $meta = $this->syncMetaEx(['roles_state' => $world]);
+
             return $this->unwrapDoc($meta['roles_state']);
         });
     }
@@ -389,6 +408,7 @@ final class BridgeStore
             $world['parties'] = $this->syncMapEx('bridge_parties', $world['parties'], 'id');
             $world['links'] = $this->syncMapEx('bridge_party_links', $world['links'], 'party_id');
             $world['memberships'] = $this->syncMapEx('bridge_party_memberships', $world['memberships'], 'id');
+
             return $world;
         });
     }
@@ -403,6 +423,7 @@ final class BridgeStore
             $world['idem'] = $this->syncIdem($world['idem']);
             $meta = $this->syncMetaEx(['apitokens_principals' => $world['principals']]);
             $world['principals'] = $this->unwrapDoc($meta['apitokens_principals']);
+
             return $world;
         });
     }
@@ -413,6 +434,7 @@ final class BridgeStore
     {
         return DB::connection('bridge')->transaction(function () use ($world): array {
             $meta = $this->syncMetaEx(['webhooks_state' => $world]);
+
             return $this->unwrapDoc($meta['webhooks_state']);
         });
     }
@@ -423,6 +445,7 @@ final class BridgeStore
     {
         return DB::connection('bridge')->transaction(function () use ($world): array {
             $meta = $this->syncMetaEx(['notifications_state' => $world]);
+
             return $this->unwrapDoc($meta['notifications_state']);
         });
     }
@@ -434,6 +457,7 @@ final class BridgeStore
     {
         return DB::connection('bridge')->transaction(function () use ($world): array {
             $meta = $this->syncMetaEx(['queuesjobs_state' => $world]);
+
             return $this->unwrapDoc($meta['queuesjobs_state']);
         });
     }
@@ -445,6 +469,7 @@ final class BridgeStore
     {
         return DB::connection('bridge')->transaction(function () use ($world): array {
             $meta = $this->syncMetaEx(['dataimport_state' => $world]);
+
             return $this->unwrapDoc($meta['dataimport_state']);
         });
     }
@@ -456,6 +481,7 @@ final class BridgeStore
     {
         return DB::connection('bridge')->transaction(function () use ($world): array {
             $meta = $this->syncMetaEx(['filemedia_state' => $world]);
+
             return $this->unwrapDoc($meta['filemedia_state']);
         });
     }
@@ -480,6 +506,7 @@ final class BridgeStore
                 }
             }
             $world['rows'] = $ordered;
+
             return $world;
         });
     }
@@ -496,6 +523,7 @@ final class BridgeStore
             $meta = $this->syncMetaEx(['audit_state' => $state]);
             $back = $this->unwrapDoc($meta['audit_state']);
             $back['entries'] = $world['entries'];
+
             return $back;
         });
     }
@@ -513,6 +541,7 @@ final class BridgeStore
             ]);
             $world['subject_id'] = $meta['cross_subject'];
             $world['hw'] = $meta['cross_hw'];
+
             return $world;
         });
     }
@@ -533,6 +562,7 @@ final class BridgeStore
             $back['principals'] = $world['principals'];
             $back['credentials'] = $world['credentials'];
             $back['audit_entries'] = $world['audit_entries'];
+
             return $back;
         });
     }
@@ -542,6 +572,7 @@ final class BridgeStore
     {
         return DB::connection('bridge')->transaction(function () use ($world): array {
             $meta = $this->syncMetaEx(['scope_state' => $world]);
+
             return $this->unwrapDoc($meta['scope_state']);
         });
     }
@@ -571,6 +602,7 @@ final class BridgeStore
             $back = $this->unwrapDoc($meta['selfservice_state']);
             $back['principals'] = $world['principals'];
             $back['idem'] = $world['idem'];
+
             return $back;
         });
     }
@@ -580,12 +612,13 @@ final class BridgeStore
     {
         return DB::connection('bridge')->transaction(function () use ($world): array {
             $meta = $this->syncMetaEx(['export_state' => $world]);
+
             return $this->unwrapDoc($meta['export_state']);
         });
     }
 }
 
-$store = new BridgeStore();
+$store = new BridgeStore;
 
 // ------------------------------------------------------------ serve
 
@@ -597,129 +630,129 @@ while (($line = fgets(STDIN)) !== false) {
     try {
         $request = json_decode($line, true);
         $requestObj = json_decode($line);
-        if (!is_array($request) || !($requestObj instanceof stdClass)) {
+        if (! is_array($request) || ! ($requestObj instanceof stdClass)) {
             throw new RuntimeException('malformed request line');
         }
         $slice = $request['slice'] ?? null;
         $vector = $request['vector'] ?? [];
-        $vectorObj = $requestObj->vector ?? new stdClass();
+        $vectorObj = $requestObj->vector ?? new stdClass;
         $store->reset();
         if (isset($vector['cross_slice'])) {
             // Cross-slice vectors (users × audit) run against
             // one shared state, whichever file declares them.
-            $bridge = new CrossBridge();
+            $bridge = new CrossBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistCross($world)
             );
         } elseif ($slice === 'users') {
-            $bridge = new UsersBridge();
+            $bridge = new UsersBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistUsers($world)
             );
         } elseif ($slice === 'auth') {
-            $bridge = new AuthBridge();
+            $bridge = new AuthBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistAuth($world)
             );
         } elseif ($slice === 'party') {
-            $bridge = new PartyBridge();
+            $bridge = new PartyBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistParty($world)
             );
         } elseif ($slice === 'apitokens') {
-            $bridge = new ApiTokensBridge();
+            $bridge = new ApiTokensBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistApiTokens($world)
             );
         } elseif ($slice === 'webhooks') {
-            $bridge = new WebhooksBridge();
+            $bridge = new WebhooksBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistWebhooks($world)
             );
         } elseif ($slice === 'filemedia') {
-            $bridge = new FileMediaBridge();
+            $bridge = new FileMediaBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistFileMedia($world)
             );
         } elseif ($slice === 'queuesjobs') {
-            $bridge = new QueuesJobsBridge();
+            $bridge = new QueuesJobsBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistQueuesJobs($world)
             );
         } elseif ($slice === 'dataimport') {
-            $bridge = new DataImportBridge();
+            $bridge = new DataImportBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistDataImport($world)
             );
         } elseif ($slice === 'notifications') {
-            $bridge = new NotificationsBridge();
+            $bridge = new NotificationsBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistNotifications($world)
             );
         } elseif ($slice === 'roles') {
-            $bridge = new RolesBridge();
+            $bridge = new RolesBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistRoles($world)
             );
         } elseif ($slice === 'settings') {
-            $bridge = new SettingsBridge();
+            $bridge = new SettingsBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistSettings($world)
             );
         } elseif ($slice === 'audit') {
-            $bridge = new AuditBridge();
+            $bridge = new AuditBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistAudit($world)
             );
         } elseif ($slice === 'brownfield') {
-            $bridge = new BrownfieldBridge();
+            $bridge = new BrownfieldBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistBrownfield($world)
             );
         } elseif ($slice === 'scope') {
-            $bridge = new ScopeBridge();
+            $bridge = new ScopeBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistScope($world)
             );
         } elseif ($slice === 'selfservice') {
-            $bridge = new SelfserviceBridge();
+            $bridge = new SelfserviceBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
                 fn (array $world): array => $store->persistSelfservice($world)
             );
         } elseif ($slice === 'export') {
-            $bridge = new ExportBridge();
+            $bridge = new ExportBridge;
             $result = $bridge->run(
                 $vector,
                 $vectorObj,
@@ -728,9 +761,9 @@ while (($line = fgets(STDIN)) !== false) {
         } else {
             throw new RuntimeException("bridge does not implement slice '{$slice}'");
         }
-        fwrite(STDOUT, BridgeCommon::pyDumps(['result' => $result]) . PHP_EOL);
+        fwrite(STDOUT, BridgeCommon::pyDumps(['result' => $result]).PHP_EOL);
     } catch (Throwable $e) {
-        fwrite(STDOUT, BridgeCommon::pyDumps(['error' => $e->getMessage()]) . PHP_EOL);
+        fwrite(STDOUT, BridgeCommon::pyDumps(['error' => $e->getMessage()]).PHP_EOL);
     }
     fflush(STDOUT);
 }

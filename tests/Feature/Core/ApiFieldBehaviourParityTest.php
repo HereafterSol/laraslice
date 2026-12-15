@@ -14,6 +14,8 @@ use LaraSlice\Core\Base\BaseSliceApiController;
 use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Base\BaseSliceWebController;
 use LaraSlice\Core\Contracts\IBusinessObject;
+use LaraSlice\Core\Contracts\IFormDataService;
+use LaraSlice\Core\Contracts\IListingDataService;
 use LaraSlice\Tests\TestCase;
 
 /**
@@ -365,7 +367,7 @@ final class BehaviourProbeApiController extends BaseSliceApiController
         return app(BehaviourProbeService::class)->manifestArray();
     }
 
-    protected function getService(): \LaraSlice\Core\Contracts\IFormDataService&\LaraSlice\Core\Contracts\IListingDataService
+    protected function getService(): IFormDataService&IListingDataService
     {
         return app(BehaviourProbeService::class);
     }
@@ -395,7 +397,7 @@ final class BehaviourProbeWebController extends BaseSliceWebController
         return app(BehaviourProbeService::class)->manifestArray();
     }
 
-    protected function getService(): \LaraSlice\Core\Contracts\IFormDataService&\LaraSlice\Core\Contracts\IListingDataService
+    protected function getService(): IFormDataService&IListingDataService
     {
         return app(BehaviourProbeService::class);
     }

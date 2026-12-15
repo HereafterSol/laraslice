@@ -4,9 +4,13 @@ namespace LaraSlice\Tests\Feature\Slices;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use LaraSlice\Slices\FileMedia\Contracts\ImageVariantGenerator;
+use LaraSlice\Slices\FileMedia\Contracts\VirusScanner;
 use LaraSlice\Slices\FileMedia\Exceptions\MediaException;
+use LaraSlice\Slices\FileMedia\Jobs\GenerateMediaVariant;
 use LaraSlice\Slices\FileMedia\Models\MediaRecord;
 use LaraSlice\Slices\FileMedia\Services\MediaService;
 use LaraSlice\Tests\TestCase;
@@ -156,26 +160,26 @@ class FileMediaSliceTest extends TestCase
     {
         config()->set('laraslice.media.require_scan', true);
         $user = $this->makeUser();
-        $allow = new class implements \LaraSlice\Slices\FileMedia\Contracts\VirusScanner
+        $allow = new class implements VirusScanner
         {
             public function scan(UploadedFile $file): bool
             {
                 return true;
             }
         };
-        $svc = new MediaService($allow, app(\LaraSlice\Slices\FileMedia\Contracts\ImageVariantGenerator::class));
+        $svc = new MediaService($allow, app(ImageVariantGenerator::class));
         $record = $svc->upload($user, $this->txt());
         $this->assertSame(1, MediaRecord::count());
         Storage::disk('local')->assertExists($record->stored_path);
 
-        $deny = new class implements \LaraSlice\Slices\FileMedia\Contracts\VirusScanner
+        $deny = new class implements VirusScanner
         {
             public function scan(UploadedFile $file): bool
             {
                 return false;
             }
         };
-        $svc2 = new MediaService($deny, app(\LaraSlice\Slices\FileMedia\Contracts\ImageVariantGenerator::class));
+        $svc2 = new MediaService($deny, app(ImageVariantGenerator::class));
         try {
             $svc2->upload($user, $this->txt('bad.txt'));
             $this->fail('expected scan_failed');
@@ -324,14 +328,14 @@ class FileMediaSliceTest extends TestCase
 
     public function test_image_upload_records_dimensions_and_generates_a_real_thumbnail(): void
     {
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
         $user = $this->makeUser();
         $record = $this->service()->upload($user, UploadedFile::fake()->image('photo.jpg', 800, 600));
         $this->assertSame(800, $record->width);
         $this->assertSame(600, $record->height);
-        \Illuminate\Support\Facades\Queue::assertPushed(\LaraSlice\Slices\FileMedia\Jobs\GenerateMediaVariant::class);
+        Queue::assertPushed(GenerateMediaVariant::class);
 
-        (new \LaraSlice\Slices\FileMedia\Jobs\GenerateMediaVariant($record->id))->handle($this->service());
+        (new GenerateMediaVariant($record->id))->handle($this->service());
         $thumb = MediaRecord::where('parent_id', $record->id)->where('kind', 'thumb')->first();
         $this->assertNotNull($thumb);
         $this->assertSame(320, $thumb->width);

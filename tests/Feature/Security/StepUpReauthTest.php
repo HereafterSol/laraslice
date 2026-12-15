@@ -43,7 +43,7 @@ class StepUpReauthTest extends TestCase
 
         $this->actingAs($user)->post('/admin/users/settings/profile',
             ['name' => $user->name, 'email' => 'new@example.test',
-             'current_password' => 'correct-horse-battery'])->assertSessionHasNoErrors();
+                'current_password' => 'correct-horse-battery'])->assertSessionHasNoErrors();
         $this->assertSame('new@example.test', $user->fresh()->email);
     }
 

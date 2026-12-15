@@ -2,8 +2,10 @@
 
 namespace LaraSlice\Slices\Roles\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use LaraSlice\Core\Audit\AuditLogger;
 use LaraSlice\Core\Base\BaseSliceWebController;
 use LaraSlice\Core\Contracts\IFormDataService;
 use LaraSlice\Core\Contracts\IListingDataService;
@@ -54,7 +56,7 @@ class RoleWebController extends BaseSliceWebController
      * post-filtered by ?q= so the surface answers "find a role"
      * without a second endpoint.
      */
-    public function index(\Illuminate\Http\Request $request)
+    public function index(Request $request)
     {
         $view = parent::index($request);
         $data = $view->getData();
@@ -76,7 +78,7 @@ class RoleWebController extends BaseSliceWebController
     }
 
     /** Clone a role with its permission set (audited). */
-    public function cloneRole(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\RedirectResponse
+    public function cloneRole(Request $request, int $id): RedirectResponse
     {
         $this->authorizeSlice('create');
         $source = Role::with('permissions')->findOrFail($id);
@@ -96,7 +98,7 @@ class RoleWebController extends BaseSliceWebController
         $copy->slug = $slug;
         $copy->save();
         $copy->permissions()->sync($source->permissions->pluck('id'));
-        \LaraSlice\Core\Audit\AuditLogger::record([
+        AuditLogger::record([
             'slice' => 'roles',
             'action' => 'roles.role_cloned',
             'actor_id' => $request->user()?->id,

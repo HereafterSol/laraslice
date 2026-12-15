@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Support;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -94,7 +95,7 @@ final class GlobalTimer
                     // compute elapsed in the viewer's timezone
                     // against an absolute instant, not a naive
                     // wall-clock string.
-                    $startedAt = \Carbon\Carbon::parse($startedAt)->toIso8601String();
+                    $startedAt = Carbon::parse($startedAt)->toIso8601String();
                 } catch (\Throwable) {
                     // keep the raw value; the ticker degrades gracefully
                 }

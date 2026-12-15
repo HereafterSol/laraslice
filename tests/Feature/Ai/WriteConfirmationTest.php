@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use LaraSlice\Core\Ai\AiEngine;
 use LaraSlice\Core\Ai\ApprovalSpec;
 use LaraSlice\Core\Ai\McpServer;
+use LaraSlice\Core\Ai\WriteApprovalStore;
 use LaraSlice\Core\Ai\WriteConfirmer;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Metadata\MetadataProjector;
@@ -393,7 +394,7 @@ PHP);
         // A different principal approves out of band; execution
         // proceeds. (Approver is the terminal human, not the
         // acting admin who proposed.)
-        $this->assertNull(app(\LaraSlice\Core\Ai\WriteApprovalStore::class)->decide($id, 'cli:human', true));
+        $this->assertNull(app(WriteApprovalStore::class)->decide($id, 'cli:human', true));
         $executed = $this->mcp()->callTool('toggle_slice', $args + ['proposal_id' => $id]);
         $this->assertTrue($executed['success']);
         $this->assertSame(false, $this->heartActiveFlag());
@@ -408,7 +409,7 @@ PHP);
         // Restore the fixture through a fresh approved proposal.
         $enable = ['slice' => 'Ledger', 'action' => 'enable'];
         $id2 = $this->mcp()->callTool('toggle_slice', $enable)['proposal']['id'];
-        app(\LaraSlice\Core\Ai\WriteApprovalStore::class)->decide($id2, 'cli:human', true);
+        app(WriteApprovalStore::class)->decide($id2, 'cli:human', true);
         $this->assertTrue($this->mcp()->callTool('toggle_slice', $enable + ['proposal_id' => $id2])['success']);
         $this->assertSame(true, $this->heartActiveFlag());
     }

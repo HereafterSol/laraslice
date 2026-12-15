@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Support;
 
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use LaraSlice\Core\Base\BaseSliceService;
@@ -440,7 +441,7 @@ final class RecordActions
         $subject = Str::headline(Str::singular(str_replace('_', ' ', self::permissionBase($raw, $routePrefix))))
             .($number !== null ? ' '.$number : ' #'.$record->getKey());
         try {
-            \Illuminate\Support\Facades\Mail::raw(
+            Mail::raw(
                 "Hello,\n\nYour {$subject} is available here:\n{$url}\n",
                 function ($message) use ($recipient, $subject) {
                     $message->to($recipient)->subject($subject);

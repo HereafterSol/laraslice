@@ -5,6 +5,7 @@ namespace LaraSlice\Core\Security\Traits;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use LaraSlice\Core\Security\Access;
 use LaraSlice\Slices\Roles\Models\Permission;
 use LaraSlice\Slices\Roles\Models\Role;
 
@@ -112,7 +113,7 @@ trait HasSlicePermissions
             return true;
         }
         if ($this->hasRole(['super-dev'])) {
-            return \LaraSlice\Core\Security\Access::platformGrantApplies($this, $permissionSlug);
+            return Access::platformGrantApplies($this, $permissionSlug);
         }
 
         $allPermissions = $this->getAllPermissions();
@@ -147,9 +148,9 @@ trait HasSlicePermissions
                 return $this->slicePermissions = Permission::all();
             }
             if ($this->hasRole(['super-dev'])
-                && \LaraSlice\Core\Security\Access::superDevScope() !== 'all') {
+                && Access::superDevScope() !== 'all') {
                 return $this->slicePermissions = Permission::all()
-                    ->filter(fn ($p) => \LaraSlice\Core\Security\Access::abilityIsPlatform((string) ($p->slug ?? $p->name ?? '')))
+                    ->filter(fn ($p) => Access::abilityIsPlatform((string) ($p->slug ?? $p->name ?? '')))
                     ->values();
             }
             if ($this->hasRole(['super-dev'])) {

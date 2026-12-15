@@ -48,7 +48,8 @@ class SourceAnatomyExtractorTest extends TestCase
     {
         $probe = $this->employeesProbe();
         $probe['primaryAction'] = ['text' => 'Add Employee', 'x' => 1100, 'y' => 14];
-        $probe['cardTop'] = 300; $probe['tableTop'] = 306;
+        $probe['cardTop'] = 300;
+        $probe['tableTop'] = 306;
         $spec = SourceAnatomyExtractor::extractList($probe, 'employees');
         $this->assertSame('header-right', $spec['pages']['list']['placement']);
     }

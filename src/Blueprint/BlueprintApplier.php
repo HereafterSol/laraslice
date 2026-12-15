@@ -345,7 +345,7 @@ final class BlueprintApplier
     {
         try {
             $base = storage_path('app/laraslice/snapshots');
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // No application container (unit context): there is
             // nowhere meaningful to snapshot to.
             return;

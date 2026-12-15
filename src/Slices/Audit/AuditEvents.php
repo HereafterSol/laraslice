@@ -13,13 +13,21 @@ namespace LaraSlice\Slices\Audit;
 final class AuditEvents
 {
     public const LOGIN = 'auth.login';
+
     public const LOGIN_FAILED = 'auth.login_failed';
+
     public const TOKEN_ISSUED = 'auth.token_issued';
+
     public const TOKEN_REVOKED = 'auth.token_revoked';
+
     public const PERMISSION_CHANGED = 'access.permission_changed';
+
     public const CONTEXT_REJECTED = 'scope.context_rejected';
+
     public const PLATFORM_GRANT = 'access.platform_grant';
+
     public const EXPORT_RUN = 'export.run';
+
     public const PRUNE = 'audit.prune';
 
     /** @return string[] every wired event name */

@@ -3,9 +3,9 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Commands\Concerns\PromptsSafely;
-use Illuminate\Support\Facades\File;
 
 class SliceUiPruneCommand extends Command
 {
@@ -13,7 +13,9 @@ class SliceUiPruneCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     use PromptsSafely;
+
     protected $signature = 'slice:ui:prune 
                             {--force : Automatically remove unused BlatUI components without confirmation}
                             {--dry-run : Only list unused components without deleting} {--json : Emit one JSON object instead of text}';

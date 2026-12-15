@@ -3,11 +3,12 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
+use LaraSlice\Core\Discovery\SliceManifest;
 
 /**
  * F4: link/route integrity audit for slices.
@@ -37,6 +38,7 @@ final class SliceLinksCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:links {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Audit slice navigation links: index/show route presence and route ownership. Writes nothing.';
@@ -206,7 +208,7 @@ final class SliceLinksCommand extends Command
      * problem; a table claimed by several slices with at most
      * one primary owner is shared composition (information).
      *
-     * @param  array<int, \LaraSlice\Core\Discovery\SliceManifest>  $slices
+     * @param  array<int, SliceManifest>  $slices
      * @return array{problems: array<int, array{0: string, 1: string}>, shared: array<int, array{0: string, 1: string}>}
      */
     public static function classifyTableClaims(array $slices, SliceManager $manager): array

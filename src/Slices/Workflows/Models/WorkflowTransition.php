@@ -5,6 +5,7 @@ namespace LaraSlice\Slices\Workflows\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LaraSlice\Core\Security\Access;
 use LaraSlice\Core\Tenancy\Traits\HasTenant;
 
@@ -30,7 +31,7 @@ class WorkflowTransition extends Model
         return $this->belongsTo(Workflow::class, 'workflow_id');
     }
 
-    public function routingRule(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function routingRule(): HasOne
     {
         return $this->hasOne(WorkflowRoutingRule::class, 'transition_id');
     }

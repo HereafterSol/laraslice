@@ -1,26 +1,26 @@
 {
     "mode": "warn",
-    "at": "2026-12-15T13:49:42+00:00",
+    "at": "2026-12-15T14:12:03+00:00",
     "results": [
         {
             "route": "settings hub",
             "status": 200,
             "queries": 28,
-            "ms": 501,
+            "ms": 377,
             "breaches": []
         },
         {
             "route": "media index (FM pilot)",
             "status": 200,
             "queries": 9,
-            "ms": 419,
+            "ms": 337,
             "breaches": []
         },
         {
             "route": "login (guest)",
             "status": 200,
             "queries": 2,
-            "ms": 8,
+            "ms": 3,
             "breaches": []
         }
     ]

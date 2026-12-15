@@ -152,9 +152,7 @@ class DetailCompositionTest extends TestCase
     public function test_show_stats_empty_without_record_or_defs(): void
     {
         $this->assertSame([], DirectoryUi::showStatsFromManifest(['ui' => ['show' => ['stats' => [['relation' => 'tasks']]]]], null));
-        $this->assertSame([], DirectoryUi::showStatsFromManifest([], new class
-        {
-        }));
+        $this->assertSame([], DirectoryUi::showStatsFromManifest([], new class {}));
     }
 }
 

@@ -12,6 +12,7 @@ class WorkflowSlaCheckCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'workflow:sla-check {--notify : Dispatch notifications to assigned supervisors} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Scan active entities across all workflows for SLA breaches and escalations';

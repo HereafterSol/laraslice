@@ -103,6 +103,7 @@ class WorkflowActionController extends Controller
             $model = $this->resolveModelInstance($slice, $id);
             if (! $model) {
                 $fail[] = "{$id}: not found";
+
                 continue;
             }
             try {

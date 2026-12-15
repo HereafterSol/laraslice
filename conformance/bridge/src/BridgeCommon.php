@@ -1,4 +1,5 @@
 <?php
+
 /**
  * BridgeCommon — shared machinery for the LaraSlice conformance
  * bridge (see ../README.md): a PHP port of the common helpers of
@@ -25,6 +26,7 @@ use Normalizer;
 final class BridgeCommon
 {
     public const EPOCH = 1767225600000;
+
     public const DAY_MS = 86400000;
 
     /** Deep equality with Python semantics for the value shapes
@@ -42,6 +44,7 @@ final class BridgeCommon
         if (is_int($v) || is_float($v)) {
             return (float) $v;
         }
+
         return NAN;
     }
 
@@ -51,6 +54,7 @@ final class BridgeCommon
     public static function numOr0($v): float
     {
         $n = self::num($v);
+
         return is_nan($n) ? 0.0 : $n;
     }
 
@@ -76,6 +80,7 @@ final class BridgeCommon
         if (is_array($v)) {
             return count($v) > 0;
         }
+
         return true;
     }
 
@@ -87,10 +92,11 @@ final class BridgeCommon
     /** STANDARD §7.5 NFC normalisation. */
     public static function nfc($value)
     {
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             return $value;
         }
         $out = Normalizer::normalize($value, Normalizer::FORM_C);
+
         return $out === false ? $value : $out;
     }
 
@@ -119,6 +125,7 @@ final class BridgeCommon
                 $max = $id;
             }
         }
+
         return $max + 1;
     }
 
@@ -135,11 +142,13 @@ final class BridgeCommon
             foreach (get_object_vars($v) as $k => $val) {
                 $map[$k] = self::fromObjectForm($val);
             }
+
             return new JObj($map);
         }
         if (is_array($v)) {
             return array_map(fn ($x) => self::fromObjectForm($x), $v);
         }
+
         return $v;
     }
 
@@ -189,6 +198,7 @@ final class BridgeCommon
         if ($v === null) {
             return 'None';
         }
+
         return (string) $v;
     }
 
@@ -202,6 +212,7 @@ final class BridgeCommon
         if ($secretBearing) {
             return hash_hmac('sha256', $canon, self::IDEM_FINGERPRINT_TEST_KEY);
         }
+
         return hash('sha256', $canon);
     }
 
@@ -231,6 +242,7 @@ final class BridgeCommon
         if (is_string($actor) && str_starts_with($actor, 'principal:')) {
             return self::validPrincipalToken(substr($actor, 10));
         }
+
         return false;
     }
 
@@ -256,17 +268,19 @@ final class BridgeCommon
             if (str_ends_with($m, '.0')) {
                 $m = substr($m, 0, -2);
             }
-            return $m . 'e' . ($ev < 0 ? '-' : '+') . str_pad((string) abs($ev), 2, '0', STR_PAD_LEFT);
+
+            return $m.'e'.($ev < 0 ? '-' : '+').str_pad((string) abs($ev), 2, '0', STR_PAD_LEFT);
         }
-        return str_contains($s, '.') ? $s : $s . '.0';
+
+        return str_contains($s, '.') ? $s : $s.'.0';
     }
 
     private const PY_SHORT_ESCAPES = [
         0x08 => '\\b',
         0x09 => '\\t',
-        0x0a => '\\n',
-        0x0c => '\\f',
-        0x0d => '\\r',
+        0x0A => '\\n',
+        0x0C => '\\f',
+        0x0D => '\\r',
     ];
 
     /** Code points of a UTF-8 string, as [cp, utf8bytes] pairs. */
@@ -278,6 +292,7 @@ final class BridgeCommon
             $ch = mb_substr($s, $i, 1, 'UTF-8');
             $out[] = [mb_ord($ch, 'UTF-8'), $ch];
         }
+
         return $out;
     }
 
@@ -296,19 +311,20 @@ final class BridgeCommon
                 $out .= '\\\\';
             } elseif (isset(self::PY_SHORT_ESCAPES[$cp])) {
                 $out .= self::PY_SHORT_ESCAPES[$cp];
-            } elseif ($cp < 0x20 || $cp >= 0x7f) {
-                if ($cp > 0xffff) {
+            } elseif ($cp < 0x20 || $cp >= 0x7F) {
+                if ($cp > 0xFFFF) {
                     $v = $cp - 0x10000;
-                    $out .= '\\u' . str_pad(dechex(0xd800 + ($v >> 10)), 4, '0', STR_PAD_LEFT);
-                    $out .= '\\u' . str_pad(dechex(0xdc00 + ($v & 0x3ff)), 4, '0', STR_PAD_LEFT);
+                    $out .= '\\u'.str_pad(dechex(0xD800 + ($v >> 10)), 4, '0', STR_PAD_LEFT);
+                    $out .= '\\u'.str_pad(dechex(0xDC00 + ($v & 0x3FF)), 4, '0', STR_PAD_LEFT);
                 } else {
-                    $out .= '\\u' . str_pad(dechex($cp), 4, '0', STR_PAD_LEFT);
+                    $out .= '\\u'.str_pad(dechex($cp), 4, '0', STR_PAD_LEFT);
                 }
             } else {
                 $out .= $ch;
             }
         }
-        return $out . '"';
+
+        return $out.'"';
     }
 
     /** Python json.dumps(value, sort_keys=True,
@@ -341,8 +357,9 @@ final class BridgeCommon
         }
         if (is_array($v)) {
             if (array_is_list($v)) {
-                return '[' . implode(',', array_map(fn ($x) => self::pyDumps($x), $v)) . ']';
+                return '['.implode(',', array_map(fn ($x) => self::pyDumps($x), $v)).']';
             }
+
             return self::dumpsObject($v, fn ($x) => self::pyDumps($x), true);
         }
         throw new \RuntimeException('pyDumps: unencodable value');
@@ -370,19 +387,20 @@ final class BridgeCommon
                 $out .= '\\b';
             } elseif ($byte === 0x09) {
                 $out .= '\\t';
-            } elseif ($byte === 0x0a) {
+            } elseif ($byte === 0x0A) {
                 $out .= '\\n';
-            } elseif ($byte === 0x0c) {
+            } elseif ($byte === 0x0C) {
                 $out .= '\\f';
-            } elseif ($byte === 0x0d) {
+            } elseif ($byte === 0x0D) {
                 $out .= '\\r';
             } elseif ($byte < 0x20) {
-                $out .= '\\u' . str_pad(dechex($byte), 4, '0', STR_PAD_LEFT);
+                $out .= '\\u'.str_pad(dechex($byte), 4, '0', STR_PAD_LEFT);
             } else {
                 $out .= $ch;
             }
         }
-        return $out . '"';
+
+        return $out.'"';
     }
 
     /** ECMAScript Number::toString (RFC 8785 §3.2.2.3). */
@@ -395,7 +413,7 @@ final class BridgeCommon
         if ($f === 0.0) {
             return '0';
         }
-        if (!is_finite($f)) {
+        if (! is_finite($f)) {
             throw new \RuntimeException('canonJson: non-finite number');
         }
         if (floor($f) === $f && abs($f) < 1e21) {
@@ -410,11 +428,13 @@ final class BridgeCommon
             if (str_ends_with($m, '.0')) {
                 $m = substr($m, 0, -2);
             }
-            return $m . 'e' . ($ev < 0 ? '-' : '+') . abs($ev);
+
+            return $m.'e'.($ev < 0 ? '-' : '+').abs($ev);
         }
         if (str_ends_with($s, '.0')) {
             $s = substr($s, 0, -2);
         }
+
         return $s;
     }
 
@@ -445,8 +465,9 @@ final class BridgeCommon
         }
         if (is_array($value)) {
             if (array_is_list($value)) {
-                return '[' . implode(',', array_map(fn ($x) => self::canonJson($x), $value)) . ']';
+                return '['.implode(',', array_map(fn ($x) => self::canonJson($x), $value)).']';
             }
+
             return self::dumpsObject($value, fn ($x) => self::canonJson($x), false);
         }
         throw new \RuntimeException('canonJson: unencodable value');
@@ -464,9 +485,10 @@ final class BridgeCommon
             $keyStr = $pyStyle
                 ? self::pyEscapeString((string) $k)
                 : self::escapeJsonStringJcs((string) $k);
-            $parts[] = $keyStr . ':' . $encodeValue($map[$k]);
+            $parts[] = $keyStr.':'.$encodeValue($map[$k]);
         }
-        return '{' . implode(',', $parts) . '}';
+
+        return '{'.implode(',', $parts).'}';
     }
 
     // ---------------------------------------------------- §7.1 cursors
@@ -485,6 +507,7 @@ final class BridgeCommon
             'sc' => $ctx['scope'] ?? null,
             't' => $sliceTag,
         ]);
+
         return substr(hash_hmac('sha256', $canon, self::CURSOR_TEST_KEY), 0, 32);
     }
 
@@ -496,6 +519,7 @@ final class BridgeCommon
             'k' => [$lastKey[0], $lastKey[1]],
             'v' => 2,
         ];
+
         return rtrim(strtr(base64_encode(self::pyDumps($payload)), '+/', '-_'), '=');
     }
 
@@ -504,7 +528,7 @@ final class BridgeCommon
      * mismatch). */
     public static function parseCursor(string $sliceTag, $filt, $token, array $ctx = []): ?array
     {
-        if (!is_string($token) || $token === '') {
+        if (! is_string($token) || $token === '') {
             return null;
         }
         $raw = base64_decode(strtr($token, '-_', '+/'), true);
@@ -512,23 +536,24 @@ final class BridgeCommon
             return null;
         }
         $payload = json_decode($raw, true);
-        if (!is_array($payload) || array_is_list($payload)) {
+        if (! is_array($payload) || array_is_list($payload)) {
             return null;
         }
         if (self::num($payload['v'] ?? null) !== 2.0) {
             return null;
         }
         $k = $payload['k'] ?? null;
-        if (!is_array($k) || !array_is_list($k) || count($k) !== 2
-            || !self::isIntVal($k[0]) || !self::isIntVal($k[1])) {
+        if (! is_array($k) || ! array_is_list($k) || count($k) !== 2
+            || ! self::isIntVal($k[0]) || ! self::isIntVal($k[1])) {
             return null;
         }
-        if (!self::isIntVal($payload['iat'] ?? null)) {
+        if (! self::isIntVal($payload['iat'] ?? null)) {
             return null;
         }
         if (($payload['bind'] ?? null) !== self::cursorMac($sliceTag, $filt, [$k[0], $k[1]], $payload['iat'], $ctx)) {
             return null;
         }
+
         return $payload;
     }
 
@@ -538,7 +563,7 @@ final class BridgeCommon
      * days' or 'older than 30 days'. */
     public static function retentionDays($declaration): ?int
     {
-        if (!is_string($declaration) || $declaration === '') {
+        if (! is_string($declaration) || $declaration === '') {
             return null;
         }
         if (preg_match('/\+\s*(\d+)\s*days/', $declaration, $m) === 1) {
@@ -547,6 +572,7 @@ final class BridgeCommon
         if (preg_match('/older than\s*(\d+)\s*days/', $declaration, $m) === 1) {
             return (int) $m[1];
         }
+
         return null;
     }
 
@@ -570,6 +596,7 @@ final class BridgeCommon
         if (is_string($v) && preg_match('/\A\s*[+-]?\d+\s*\z/', $v) === 1) {
             return (int) trim($v);
         }
+
         return null;
     }
 
@@ -584,13 +611,14 @@ final class BridgeCommon
         if (is_string($actor) && str_starts_with($actor, 'principal:')) {
             return self::pyIntOrNull(substr($actor, 10));
         }
+
         return null;
     }
 
     /** Raw-bytes per-subject chain key (HMAC digest). */
     public static function subjectKey(int $subject): string
     {
-        return hash_hmac('sha256', 'subject:' . $subject, self::CHAIN_TEST_KEY, true);
+        return hash_hmac('sha256', 'subject:'.$subject, self::CHAIN_TEST_KEY, true);
     }
 
     /** E11 commitment: a MAC over the entry's diffs payload,
@@ -599,6 +627,7 @@ final class BridgeCommon
     {
         $sid = self::entrySubject($entry);
         $key = $sid !== null ? self::subjectKey($sid) : self::CHAIN_TEST_KEY;
+
         return hash_hmac('sha256', self::pyDumps($entry['diffs'] ?? null), $key);
     }
 
@@ -619,6 +648,7 @@ final class BridgeCommon
             'e' => $envelope,
             'p' => $prevLink,
         ]));
+
         return hash_hmac('sha256', $canon, self::CHAIN_TEST_KEY);
     }
 
@@ -638,11 +668,13 @@ final class BridgeCommon
             foreach ($v->map as $k => $val) {
                 $out[$k] = self::assocify($val);
             }
+
             return $out;
         }
         if (is_array($v)) {
             return array_map(fn ($x) => self::assocify($x), $v);
         }
+
         return $v;
     }
 
@@ -653,6 +685,7 @@ final class BridgeCommon
         if ($v instanceof JObj) {
             return $v->map;
         }
+
         return is_array($v) ? $v : [];
     }
 
@@ -665,7 +698,8 @@ final class BridgeCommon
         if ($v instanceof JObj) {
             return true;
         }
-        return is_array($v) && $v !== [] && !array_is_list($v);
+
+        return is_array($v) && $v !== [] && ! array_is_list($v);
     }
 
     /** C1 resolution against a principal map (the oracle's
@@ -687,6 +721,7 @@ final class BridgeCommon
                 }
             }
         }
+
         return false;
     }
 }
@@ -701,9 +736,7 @@ final class BridgeCommon
  */
 final class JObj
 {
-    public function __construct(public array $map = [])
-    {
-    }
+    public function __construct(public array $map = []) {}
 }
 
 /** The oracle's Clock: fixed at clock_fixed_ms (default EPOCH),
@@ -711,6 +744,7 @@ final class JObj
 final class BridgeClock
 {
     public $fixed;
+
     public $now;
 
     public function __construct(array $given)
@@ -729,6 +763,7 @@ final class BridgeClock
         if ($at !== null) {
             $this->now = $at;
         }
+
         return $this->now;
     }
 }

@@ -127,7 +127,7 @@ class BlueprintLibrary
 
         $slug = Str::slug($name);
         if ($slug === '') {
-            throw new InvalidArgumentException('The name "'. $name.'" does not produce a usable file name — rename it with letters or numbers.');
+            throw new InvalidArgumentException('The name "'.$name.'" does not produce a usable file name — rename it with letters or numbers.');
         }
         if (! is_dir($this->dir())) {
             mkdir($this->dir(), 0775, true);

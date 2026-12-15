@@ -17,10 +17,12 @@ use LaraSlice\Slices\Workflows\Models\WorkflowLog;
 use LaraSlice\Slices\Workflows\Models\WorkflowRoutingRule;
 use LaraSlice\Slices\Workflows\Models\WorkflowState;
 use LaraSlice\Slices\Workflows\Models\WorkflowTransition;
+use LaraSlice\Slices\Workflows\Services\WorkflowEngineService;
+use Symfony\Component\Yaml\Yaml;
 
 class WorkflowWebController extends Controller
 {
-    public function index(SliceManager $manager, \LaraSlice\Slices\Workflows\Services\WorkflowEngineService $engine)
+    public function index(SliceManager $manager, WorkflowEngineService $engine)
     {
         $slices = $manager->getAllSlices();
         $installedSliceNames = collect($slices)->pluck('name')->all();
@@ -32,8 +34,8 @@ class WorkflowWebController extends Controller
                 $sData = json_decode(@file_get_contents($slice->path.'/slice.yaml'), true) ?: [];
                 $workflowConfig = $sData['workflow'] ?? null;
             }
-            if (empty($workflowConfig) && file_exists($slice->path.'/slice.yaml') && class_exists(\Symfony\Component\Yaml\Yaml::class)) {
-                $yData = \Symfony\Component\Yaml\Yaml::parse(@file_get_contents($slice->path.'/slice.yaml')) ?: [];
+            if (empty($workflowConfig) && file_exists($slice->path.'/slice.yaml') && class_exists(Yaml::class)) {
+                $yData = Yaml::parse(@file_get_contents($slice->path.'/slice.yaml')) ?: [];
                 $workflowConfig = $yData['workflow'] ?? null;
             }
 
@@ -169,7 +171,7 @@ class WorkflowWebController extends Controller
         // Delete associated transitions
         $workflow->transitions()->where(function ($q) use ($state) {
             $q->where('from_state_slug', $state->slug)
-              ->orWhere('to_state_slug', $state->slug);
+                ->orWhere('to_state_slug', $state->slug);
         })->delete();
 
         $label = $state->label;
@@ -339,6 +341,7 @@ class WorkflowWebController extends Controller
                         'notify' => (bool) $r->notify_parties,
                     ];
                 }
+
                 return $arr;
             })->toArray(),
         ];
@@ -381,7 +384,7 @@ class WorkflowWebController extends Controller
 
     public function seedExamples(SliceManager $manager)
     {
-        $installedNames = collect($manager->getAllSlices())->pluck('name')->map(fn($n) => strtolower($n))->all();
+        $installedNames = collect($manager->getAllSlices())->pluck('name')->map(fn ($n) => strtolower($n))->all();
 
         $seeded = [];
         if (in_array('disputes', $installedNames)) {
@@ -406,7 +409,7 @@ class WorkflowWebController extends Controller
         }
 
         $msg = count($seeded) > 0
-            ? 'Successfully seeded enterprise workflows for installed slices: ' . implode(', ', $seeded)
+            ? 'Successfully seeded enterprise workflows for installed slices: '.implode(', ', $seeded)
             : 'No matching installed slices found to seed examples for.';
 
         return redirect()->route('workflows.index')->with('success', $msg);

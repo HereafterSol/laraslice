@@ -3,7 +3,6 @@
 namespace LaraSlice\Tests\Unit\Porting;
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Security\Access;
 use LaraSlice\Porting\SliceDataPortService;
 use LaraSlice\Slices\Roles\Models\Role;
@@ -57,7 +56,7 @@ final class RbacProtectionTest extends TestCase
         return $user->fresh();
     }
 
-        public function test_super_dev_is_detected_by_slug(): void
+    public function test_super_dev_is_detected_by_slug(): void
     {
         $dev = $this->makeDevUser();
         $plain = $this->makeUser();
@@ -68,7 +67,7 @@ final class RbacProtectionTest extends TestCase
         $this->assertFalse(Access::isSuperAdmin($dev));
     }
 
-        public function test_super_dev_bypasses_all_permission_checks(): void
+    public function test_super_dev_bypasses_all_permission_checks(): void
     {
         $dev = $this->makeDevUser();
 
@@ -84,7 +83,7 @@ final class RbacProtectionTest extends TestCase
         $this->assertTrue(Access::allows($dev, 'some.nonexistent.permission'));
     }
 
-        public function test_super_admin_behavior_is_unchanged(): void
+    public function test_super_admin_behavior_is_unchanged(): void
     {
         $admin = $this->makeAdminUser();
 
@@ -93,7 +92,7 @@ final class RbacProtectionTest extends TestCase
         $this->assertFalse(Access::isSuperDev($admin));
     }
 
-        public function test_etl_skips_system_auth_tables_by_default(): void
+    public function test_etl_skips_system_auth_tables_by_default(): void
     {
         $service = new SliceDataPortService;
 
@@ -115,7 +114,7 @@ final class RbacProtectionTest extends TestCase
         }
     }
 
-        public function test_etl_merges_users_by_email_without_deleting_existing(): void
+    public function test_etl_merges_users_by_email_without_deleting_existing(): void
     {
         // Existing developer account must survive the port
         $existing = $this->makeUser(['email' => 'dev@laraslice.test']);
@@ -141,7 +140,7 @@ final class RbacProtectionTest extends TestCase
         $this->assertTrue(DB::table('users')->where('email', 'admin@example.com')->exists());
     }
 
-        public function test_import_auth_opt_in_normalizes_legacy_roles_without_touching_framework_roles(): void
+    public function test_import_auth_opt_in_normalizes_legacy_roles_without_touching_framework_roles(): void
     {
         // Framework roles exist before the port
         Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Administrator']);
@@ -171,7 +170,7 @@ final class RbacProtectionTest extends TestCase
         $this->assertSame(1, DB::table('roles')->where('slug', 'super-admin')->count());
     }
 
-        public function test_reconciliation_repairs_wiped_rbac_and_is_idempotent(): void
+    public function test_reconciliation_repairs_wiped_rbac_and_is_idempotent(): void
     {
         // Simulate the lockout: legacy import wiped everything
         DB::table('permission_role')->delete();
@@ -195,7 +194,7 @@ final class RbacProtectionTest extends TestCase
         $this->assertSame(1, DB::table('roles')->where('slug', 'super-dev')->count());
     }
 
-        public function test_reserved_slugs_can_never_be_minted_from_legacy_data(): void
+    public function test_reserved_slugs_can_never_be_minted_from_legacy_data(): void
     {
         $sourcePdo = new PDO('sqlite::memory:');
         $sourcePdo->exec('CREATE TABLE roles (id INTEGER PRIMARY KEY, name TEXT)');

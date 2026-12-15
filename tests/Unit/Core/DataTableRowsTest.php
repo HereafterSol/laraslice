@@ -58,8 +58,8 @@ class DataTableRowsTest extends TestCase
 
     public function test_empty_status_renders_a_dash_not_an_invented_active(): void
     {
-        $this->assertSame('—', \LaraSlice\Support\DataTableRows::statusPill(''));
-        $this->assertSame('—', \LaraSlice\Support\DataTableRows::statusPill('   '));
-        $this->assertStringContainsString('Paid', \LaraSlice\Support\DataTableRows::statusPill('paid'));
+        $this->assertSame('—', DataTableRows::statusPill(''));
+        $this->assertSame('—', DataTableRows::statusPill('   '));
+        $this->assertStringContainsString('Paid', DataTableRows::statusPill('paid'));
     }
 }

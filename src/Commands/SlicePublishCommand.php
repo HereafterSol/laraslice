@@ -3,8 +3,8 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\File;
+use LaraSlice\Commands\Concerns\JsonOutput;
 
 class SlicePublishCommand extends Command
 {
@@ -12,6 +12,7 @@ class SlicePublishCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:publish 
                             {slice? : The name of the core slice to publish (e.g. Users, Roles, Settings, Auth, Products)}
                             {--all : Publish all core slices into the application}

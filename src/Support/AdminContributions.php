@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace LaraSlice\Support;
 
 use Illuminate\Support\Facades\Route;
+use LaraSlice\Slices\ApiTokens\Services\ApiTokensGate;
+use LaraSlice\Slices\DataImport\Services\DataImportGate;
+use LaraSlice\Slices\FileMedia\Services\MediaGate;
+use LaraSlice\Slices\Notifications\Services\NotificationsGate;
+use LaraSlice\Slices\Party\Services\PartyGate;
+use LaraSlice\Slices\QueuesJobs\Services\QueuesGate;
+use LaraSlice\Slices\Webhooks\Services\WebhooksGate;
 
 /**
  * Derived Admin Mode contributions for the 13 core slices.
@@ -47,7 +54,7 @@ final class AdminContributions
         'Roles' => ['group' => 'People & Access', 'label' => 'Roles & Permissions', 'route' => 'roles.index', 'gate' => null, 'scoped' => true],
         'Auth' => ['group' => 'People & Access', 'label' => 'Authentication & MFA', 'route' => 'users.mfa', 'gate' => null, 'scoped' => false],
         'Party' => ['group' => 'People & Access', 'label' => 'Parties', 'route' => 'parties.index', 'gate' => [
-            'class' => \LaraSlice\Slices\Party\Services\PartyGate::class,
+            'class' => PartyGate::class,
             'env' => 'LARASLICE_PARTY_ENABLED',
             'setting' => 'party.enabled',
             'section' => 'Party:party',
@@ -57,42 +64,42 @@ final class AdminContributions
         'Workflows' => ['group' => 'System', 'label' => 'Workflows', 'route' => 'workflows.index', 'gate' => null, 'scoped' => false],
         'Audit' => ['group' => 'System', 'label' => 'Audit log', 'route' => 'audit.index', 'gate' => null, 'scoped' => false],
         'ApiTokens' => ['group' => 'System', 'label' => 'API Tokens', 'route' => 'apitokens.index', 'gate' => [
-            'class' => \LaraSlice\Slices\ApiTokens\Services\ApiTokensGate::class,
+            'class' => ApiTokensGate::class,
             'env' => 'LARASLICE_API_TOKENS_ENABLED',
             'setting' => 'apitokens.enabled',
             'section' => 'ApiTokens:apitokens',
             'reason' => 'Token management surface ships inert; issued tokens keep authenticating while off.',
         ], 'scoped' => false],
         'Webhooks' => ['group' => 'System', 'label' => 'Webhooks', 'route' => 'webhooks.index', 'gate' => [
-            'class' => \LaraSlice\Slices\Webhooks\Services\WebhooksGate::class,
+            'class' => WebhooksGate::class,
             'env' => 'LARASLICE_WEBHOOKS_ENABLED',
             'setting' => 'webhooks.enabled',
             'section' => 'Webhooks:webhooks',
             'reason' => 'Outbound webhook endpoints and deliveries ship inert; dispatch is a no-op while off.',
         ], 'scoped' => false],
         'Notifications' => ['group' => 'System', 'label' => 'Notifications', 'route' => 'notifications.index', 'gate' => [
-            'class' => \LaraSlice\Slices\Notifications\Services\NotificationsGate::class,
+            'class' => NotificationsGate::class,
             'env' => 'LARASLICE_NOTIFICATIONS_ENABLED',
             'setting' => 'notifications.enabled',
             'section' => 'Notifications:notifications',
             'reason' => 'Notification inbox and preferences ship inert; programmatic dispatch still works while off.',
         ], 'scoped' => false],
         'QueuesJobs' => ['group' => 'System', 'label' => 'Queues & Jobs', 'route' => 'queues.index', 'gate' => [
-            'class' => \LaraSlice\Slices\QueuesJobs\Services\QueuesGate::class,
+            'class' => QueuesGate::class,
             'env' => 'LARASLICE_QUEUES_ENABLED',
             'setting' => 'queues.enabled',
             'section' => 'QueuesJobs:queues',
             'reason' => 'Queue governance surface ships inert; Laravel queues themselves keep running while off.',
         ], 'scoped' => false],
         'DataImport' => ['group' => 'Data', 'label' => 'Data Import', 'route' => 'dataimport.index', 'gate' => [
-            'class' => \LaraSlice\Slices\DataImport\Services\DataImportGate::class,
+            'class' => DataImportGate::class,
             'env' => 'LARASLICE_DATAIMPORT_ENABLED',
             'setting' => 'dataimport.enabled',
             'section' => 'DataImport:dataimport',
             'reason' => 'Tabular import surface ships inert; import definitions stay declared data while off.',
         ], 'scoped' => false],
         'FileMedia' => ['group' => 'Data', 'label' => 'Media', 'route' => 'media.index', 'gate' => [
-            'class' => \LaraSlice\Slices\FileMedia\Services\MediaGate::class,
+            'class' => MediaGate::class,
             'env' => 'LARASLICE_MEDIA_ENABLED',
             'setting' => 'media.enabled',
             'section' => 'FileMedia:media',

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * ScopeBridge — the Scope profile of the LaraSlice
  * conformance bridge: a faithful PHP port of run_scope in
@@ -21,7 +22,9 @@ final class ScopeBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
+
     private array $given = [];
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
@@ -69,12 +72,13 @@ final class ScopeBridge
             if ($op === 'revokeGrant') {
                 $this->world['grants'][$step['index']]['revoked'] = true;
                 $this->world = ($this->persist)($this->world);
+
                 continue;
             }
             $actor = $this->world['principals'][$step['actor']];
             $home = $actor['scope'];
             if (($step['claimed_scope'] ?? null) !== null && $step['claimed_scope'] !== $home) {
-                if (!array_key_exists('error', $result)) {
+                if (! array_key_exists('error', $result)) {
                     $result['error'] = BridgeCommon::envelope(
                         'scope.context_claimed',
                         'forbidden',
@@ -82,6 +86,7 @@ final class ScopeBridge
                     );
                 }
                 $this->world = ($this->persist)($this->world);
+
                 continue;
             }
             if ($op === 'readRow') {
@@ -126,7 +131,7 @@ final class ScopeBridge
                     $writes[] = ['id' => $step['id'], 'status' => 'ok'];
                 } elseif ($row !== null && $this->coveringGrant($home, $row, 'read') !== null) {
                     $writes[] = ['id' => $step['id'], 'status' => 'rejected'];
-                    if (!array_key_exists('error', $result)) {
+                    if (! array_key_exists('error', $result)) {
                         $result['error'] = BridgeCommon::envelope(
                             'scope.cross_scope_write',
                             'forbidden',
@@ -139,7 +144,7 @@ final class ScopeBridge
             } elseif ($op === 'auditTrail') {
                 $result['trail'] = $this->world['trails'][$home] ?? [];
             } else {
-                throw new \RuntimeException('unsupported scope step: ' . json_encode($step));
+                throw new \RuntimeException('unsupported scope step: '.json_encode($step));
             }
             $this->world = ($this->persist)($this->world);
         }
@@ -148,6 +153,7 @@ final class ScopeBridge
         $result['lists'] = $lists;
         $result['counts_log'] = $countsLog;
         $result['writes'] = $writes;
+
         return $result;
     }
 
@@ -160,23 +166,24 @@ final class ScopeBridge
             }
             $cur = $this->world['parents'][$cur] ?? null;
         }
+
         return false;
     }
 
     private function coveringGrant($viewer, array $row, string $op): ?array
     {
         foreach ($this->world['grants'] as $g) {
-            if (!empty($g['revoked'])) {
+            if (! empty($g['revoked'])) {
                 continue;
             }
             if (($g['viewer_scope'] ?? null) !== $viewer) {
                 continue;
             }
-            if (!in_array($op, $g['ops'] ?? [], true)) {
+            if (! in_array($op, $g['ops'] ?? [], true)) {
                 continue;
             }
             $kinds = $g['kinds'] ?? [];
-            if (!in_array('*', $kinds, true) && !in_array($row['kind'] ?? null, $kinds, true)) {
+            if (! in_array('*', $kinds, true) && ! in_array($row['kind'] ?? null, $kinds, true)) {
                 continue;
             }
             $target = $g['target'] ?? [];
@@ -190,6 +197,7 @@ final class ScopeBridge
                 }
             }
         }
+
         return null;
     }
 
@@ -201,6 +209,7 @@ final class ScopeBridge
         if ($this->coveringGrant($viewer, $row, $op) !== null) {
             return 'grant';
         }
+
         return null;
     }
 
@@ -241,18 +250,20 @@ final class ScopeBridge
                     ['sortField' => 'walk', 'listHandle' => 'listRows', 'scope' => $home]
                 );
                 if ($payload === null) {
-                    if (!array_key_exists('error', $result)) {
+                    if (! array_key_exists('error', $result)) {
                         $result['error'] = BridgeCommon::envelope('scope.invalid_cursor', 'validation', 'That cursor is not valid for this list.');
                     }
                     $lists[] = ['kind' => $kind, 'rows' => [], 'reported_total' => $total, 'next_cursor' => null];
+
                     return;
                 }
                 $lifetime = $this->given['declared_cursor_lifetime_ms'] ?? null;
                 if ($lifetime !== null && BridgeCommon::num($now) > BridgeCommon::num($payload['iat']) + BridgeCommon::num($lifetime)) {
-                    if (!array_key_exists('error', $result)) {
+                    if (! array_key_exists('error', $result)) {
                         $result['error'] = BridgeCommon::envelope('scope.cursor_expired', 'validation', 'That cursor has expired.');
                     }
                     $lists[] = ['kind' => $kind, 'rows' => [], 'reported_total' => $total, 'next_cursor' => null];
+
                     return;
                 }
                 $pos = $payload['k'][0];
@@ -267,7 +278,7 @@ final class ScopeBridge
             $more = count($visRows) > count($page);
             $foreignScopes = [];
             foreach ($page as $r) {
-                if ($r['_via'] === 'grant' && !in_array($r['scope'], $foreignScopes, true)) {
+                if ($r['_via'] === 'grant' && ! in_array($r['scope'], $foreignScopes, true)) {
                     $foreignScopes[] = $r['scope'];
                 }
             }
@@ -294,7 +305,7 @@ final class ScopeBridge
         } else {
             $foreignScopes = [];
             foreach ($visRows as $r) {
-                if ($r['_via'] === 'grant' && !in_array($r['scope'], $foreignScopes, true)) {
+                if ($r['_via'] === 'grant' && ! in_array($r['scope'], $foreignScopes, true)) {
                     $foreignScopes[] = $r['scope'];
                 }
             }

@@ -18,6 +18,7 @@ use LaraSlice\Support\DeclarationHistory;
 class SliceHistoryCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'slice:history {--record : Record a pass now (normally automatic via slice:cache / slice:sync)} {--actor= : Who is recording (default: cli)} {--diff= : Show the unified diffs of one entry id} {--format= : Output format: text (default) or json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Declaration history: list, record and diff changes to the Mind, Bodies and Hearts (porting/history/)';

@@ -1,7 +1,7 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Slices\ERP\Adjudication\Work\Projects\Controllers\ProjectWebController;
+use Illuminate\Support\Facades\Route;
 
 // Plural resource routes: erp_adjudication_work_projects.index, erp_adjudication_work_projects.create, etc.
 Route::prefix('erp/adjudication/work/projects')->name('erp_adjudication_work_projects.')->middleware(config('laraslice.generated_routes.web_middleware', ['web', 'auth']))->group(function () {
@@ -13,8 +13,6 @@ Route::prefix('erp/adjudication/work/projects')->name('erp_adjudication_work_pro
     Route::put('/{id}', [ProjectWebController::class, 'update'])->name('update');
     Route::delete('/{id}', [ProjectWebController::class, 'destroy'])->name('destroy');
 });
-
-
 
 // URL slug alias redirects
 Route::redirect('projects', '/work/projects');

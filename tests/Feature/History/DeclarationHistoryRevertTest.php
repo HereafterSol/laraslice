@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\History;
 
+use Illuminate\Filesystem\Filesystem;
 use LaraSlice\Support\DeclarationHistory;
 use LaraSlice\Tests\TestCase;
 
@@ -27,7 +28,7 @@ final class DeclarationHistoryRevertTest extends TestCase
 
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory($this->root);
+        (new Filesystem)->deleteDirectory($this->root);
         parent::tearDown();
     }
 

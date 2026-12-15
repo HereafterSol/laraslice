@@ -6,6 +6,7 @@ namespace LaraSlice\Wizard;
 
 use LaraSlice\Core\Governance\StudioRbac;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Core\Security\PermissionOverrides;
 
 /**
  * Phase 0 — the Studio's single gate helper.
@@ -46,10 +47,10 @@ final class StudioPermissions
         if (! is_object($user)) {
             return false;
         }
-        if (\LaraSlice\Core\Security\PermissionOverrides::revokes($user, $permission)) {
+        if (PermissionOverrides::revokes($user, $permission)) {
             return false;
         }
-        if (\LaraSlice\Core\Security\PermissionOverrides::grants($user, $permission)) {
+        if (PermissionOverrides::grants($user, $permission)) {
             return true;
         }
         // Platform personas still resolve through Access's own

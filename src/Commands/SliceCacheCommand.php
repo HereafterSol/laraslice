@@ -5,6 +5,7 @@ namespace LaraSlice\Commands;
 use Illuminate\Console\Command;
 use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
+use LaraSlice\Support\DeclarationHistory;
 
 class SliceCacheCommand extends Command
 {
@@ -12,6 +13,7 @@ class SliceCacheCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:cache {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Create a slice discovery cache file for faster boot times in production (paths stored relative to base_path for portable clones)';
@@ -33,7 +35,7 @@ class SliceCacheCommand extends Command
         // to record. It is an audit convenience — it must
         // never fail the cache build.
         try {
-            $entry = (new \LaraSlice\Support\DeclarationHistory)->record('slice:cache', \LaraSlice\Support\DeclarationHistory::currentPerson());
+            $entry = (new DeclarationHistory)->record('slice:cache', DeclarationHistory::currentPerson());
             if ($entry !== null) {
                 $this->info("Declaration history: recorded {$entry['id']} — ".count($entry['changes']).' declaration change(s).');
             }

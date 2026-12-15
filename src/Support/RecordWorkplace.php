@@ -73,6 +73,7 @@ class RecordWorkplace
                 if (is_string($relation) && $relation !== ''
                     && Str::studly(Str::plural($relation)) === $sliceName) {
                     $out[] = ['slice' => (string) $otherSlice, 'field' => (string) $fieldName, 'via' => null];
+
                     continue;
                 }
                 $from = $definition['options_from'] ?? null;

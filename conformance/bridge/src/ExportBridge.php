@@ -1,4 +1,5 @@
 <?php
+
 /**
  * ExportBridge — the Export profile of the LaraSlice
  * conformance bridge: a faithful PHP port of run_export in
@@ -20,6 +21,7 @@ final class ExportBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
@@ -44,24 +46,25 @@ final class ExportBridge
             $clock->step($step);
             $op = $step['op'] ?? null;
             if ($op !== 'export') {
-                throw new \RuntimeException('unsupported export step: ' . json_encode($step));
+                throw new \RuntimeException('unsupported export step: '.json_encode($step));
             }
             $actorId = $step['actor'];
             $subject = $step['subject'];
             $shape = $step['shape'];
-            if (!in_array($shape, $shapes, true)) {
+            if (! in_array($shape, $shapes, true)) {
                 $err = BridgeCommon::validation('export.undeclared_shape', 'That export shape is not declared.');
                 if ($firstError === null) {
                     $firstError = $err;
                 }
                 $this->world['audit'][] = [
                     'action' => 'export.refused',
-                    'actor' => 'principal:' . $actorId,
+                    'actor' => 'principal:'.$actorId,
                     'subject' => $subject,
                     'reason' => 'validation',
                 ];
                 $this->world['exports'][] = ['error' => $err, 'refused' => true];
                 $this->world = ($this->persist)($this->world);
+
                 continue;
             }
             $outRows = [];
@@ -82,14 +85,15 @@ final class ExportBridge
                 if (($row['erased'] ?? null) === 'purged') {
                     continue;
                 }
-                if (!$this->readable($actors, $actorId, $row)) {
+                if (! $this->readable($actors, $actorId, $row)) {
                     continue;
                 }
-                if (!empty($row['held'])) {
+                if (! empty($row['held'])) {
                     $heldHandled++;
                 }
-                if (!empty($row['held']) && $posture === 'withheld') {
+                if (! empty($row['held']) && $posture === 'withheld') {
                     $withheldHeld++;
+
                     continue;
                 }
                 if (($row['erased'] ?? null) === 'anonymised') {
@@ -97,7 +101,7 @@ final class ExportBridge
                 } else {
                     $form = ['id' => $rid, 'model' => $row['model']];
                 }
-                if (!empty($row['held'])) {
+                if (! empty($row['held'])) {
                     $form['held'] = true;
                 }
                 $outRows[] = $form;
@@ -117,7 +121,7 @@ final class ExportBridge
             ];
             $this->world['audit'][] = [
                 'action' => 'export.completed',
-                'actor' => 'principal:' . $actorId,
+                'actor' => 'principal:'.$actorId,
                 'subject' => $subject,
                 'total' => count($outRows),
             ];
@@ -130,6 +134,7 @@ final class ExportBridge
         if ($firstError !== null) {
             $result['error'] = $firstError;
         }
+
         return $result;
     }
 
@@ -140,6 +145,7 @@ final class ExportBridge
         }
         $actor = $actors[$actorId] ?? [];
         $cross = is_array($actor) ? ($actor['cross_scopes'] ?? []) : [];
+
         return in_array($row['scope'] ?? null, $cross, true);
     }
 }

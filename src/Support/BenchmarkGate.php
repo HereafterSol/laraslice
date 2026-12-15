@@ -100,6 +100,7 @@ class BenchmarkGate
                 foreach ($elements as $el) {
                     $totalWeight += $el['weight'];
                 }
+
                 continue;
             }
             $widths = [];
@@ -119,7 +120,7 @@ class BenchmarkGate
 
         if ($spec['behaviour'] !== []) {
             if ($heartPath === null || ! is_file($heartPath)) {
-                $notChecked[] = "behaviour column (no Heart file given)";
+                $notChecked[] = 'behaviour column (no Heart file given)';
                 $columns['behaviour'] = ['score' => null, 'elements' => [], 'not_checked' => true];
                 foreach ($spec['behaviour'] as $el) {
                     $totalWeight += $el['weight'];
@@ -158,7 +159,7 @@ class BenchmarkGate
      */
     public static function visibleText(string $html): string
     {
-        $doc = new \DOMDocument();
+        $doc = new \DOMDocument;
         $prev = libxml_use_internal_errors(true);
         $doc->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
         libxml_use_internal_errors($prev);

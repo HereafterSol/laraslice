@@ -65,7 +65,7 @@ class PageStructureDriftTest extends TestCase
             ['handle' => 'overview', 'label' => 'Overview', 'type' => 'fields'],
             ['handle' => 'tasks', 'label' => 'Tasks', 'type' => 'relation', 'relation' => 'tasks'],
         ]]]];
-        $findings = \LaraSlice\Support\PageStructureDrift::auditShowBlade('<div>overview only</div>', $manifest, 'app/Slices/Demo');
+        $findings = PageStructureDrift::auditShowBlade('<div>overview only</div>', $manifest, 'app/Slices/Demo');
         $this->assertSame('structure.hollow-hub', $findings[0]['kind']);
         $this->assertSame('error', $findings[0]['severity']);
     }
@@ -73,7 +73,7 @@ class PageStructureDriftTest extends TestCase
     public function test_hub_with_the_loop_and_hub_without_promises_are_clean(): void
     {
         $manifest = ['models' => [['relations' => [['name' => 'comments', 'type' => 'hasMany']]]]];
-        $this->assertSame([], \LaraSlice\Support\PageStructureDrift::auditShowBlade('@foreach($relatedTabs as $rtab)', $manifest, 'x'));
-        $this->assertSame([], \LaraSlice\Support\PageStructureDrift::auditShowBlade('<div>plain detail</div>', ['ui' => ['show' => ['tabs' => []]]], 'x'));
+        $this->assertSame([], PageStructureDrift::auditShowBlade('@foreach($relatedTabs as $rtab)', $manifest, 'x'));
+        $this->assertSame([], PageStructureDrift::auditShowBlade('<div>plain detail</div>', ['ui' => ['show' => ['tabs' => []]]], 'x'));
     }
 }

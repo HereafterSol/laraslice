@@ -104,7 +104,7 @@ final class SliceLifecycleCommand extends Command
     {
         $bundlePath = $this->option('bundle') ? (string) $this->option('bundle') : null;
         if ($bundlePath !== null && is_file($bundlePath) && class_exists(ZipArchive::class)) {
-            $zip = new ZipArchive();
+            $zip = new ZipArchive;
             if ($zip->open($bundlePath) === true) {
                 $bundleMeta = json_decode((string) ($zip->getFromName('marketplace-bundle.json') ?: '{}'), true) ?: [];
                 $decl = json_decode((string) ($zip->getFromName('declaration.json') ?: '{}'), true) ?: [];

@@ -3,6 +3,7 @@
 namespace LaraSlice\Tests\Feature\Core;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Core\Workflow\HasWorkflow;
@@ -40,7 +41,7 @@ class PackageWiringTest extends TestCase
         } finally {
             // Leave the Testbench skeleton as it was
             foreach ($created as $dir) {
-                app('files')->deleteDirectory($dir);
+                (new Filesystem)->deleteDirectory($dir);
             }
         }
     }

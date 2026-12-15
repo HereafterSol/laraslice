@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Audit\AuditChain;

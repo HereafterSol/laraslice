@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Core;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Metadata\MetadataProjector;
 use LaraSlice\Support\SliceCatalogIndex;
-use LaraSlice\Support\SliceRelationGraph;
 use LaraSlice\Tests\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -32,6 +29,7 @@ final class Phase2StudioSplitAndScaleTest extends TestCase
         }
         parent::tearDown();
     }
+
     public function test_studio_panels_are_split_into_clean_create_and_manage_fragments(): void
     {
         $user = $this->makeSuperAdmin();

@@ -4,6 +4,7 @@ namespace LaraSlice\Core\Security;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use LaraSlice\Core\Audit\AuditLogger;
 
 /**
  * Single source of truth for LaraSlice super-admin, super-dev and permission checks.
@@ -207,6 +208,7 @@ final class Access
 
                         return true;
                     }
+
                     continue;
                 }
                 if (method_exists($user, 'hasPermission')) {
@@ -318,7 +320,7 @@ final class Access
     private static function auditPlatformGrant(mixed $user, string $ability): void
     {
         try {
-            \LaraSlice\Core\Audit\AuditLogger::record([
+            AuditLogger::record([
                 'slice' => 'security',
                 'action' => 'access.platform_grant',
                 'actor_id' => $user->id ?? null,

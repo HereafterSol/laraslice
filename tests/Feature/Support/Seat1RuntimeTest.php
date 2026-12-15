@@ -2,14 +2,15 @@
 
 namespace LaraSlice\Tests\Feature\Support;
 
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
-use LaraSlice\Generator\SliceGenerator;
+use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Discovery\SliceManager;
+use LaraSlice\Generator\SliceGenerator;
 use LaraSlice\Support\DirectoryUi;
 use LaraSlice\Support\NamingSeries;
 use LaraSlice\Support\SliceRecordOptions;
 use LaraSlice\Tests\TestCase;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * Seat 1 (Stage D) runtime pieces: naming-series
@@ -60,20 +61,20 @@ class Seat1RuntimeTest extends TestCase
         // The fallback governs manifests that declare no
         // ui.directory.columns of their own: strip the
         // generated ones and drop the manifest cache.
-        $path = \LaraSlice\Support\DirectoryUi::class;
+        $path = DirectoryUi::class;
         $manifestPath = null;
         foreach ([config('laraslice.slices_path').'/Widget/slice.yaml',
-                     ...(glob(config('laraslice.slices_path').'/*/*/slice.yaml') ?: []),
-                     ...(glob(config('laraslice.slices_path').'/*/*/*/slice.yaml') ?: [])] as $candidate) {
+            ...(glob(config('laraslice.slices_path').'/*/*/slice.yaml') ?: []),
+            ...(glob(config('laraslice.slices_path').'/*/*/*/slice.yaml') ?: [])] as $candidate) {
             if (is_file($candidate) && str_contains((string) file_get_contents($candidate), 'Widget')) {
                 $manifestPath = $candidate;
                 break;
             }
         }
         $this->assertNotNull($manifestPath);
-        $manifest = \Symfony\Component\Yaml\Yaml::parseFile($manifestPath);
+        $manifest = Yaml::parseFile($manifestPath);
         unset($manifest['ui']['directory']['columns']);
-        file_put_contents($manifestPath, \Symfony\Component\Yaml\Yaml::dump($manifest, 6, 2));
+        file_put_contents($manifestPath, Yaml::dump($manifest, 6, 2));
         $prop = new \ReflectionProperty($path, 'manifestDataBySlice');
         $prop->setAccessible(true);
         $prop->setValue(null, []);

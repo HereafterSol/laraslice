@@ -1,7 +1,7 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Slices\ERP\Adjudication\Work\Tasks\Controllers\TaskWebController;
+use Illuminate\Support\Facades\Route;
 
 // Plural resource routes: erp_adjudication_work_tasks.index, erp_adjudication_work_tasks.create, etc.
 Route::prefix('erp/adjudication/work/tasks')->name('erp_adjudication_work_tasks.')->middleware(config('laraslice.generated_routes.web_middleware', ['web', 'auth']))->group(function () {
@@ -13,8 +13,6 @@ Route::prefix('erp/adjudication/work/tasks')->name('erp_adjudication_work_tasks.
     Route::put('/{id}', [TaskWebController::class, 'update'])->name('update');
     Route::delete('/{id}', [TaskWebController::class, 'destroy'])->name('destroy');
 });
-
-
 
 // URL slug alias redirects
 Route::redirect('tasks', '/work/tasks');

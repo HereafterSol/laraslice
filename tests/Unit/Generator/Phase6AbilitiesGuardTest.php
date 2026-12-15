@@ -2,9 +2,9 @@
 
 namespace LaraSlice\Tests\Unit\Generator;
 
+use LaraSlice\Core\Base\BaseSliceWebController;
 use LaraSlice\Core\Contracts\IFormDataService;
 use LaraSlice\Core\Contracts\IListingDataService;
-use LaraSlice\Core\Base\BaseSliceWebController;
 use PHPUnit\Framework\TestCase;
 
 /**

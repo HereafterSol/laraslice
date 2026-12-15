@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use Illuminate\Filesystem\Filesystem;
 use LaraSlice\Blueprint\BlueprintApplier;
 use LaraSlice\Blueprint\BlueprintPlanner;
 use LaraSlice\Blueprint\BlueprintValidator;
@@ -23,7 +24,7 @@ class RelationGenerationTest extends TestCase
 
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory($this->slicesPath);
+        (new Filesystem)->deleteDirectory($this->slicesPath);
         parent::tearDown();
     }
 

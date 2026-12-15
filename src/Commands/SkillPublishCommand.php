@@ -11,6 +11,7 @@ class SkillPublishCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'laraslice:skill:publish
                             {--force : Overwrite existing skill and rules files} {--json : Emit one JSON object instead of text}';
 

@@ -90,6 +90,7 @@ final class AdminMode
             $declared = AdminContributions::groupFor((string) ($s['name'] ?? ''));
             if ($declared !== null) {
                 $grouped[$declared][] = $item($s);
+
                 continue;
             }
             $haystack = strtolower(($s['label'] ?? $s['title'] ?? $s['name'] ?? '').' '.($s['url'] ?? ''));

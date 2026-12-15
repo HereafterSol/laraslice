@@ -4,6 +4,7 @@ namespace LaraSlice\Support;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use LaraSlice\Core\Discovery\SliceManager;
 
 /**
@@ -97,7 +98,7 @@ class SliceRecordOptions
             if ($manager->getSlice($sliceName) !== null) {
                 return $sliceName;
             }
-            foreach ([\Illuminate\Support\Str::plural(\Illuminate\Support\Str::studly($sliceName)), \Illuminate\Support\Str::studly($sliceName)] as $candidate) {
+            foreach ([Str::plural(Str::studly($sliceName)), Str::studly($sliceName)] as $candidate) {
                 if ($manager->getSlice($candidate) !== null) {
                     return $candidate;
                 }
@@ -153,7 +154,7 @@ class SliceRecordOptions
         if (! is_string($entity) || $entity === '') {
             return null;
         }
-        foreach ([\Illuminate\Support\Str::plural(\Illuminate\Support\Str::studly($entity)), \Illuminate\Support\Str::studly($entity), $entity] as $candidate) {
+        foreach ([Str::plural(Str::studly($entity)), Str::studly($entity), $entity] as $candidate) {
             if (app(SliceManager::class)->getSlice($candidate) !== null) {
                 return $candidate;
             }

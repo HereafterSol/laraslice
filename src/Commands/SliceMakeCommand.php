@@ -7,11 +7,13 @@ use InvalidArgumentException;
 use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Generator\FlutterSliceGenerator;
 use LaraSlice\Generator\SliceGenerator;
+use LaraSlice\Support\AgentGuide;
 use Throwable;
 
 class SliceMakeCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'slice:make {name* : Name(s) of the vertical slice(s) (e.g. Product or Companies Contacts Deals)}
                             {--domain= : Domain group for the slice(s) (e.g. CRM, Billing, ECommerce)}
                             {--workflow : Include state machine workflow support}
@@ -100,7 +102,7 @@ class SliceMakeCommand extends Command
             $defaultGuide = ! str_contains(str_replace('\\', '/', base_path()), 'vendor/orchestra/testbench-core');
             if ((bool) config('laraslice.scaffold_agent_guide', $defaultGuide)) {
                 try {
-                    \LaraSlice\Support\AgentGuide::write(false);
+                    AgentGuide::write(false);
                 } catch (Throwable) {
                 }
             }

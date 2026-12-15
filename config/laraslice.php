@@ -1,5 +1,8 @@
 <?php
 
+use LaraSlice\Slices\Notifications\Jobs\FlushNotificationDigest;
+use LaraSlice\Slices\Webhooks\Jobs\DeliverWebhookDelivery;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -777,8 +780,8 @@ return [
         'enabled' => (bool) env('LARASLICE_QUEUES_ENABLED', false),
         'default_policy' => ['queue' => 'default', 'attempts' => 3, 'timeout' => 60, 'backoff' => [10, 60, 300]],
         'registry' => [
-            ['name' => 'notifications.digest.flush', 'job' => \LaraSlice\Slices\Notifications\Jobs\FlushNotificationDigest::class, 'queue' => 'notifications', 'attempts' => 3, 'timeout' => 120, 'backoff' => [10, 60]],
-            ['name' => 'webhooks.delivery.deliver', 'job' => \LaraSlice\Slices\Webhooks\Jobs\DeliverWebhookDelivery::class, 'queue' => 'webhooks', 'attempts' => 5, 'timeout' => 60, 'backoff' => [60, 300, 1500]],
+            ['name' => 'notifications.digest.flush', 'job' => FlushNotificationDigest::class, 'queue' => 'notifications', 'attempts' => 3, 'timeout' => 120, 'backoff' => [10, 60]],
+            ['name' => 'webhooks.delivery.deliver', 'job' => DeliverWebhookDelivery::class, 'queue' => 'webhooks', 'attempts' => 5, 'timeout' => 60, 'backoff' => [60, 300, 1500]],
             ['name' => 'reports.generate', 'job' => 'GenerateReport', 'queue' => 'reports', 'attempts' => 2, 'timeout' => 300, 'backoff' => [30]],
         ],
     ],

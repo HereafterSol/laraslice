@@ -1,4 +1,5 @@
 <?php
+
 /**
  * UsersBridge — the Users slice of the LaraSlice conformance
  * bridge: a faithful PHP port of run_users in the standard's
@@ -32,28 +33,36 @@ final class UsersBridge
 
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
+
     private int $writes = 0;
+
     private ?array $firstError = null;
+
     private array $observations = [];
+
     private array $createResults = [];
+
     private array $listRuns = [];
+
     private array $cursorPages = [];
+
     private ?int $estimateTotal = null;
 
     /**
-     * @param array $vector   the vector, assoc-decoded
-     * @param stdClass $vectorObj the same vector, object-decoded
-     *        (the object form decides object-vs-array checks,
-     *        which the assoc decode collapses)
-     * @param callable $persist function (array $world): array —
-     *        write-through + reload
+     * @param  array  $vector  the vector, assoc-decoded
+     * @param  stdClass  $vectorObj  the same vector, object-decoded
+     *                               (the object form decides object-vs-array checks,
+     *                               which the assoc decode collapses)
+     * @param  callable  $persist  function (array $world): array —
+     *                             write-through + reload
      */
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
     {
         $this->persist = $persist;
         $given = $vector['given'] ?? [];
-        $givenObj = $vectorObj->given ?? new stdClass();
+        $givenObj = $vectorObj->given ?? new stdClass;
         $clock = new BridgeClock(is_array($given) ? $given : []);
         $this->world = [
             'principals' => [],
@@ -79,10 +88,11 @@ final class UsersBridge
                 $r[$k] = $v;
             }
             $this->world['principals'][$r['id']] = $r;
+
             return (int) BridgeCommon::num($r['id']);
         };
 
-        if (!empty($given['principal'])) {
+        if (! empty($given['principal'])) {
             $this->world['subject_id'] = $seedPrincipal($given['principal']);
         }
         foreach (($given['existing'] ?? []) as $row) {
@@ -94,7 +104,7 @@ final class UsersBridge
         foreach (($given['principals'] ?? []) as $row) {
             $seedPrincipal($row);
         }
-        if (!empty($given['profile'])) {
+        if (! empty($given['profile'])) {
             $p = [
                 'display_name' => '',
                 'locale' => null,
@@ -113,7 +123,7 @@ final class UsersBridge
         }
         foreach (($given['existing'] ?? []) as $row) {
             $id = $row['id'];
-            if (!isset($this->world['profiles'][$id])) {
+            if (! isset($this->world['profiles'][$id])) {
                 $this->world['profiles'][$id] = [
                     'user_id' => $row['id'],
                     'display_name' => '',
@@ -140,7 +150,7 @@ final class UsersBridge
         $steps = $given['steps'] ?? [];
         $stepsObj = isset($givenObj->steps) && is_array($givenObj->steps) ? $givenObj->steps : [];
         foreach ($steps as $i => $step) {
-            $stepObj = $stepsObj[$i] ?? new stdClass();
+            $stepObj = $stepsObj[$i] ?? new stdClass;
             $this->doStep($step, $stepObj, $given, $clock, $idemTtl);
             $this->world = ($this->persist)($this->world);
         }
@@ -172,30 +182,32 @@ final class UsersBridge
         $profiles = &$this->world['profiles'];
 
         if ($op === 'createPrincipal') {
-            if (!BridgeCommon::validActorForm($step['actor'] ?? null)) {
+            if (! BridgeCommon::validActorForm($step['actor'] ?? null)) {
                 $err = $this->unresolvable();
                 $this->noteFirst($err);
                 $this->createResults[] = ['error', $err];
+
                 return;
             }
             $idemKeyRaw = $step['idempotencyKey'] ?? null;
-            if ($idemKeyRaw !== null && !BridgeCommon::validIdemKey($idemKeyRaw)) {
+            if ($idemKeyRaw !== null && ! BridgeCommon::validIdemKey($idemKeyRaw)) {
                 $err = BridgeCommon::validation(
                     'users.invalid_input',
                     'That idempotency key is not valid for this operation.'
                 );
                 $this->noteFirst($err);
                 $this->createResults[] = ['error', $err];
+
                 return;
             }
             $idemNs = $idemKeyRaw !== null
-                ? BridgeCommon::idemKey('users', !empty($step['actor']) ? $step['actor'] : 'anonymous', $op, $idemKeyRaw)
+                ? BridgeCommon::idemKey('users', ! empty($step['actor']) ? $step['actor'] : 'anonymous', $op, $idemKeyRaw)
                 : null;
             // The fingerprint body is the input AS GIVEN, built
             // from the object form so {} vs [] and {"0":..} vs
             // [..] stay distinct; absent means {}.
             $bodyFp = BridgeCommon::bodyFingerprint(
-                !property_exists($stepObj, 'input')
+                ! property_exists($stepObj, 'input')
                     ? new JObj([])
                     : BridgeCommon::fromObjectForm($stepObj->input),
                 false
@@ -217,6 +229,7 @@ final class UsersBridge
                     $this->noteFirst($err);
                     $this->createResults[] = ['error', $err];
                 }
+
                 return;
             }
             // An absent input defaults to {} (an object); a
@@ -224,24 +237,26 @@ final class UsersBridge
             // a rejection. The object form decides, as in the
             // oracle (assoc decode collapses {} and []).
             $inputPresent = property_exists($stepObj, 'input');
-            if ($inputPresent && !($stepObj->input instanceof stdClass)) {
+            if ($inputPresent && ! ($stepObj->input instanceof stdClass)) {
                 $err = BridgeCommon::validation(
                     'users.invalid_input',
                     'The request body must be a JSON object.'
                 );
                 $this->noteFirst($err);
                 $this->createResults[] = ['error', $err];
+
                 return;
             }
             $input = $inputPresent ? $step['input'] : [];
             $ident = is_array($input) ? ($input['identityKey'] ?? null) : null;
-            if (!is_string($ident)) {
+            if (! is_string($ident)) {
                 $err = BridgeCommon::validation(
                     'users.invalid_input',
                     'That input is not valid for this operation.'
                 );
                 $this->noteFirst($err);
                 $this->createResults[] = ['error', $err];
+
                 return;
             }
             $key = BridgeCommon::norm($ident);
@@ -259,6 +274,7 @@ final class UsersBridge
                 );
                 $this->noteFirst($err);
                 $this->createResults[] = ['error', $err];
+
                 return;
             }
             $pid = BridgeCommon::nextId(array_values($principals));
@@ -301,10 +317,11 @@ final class UsersBridge
             }
             $this->createResults[] = ['created', ['id' => $pid]];
         } elseif ($op === 'transition') {
-            if (!BridgeCommon::validActorForm($step['actor'] ?? null)) {
+            if (! BridgeCommon::validActorForm($step['actor'] ?? null)) {
                 $err = $this->unresolvable();
                 $this->noteFirst($err);
                 $this->observations['unresolvable_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             $sid = $this->world['subject_id'];
@@ -316,17 +333,19 @@ final class UsersBridge
                 );
                 $this->noteFirst($err);
                 $this->observations['deleted_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             $to = $step['to'] ?? null;
             $expRev = $step['expectedRevision'] ?? null;
-            if ($expRev !== null && !BridgeCommon::validExpectedRevision($expRev)) {
+            if ($expRev !== null && ! BridgeCommon::validExpectedRevision($expRev)) {
                 $err = BridgeCommon::validation(
                     'users.invalid_input',
                     'The expected revision must be an integer.'
                 );
                 $this->noteFirst($err);
                 $this->observations['invalid_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             if ($expRev !== null && $expRev !== ($row['revision'] ?? null)) {
@@ -336,14 +355,16 @@ final class UsersBridge
                 );
                 $this->noteFirst($err);
                 $this->observations['stale_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
-            if (!in_array(($row['status'] ?? '') . '>' . $to, self::LEGAL_TRANSITIONS, true)) {
+            if (! in_array(($row['status'] ?? '').'>'.$to, self::LEGAL_TRANSITIONS, true)) {
                 $err = BridgeCommon::conflict(
                     'users.illegal_transition',
                     'That lifecycle transition is not permitted.'
                 );
                 $this->noteFirst($err);
+
                 return;
             }
             if ($to === 'purged') {
@@ -354,6 +375,7 @@ final class UsersBridge
                         'No retention condition has been declared for purge.'
                     );
                     $this->noteFirst($err);
+
                     return;
                 }
                 if (($row['anonymised_at'] ?? null) !== null
@@ -363,6 +385,7 @@ final class UsersBridge
                         'The retention condition for purge is not yet met.'
                     );
                     $this->noteFirst($err);
+
                     return;
                 }
             }
@@ -379,7 +402,7 @@ final class UsersBridge
             }
             if ($to === 'anonymised') {
                 $row['anonymised_at'] = $now;
-                $row['identity_key'] = 'anon:' . $row['id'];
+                $row['identity_key'] = 'anon:'.$row['id'];
                 if (isset($profiles[$row['id']])) {
                     $prof = &$profiles[$row['id']];
                     $prof['display_name'] = '';
@@ -403,13 +426,14 @@ final class UsersBridge
             } elseif ($to === 'active' && $frm === 'suspended') {
                 $this->observations['after_reinstate'] = $snap;
             } else {
-                $this->observations['after_' . $to] = $snap;
+                $this->observations['after_'.$to] = $snap;
             }
         } elseif ($op === 'updateProfile') {
-            if (!BridgeCommon::validActorForm($step['actor'] ?? null)) {
+            if (! BridgeCommon::validActorForm($step['actor'] ?? null)) {
                 $err = $this->unresolvable();
                 $this->noteFirst($err);
                 $this->observations['unresolvable_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             $sid = $this->world['subject_id'];
@@ -421,17 +445,19 @@ final class UsersBridge
                 );
                 $this->noteFirst($err);
                 $this->observations['deleted_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             $profExists = $sid !== null && isset($profiles[$sid]);
             $expRev = $step['expectedRevision'] ?? null;
-            if ($expRev !== null && !BridgeCommon::validExpectedRevision($expRev)) {
+            if ($expRev !== null && ! BridgeCommon::validExpectedRevision($expRev)) {
                 $err = BridgeCommon::validation(
                     'users.invalid_input',
                     'The expected revision must be an integer.'
                 );
                 $this->noteFirst($err);
                 $this->observations['invalid_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             if ($profExists && $expRev !== null
@@ -442,17 +468,19 @@ final class UsersBridge
                 );
                 $this->noteFirst($err);
                 $this->observations['stale_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             $input = array_key_exists('input', $step) ? $step['input'] : [];
-            $inputIsObj = !property_exists($stepObj, 'input') || $stepObj->input instanceof stdClass;
-            if (!$inputIsObj) {
+            $inputIsObj = ! property_exists($stepObj, 'input') || $stepObj->input instanceof stdClass;
+            if (! $inputIsObj) {
                 $err = BridgeCommon::validation(
                     'users.invalid_input',
                     'The request body must be a JSON object.'
                 );
                 $this->noteFirst($err);
                 $this->observations['invalid_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             if ($profExists) {
@@ -469,10 +497,11 @@ final class UsersBridge
                 $this->writes += 1;
             }
         } elseif ($op === 'deletePrincipal') {
-            if (!BridgeCommon::validActorForm($step['actor'] ?? null)) {
+            if (! BridgeCommon::validActorForm($step['actor'] ?? null)) {
                 $err = $this->unresolvable();
                 $this->noteFirst($err);
                 $this->observations['unresolvable_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             $sid = $this->world['subject_id'];
@@ -488,10 +517,11 @@ final class UsersBridge
             $this->observations['after_delete_principal_row'] = $row;
             unset($row);
         } elseif ($op === 'restorePrincipal') {
-            if (!BridgeCommon::validActorForm($step['actor'] ?? null)) {
+            if (! BridgeCommon::validActorForm($step['actor'] ?? null)) {
                 $err = $this->unresolvable();
                 $this->noteFirst($err);
                 $this->observations['unresolvable_attempt'] = ['changed' => false, 'error' => $err];
+
                 return;
             }
             $sid = $this->world['subject_id'];
@@ -508,13 +538,14 @@ final class UsersBridge
             unset($row);
         } elseif ($op === 'listPrincipals') {
             $filt = array_key_exists('filter', $step) ? $step['filter'] : [];
-            $filtIsObj = !property_exists($stepObj, 'filter') || $stepObj->filter instanceof stdClass;
-            if (!$filtIsObj || !is_array($filt)) {
+            $filtIsObj = ! property_exists($stepObj, 'filter') || $stepObj->filter instanceof stdClass;
+            if (! $filtIsObj || ! is_array($filt)) {
                 $err = BridgeCommon::validation(
                     'users.invalid_input',
                     'That filter is not valid for this list.'
                 );
                 $this->noteFirst($err);
+
                 return;
             }
             $declaredFilters = ['status', 'identity_key'];
@@ -525,6 +556,7 @@ final class UsersBridge
                     'That filter field is not declared for this list.'
                 );
                 $this->noteFirst($err);
+
                 return;
             }
             $sort = $step['sort'] ?? null;
@@ -534,6 +566,7 @@ final class UsersBridge
                     'That sort key is not declared for this list.'
                 );
                 $this->noteFirst($err);
+
                 return;
             }
             $rows = [];
@@ -557,6 +590,7 @@ final class UsersBridge
                 if ($ca !== $cb) {
                     return $ca <=> $cb;
                 }
+
                 return BridgeCommon::num($a['id']) <=> BridgeCommon::num($b['id']);
             });
             $totalMode = $given['declared_total_mode'] ?? 'exact';
@@ -582,6 +616,7 @@ final class UsersBridge
                             'That cursor is not valid for this list.'
                         );
                         $this->noteFirst($err);
+
                         return;
                     }
                     $lifetime = $given['declared_cursor_lifetime_ms'] ?? null;
@@ -591,6 +626,7 @@ final class UsersBridge
                             'That cursor has expired.'
                         );
                         $this->noteFirst($err);
+
                         return;
                     }
                     $pos = [$payload['k'][0], $payload['k'][1]];
@@ -630,13 +666,13 @@ final class UsersBridge
                     array_slice($rows, ($page - 1) * $size, $size)
                 );
                 $this->listRuns[] = [$step, $ids];
-                $this->observations['page_' . $page] = $ids;
+                $this->observations['page_'.$page] = $ids;
             }
             $this->observations['reported_total'] = $reported;
             $this->observations['total_kind'] =
                 ($totalMode === 'estimated' || $totalMode === 'absent') ? $totalMode : 'exact';
         } else {
-            throw new \RuntimeException('unknown users op: ' . json_encode($op));
+            throw new \RuntimeException('unknown users op: '.json_encode($op));
         }
     }
 
@@ -665,7 +701,7 @@ final class UsersBridge
         $result['users_total'] = count($principals);
         $result['profiles_total'] = count($profiles);
         $result['writes'] = $this->writes;
-        if (!empty($given['external_row'])) {
+        if (! empty($given['external_row'])) {
             $ext = $given['external_row'];
             $raw = array_key_exists('created_by', $ext) ? $ext['created_by'] : '';
             $ref = $raw === null ? 'None' : (is_string($raw) ? $raw : (string) $raw);
@@ -709,6 +745,7 @@ final class UsersBridge
                     ? $firstIds === $lastIds
                     : false;
         }
+
         return $result;
     }
 }

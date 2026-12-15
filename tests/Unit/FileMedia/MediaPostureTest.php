@@ -3,8 +3,11 @@
 namespace LaraSlice\Tests\Unit\FileMedia;
 
 use Illuminate\Http\UploadedFile;
+use LaraSlice\Slices\FileMedia\Contracts\ImageVariantGenerator;
+use LaraSlice\Slices\FileMedia\Contracts\VirusScanner;
 use LaraSlice\Slices\FileMedia\Exceptions\MediaException;
 use LaraSlice\Slices\FileMedia\Models\MediaRecord;
+use LaraSlice\Slices\FileMedia\Services\GdImageVariantGenerator;
 use LaraSlice\Slices\FileMedia\Services\MediaGate;
 use LaraSlice\Slices\FileMedia\Services\MediaService;
 use LaraSlice\Slices\FileMedia\Services\NoOpVirusScanner;
@@ -52,7 +55,7 @@ class MediaPostureTest extends TestCase
 
     public function test_noop_scanner_allows_and_is_the_marked_default(): void
     {
-        $scanner = app(\LaraSlice\Slices\FileMedia\Contracts\VirusScanner::class);
+        $scanner = app(VirusScanner::class);
         $this->assertInstanceOf(NoOpVirusScanner::class, $scanner);
         $file = UploadedFile::fake()->createWithContent('a.txt', 'hello');
         $this->assertTrue($scanner->scan($file));
@@ -62,8 +65,8 @@ class MediaPostureTest extends TestCase
     {
         // 0.2.0: with GD loaded the container binds the REAL
         // generator; the null generator is the no-GD fallback.
-        $generator = app(\LaraSlice\Slices\FileMedia\Contracts\ImageVariantGenerator::class);
-        $this->assertInstanceOf(\LaraSlice\Slices\FileMedia\Services\GdImageVariantGenerator::class, $generator);
+        $generator = app(ImageVariantGenerator::class);
+        $this->assertInstanceOf(GdImageVariantGenerator::class, $generator);
 
         $null = new NullImageVariantGenerator;
         $parent = new MediaRecord(['original_filename' => 'p.png']);

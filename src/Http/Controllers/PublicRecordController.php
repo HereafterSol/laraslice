@@ -3,6 +3,7 @@
 namespace LaraSlice\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use LaraSlice\Support\DirectoryUi;
 use LaraSlice\Support\RecordActions;
@@ -33,7 +34,7 @@ final class PublicRecordController
 
         $manifest = $resolved['manifest'];
         $namespace = $manifest->getNamespace();
-        $singular = \Illuminate\Support\Str::studly(\Illuminate\Support\Str::singular($manifest->name));
+        $singular = Str::studly(Str::singular($manifest->name));
         $serviceClass = "{$namespace}\\Services\\{$singular}SliceService";
         if (! class_exists($serviceClass)) {
             abort(404);
@@ -82,7 +83,7 @@ final class PublicRecordController
                 $columns[] = $key;
             }
             $children[] = [
-                'label' => (string) ($relation['label'] ?? \Illuminate\Support\Str::headline($handle)),
+                'label' => (string) ($relation['label'] ?? Str::headline($handle)),
                 'columns' => $columns,
                 'rows' => $items,
             ];

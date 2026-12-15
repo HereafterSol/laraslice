@@ -6,6 +6,7 @@ namespace LaraSlice\Tests\Feature\Core;
 
 use Illuminate\Support\Facades\Blade;
 use LaraSlice\Tests\TestCase;
+use Livewire\Blaze\Blaze;
 
 /**
  * Blaze safety net: the starter stubs annotate slot-free
@@ -20,7 +21,7 @@ final class BlazeFallbackTest extends TestCase
 {
     public function test_blaze_annotation_compiles_away_without_the_package(): void
     {
-        $this->assertFalse(class_exists(\Livewire\Blaze\Blaze::class));
+        $this->assertFalse(class_exists(Blaze::class));
 
         $compiled = Blade::compileString("@blaze(memo: true)\n<span>ok</span>");
 

@@ -3,10 +3,10 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\PromptsSafely;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use LaraSlice\Commands\Concerns\PromptsSafely;
 use LaraSlice\Porting\PermissionMatrixExtractor;
 use LaraSlice\Porting\SliceDataPortService;
 use LaraSlice\Porting\SlicePortService;
@@ -22,6 +22,7 @@ use Symfony\Component\Yaml\Yaml;
 class SlicePortCommand extends Command
 {
     use PromptsSafely;
+
     protected $signature = 'slice:port
                             {source? : Path to source project root (Laravel or other PHP e.g. Dolibarr) or leave empty and use --source-database}
                             {--plan= : Path to JSON architecture plan (e.g. docs/porting-architecture-plan.json)}
@@ -583,7 +584,7 @@ class SlicePortCommand extends Command
                     }
                 }
             }
-            $rooted = \LaraSlice\Porting\PermissionMatrixExtractor::rootedCandidates($proposed, $declaredList);
+            $rooted = PermissionMatrixExtractor::rootedCandidates($proposed, $declaredList);
             foreach ($matrix['roles'] as $ri => $role) {
                 $alts = [];
                 foreach ($role['grants'] as $grant) {

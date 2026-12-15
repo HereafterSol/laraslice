@@ -10,6 +10,7 @@ use LaraSlice\Generator\SliceModifier;
 class SliceFieldCommand extends Command
 {
     use JsonOutput, PromptsSafely;
+
     protected $signature = 'slice:field 
                             {slice : The target slice name (e.g. Product, User, Invoice)}
                             {field? : Field column name or comma-separated list (e.g. price, "sku:string,stock:integer:default=0")}

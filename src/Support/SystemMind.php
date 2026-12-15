@@ -766,7 +766,7 @@ class SystemMind
      * Sections a brief cannot know (roles, operations) start
      * empty for the Plan editor, not invented.
      *
-     * @param array{purpose?: mixed, actors?: mixed, journeys?: mixed} $seed
+     * @param  array{purpose?: mixed, actors?: mixed, journeys?: mixed}  $seed
      * @return string|null the written path, or null when a Mind already exists
      */
     public static function applyBriefSeed(array $seed, string $systemName): ?string
@@ -834,7 +834,7 @@ class SystemMind
      * workflow state wired to its initial), and an access
      * skeleton marked [draft] for review in Plan mode.
      *
-     * @param array<string, mixed> $manifest
+     * @param  array<string, mixed>  $manifest
      */
     public static function draftBodyV2(array $manifest, string $name): string
     {
@@ -871,10 +871,12 @@ class SystemMind
             $fieldName = (string) $fieldName;
             if (in_array($fieldName, $systemNames, true) || preg_match('/_(by|at)$/', $fieldName)) {
                 $systemFields[] = $fieldName;
+
                 continue;
             }
             if ($stateField !== null && $fieldName === $stateField) {
                 $formFields[] = "      {$fieldName}: {input: workflow-state, default: workflow-initial, editable: false}";
+
                 continue;
             }
             $type = is_array($field) ? (string) ($field['type'] ?? 'string') : 'string';
@@ -915,7 +917,7 @@ class SystemMind
 
         // Access skeleton + workflow line.
         $lines[] = 'access:';
-        $lines[] = "  Super Admin: {actions: [view, create, edit, delete], scope: all}";
+        $lines[] = '  Super Admin: {actions: [view, create, edit, delete], scope: all}';
         $lines[] = "  Standard User: {actions: [view], scope: '[draft]'}  # [draft] confirm per club in Plan mode";
         if (is_array($workflow) && ! empty($workflow['initial_state']) && is_scalar($workflow['initial_state']) && is_scalar($stateField)) {
             $lines[] = "workflow: {state_field: {$stateField}, initial: {$workflow['initial_state']}, on_create: apply-initial}";

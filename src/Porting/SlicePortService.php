@@ -446,7 +446,7 @@ class SlicePortService
             $card['files'] = PortScorecard::emit($card, base_path('porting'));
 
             return $card;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return ['error' => $e->getMessage()];
         }
     }
@@ -466,7 +466,7 @@ class SlicePortService
             $card['files'] = PortScorecard::emit($card, base_path('porting'));
 
             return $card;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return ['error' => $e->getMessage()];
         }
     }
@@ -3661,7 +3661,7 @@ PHP;
         // (split the slice, or convert the longest varchar
         // columns to text) — see RowSizeGuard.
         try {
-            if (in_array(\Illuminate\Support\Facades\DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
                 $files = [];
                 $hostMigrations = database_path('migrations');
                 if (is_dir($hostMigrations)) {
@@ -3685,7 +3685,7 @@ PHP;
                     return ['paths' => $paths, 'outputs' => $outputs, 'errors' => $errors];
                 }
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // A preflight failure must never block the run it
             // guards; the migrator's own errors still surface.
         }
@@ -4995,6 +4995,7 @@ PHP;
                         'aggregate' => 'sum',
                         'column' => 'total_hours',
                     ];
+
                     continue;
                 }
             }

@@ -13,6 +13,8 @@ use LaraSlice\Core\Base\BaseFormBusinessObject;
 use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Base\BaseSliceWebController;
 use LaraSlice\Core\Contracts\IBusinessObject;
+use LaraSlice\Core\Contracts\IFormDataService;
+use LaraSlice\Core\Contracts\IListingDataService;
 use LaraSlice\Tests\TestCase;
 
 /**
@@ -152,7 +154,7 @@ final class InlineProbeWebController extends BaseSliceWebController
         }
     }
 
-    protected function getService(): \LaraSlice\Core\Contracts\IFormDataService&\LaraSlice\Core\Contracts\IListingDataService
+    protected function getService(): IFormDataService&IListingDataService
     {
         return app(InlineProbeService::class);
     }

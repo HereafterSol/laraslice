@@ -4,6 +4,9 @@ namespace LaraSlice\Tests\Feature\Core;
 
 use Illuminate\Http\Request;
 use LaraSlice\Blueprint\BlueprintStudioController;
+use LaraSlice\Core\Ai\AiEngine;
+use LaraSlice\Core\Discovery\SliceManager;
+use LaraSlice\Support\SystemMind;
 use LaraSlice\Tests\TestCase;
 use LaraSlice\Wizard\WizardController;
 
@@ -85,7 +88,7 @@ class StudioTrustEndpointsTest extends TestCase
 
     private function bindAiStub(?string $reply, ?string $key = 'test-key'): void
     {
-        $stub = new class(app(\LaraSlice\Core\Discovery\SliceManager::class), $reply, $key) extends \LaraSlice\Core\Ai\AiEngine
+        $stub = new class(app(SliceManager::class), $reply, $key) extends AiEngine
         {
             public function __construct($manager, private ?string $replyText, private ?string $keyValue)
             {
@@ -107,7 +110,7 @@ class StudioTrustEndpointsTest extends TestCase
                 return $this->replyText;
             }
         };
-        $this->app->instance(\LaraSlice\Core\Ai\AiEngine::class, $stub);
+        $this->app->instance(AiEngine::class, $stub);
     }
 
     public function test_draft_from_brief_pipeline(): void
@@ -242,7 +245,7 @@ YAML;
 
     public function test_apply_mind_seed_writes_once_and_never_overwrites(): void
     {
-        $this->assertNull(\LaraSlice\Support\SystemMind::path(), 'precondition: the test app has no Mind yet');
+        $this->assertNull(SystemMind::path(), 'precondition: the test app has no Mind yet');
 
         $stash = storage_path('app/laraslice/drafts/appointments.mind.json');
         if (! is_dir(dirname($stash))) {
@@ -263,7 +266,7 @@ YAML;
             $data = json_decode($response->getContent(), true);
             $this->assertTrue($data['applied'], 'the first apply writes the Mind: '.json_encode($data));
 
-            $mind = \LaraSlice\Support\SystemMind::load();
+            $mind = SystemMind::load();
             $this->assertSame('A small clinic system for bookings.', $mind['system']['purpose']);
             $this->assertSame('Patient', $mind['actors'][0]['name']);
             $this->assertSame('Book an appointment', $mind['journeys'][0]['name']);
@@ -273,7 +276,7 @@ YAML;
             $this->assertFalse(json_decode($second->getContent(), true)['applied']);
         } finally {
             @unlink($stash);
-            $path = \LaraSlice\Support\SystemMind::path();
+            $path = SystemMind::path();
             if ($path !== null) {
                 @unlink($path);
             }
@@ -282,8 +285,8 @@ YAML;
 
     public function test_propose_mind_journeys_filters_to_addable_proposals(): void
     {
-        $this->assertNull(\LaraSlice\Support\SystemMind::path(), 'precondition: the test app has no Mind yet');
-        \LaraSlice\Support\SystemMind::applyBriefSeed([
+        $this->assertNull(SystemMind::path(), 'precondition: the test app has no Mind yet');
+        SystemMind::applyBriefSeed([
             'purpose' => 'A small clinic system for bookings.',
             'actors' => [
                 ['name' => 'Patient', 'kind' => 'external', 'description' => 'Books appointments.'],
@@ -309,7 +312,7 @@ YAML;
             $this->assertTrue($data['proposed'], 'one addable journey survives the filters: '.json_encode($data));
             $this->assertSame(['Pay a bill | Patient | Open the invoice > Pay online | The bill is paid.'], $data['lines']);
         } finally {
-            $path = \LaraSlice\Support\SystemMind::path();
+            $path = SystemMind::path();
             if ($path !== null) {
                 @unlink($path);
             }
@@ -318,8 +321,8 @@ YAML;
 
     public function test_propose_mind_journeys_without_a_provider_key_is_honest(): void
     {
-        $this->assertNull(\LaraSlice\Support\SystemMind::path(), 'precondition: the test app has no Mind yet');
-        \LaraSlice\Support\SystemMind::applyBriefSeed([
+        $this->assertNull(SystemMind::path(), 'precondition: the test app has no Mind yet');
+        SystemMind::applyBriefSeed([
             'purpose' => 'A small clinic system for bookings.',
             'actors' => [['name' => 'Patient', 'kind' => 'external', 'description' => 'Books appointments.']],
             'journeys' => [],
@@ -336,7 +339,7 @@ YAML;
             $this->assertFalse($data['proposed']);
             $this->assertStringContainsString('No AI provider is connected', $data['reason']);
         } finally {
-            $path = \LaraSlice\Support\SystemMind::path();
+            $path = SystemMind::path();
             if ($path !== null) {
                 @unlink($path);
             }

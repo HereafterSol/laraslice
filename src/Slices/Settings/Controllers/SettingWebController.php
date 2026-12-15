@@ -5,10 +5,17 @@ namespace LaraSlice\Slices\Settings\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use LaraSlice\Core\Ai\AiChatController;
+use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Slices\Settings\Models\Setting;
 use LaraSlice\Slices\Settings\Services\SettingSliceService;
+use LaraSlice\Support\RecordActions;
+use LaraSlice\Support\SettingsUi;
 
 class SettingWebController extends Controller
 {
@@ -68,7 +75,7 @@ class SettingWebController extends Controller
             // (company, currency format, theme, storage):
             // drop the read cache so the same request never
             // renders the pre-save values (SettingsUi readers).
-            \LaraSlice\Support\SettingsUi::forgetBoundSettings();
+            SettingsUi::forgetBoundSettings();
 
             return redirect()
                 ->route('settings.hub', ['section' => $section])
@@ -80,7 +87,7 @@ class SettingWebController extends Controller
                 $value = $request->boolean($field['handle']) ? '1' : '0';
             }
             if ($field['type'] === 'time') {
-                $value = \LaraSlice\Support\SettingsUi::normalizeTimeValue($value);
+                $value = SettingsUi::normalizeTimeValue($value);
             }
             if ($field['type'] === 'roles') {
                 $ids = array_values(array_filter(
@@ -111,7 +118,7 @@ class SettingWebController extends Controller
             if ($field['secret'] && ($value === null || $value === '')) {
                 continue;
             }
-            \LaraSlice\Slices\Settings\Models\Setting::set(
+            Setting::set(
                 $field['key'],
                 $value === null ? '' : (string) $value,
                 $target['slice'],
@@ -137,7 +144,7 @@ class SettingWebController extends Controller
      */
     protected function hubSections(): array
     {
-        $manager = app(\LaraSlice\Core\Discovery\SliceManager::class);
+        $manager = app(SliceManager::class);
         $entries = [];
         foreach ($manager->discoveredSlices() as $slice) {
             if ($slice->active && ! empty($slice->raw['settings'] ?? [])) {
@@ -145,9 +152,9 @@ class SettingWebController extends Controller
             }
         }
 
-        $sections = \LaraSlice\Support\SettingsUi::collectSections(
+        $sections = SettingsUi::collectSections(
             $entries,
-            fn (string $key, mixed $default) => \LaraSlice\Slices\Settings\Models\Setting::get($key, $default)
+            fn (string $key, mixed $default) => Setting::get($key, $default)
         );
 
         $seen = [];
@@ -191,7 +198,7 @@ class SettingWebController extends Controller
     protected function resolveBoundSection(array $section): ?array
     {
         $table = (string) $section['bind']['table'];
-        if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+        if (! Schema::hasTable($table)) {
             return null;
         }
         if (! empty($section['bind']['rows_key'])) {
@@ -201,15 +208,15 @@ class SettingWebController extends Controller
             $keyColumn = (string) $section['bind']['rows_key'];
             $labelColumn = (string) ($section['bind']['rows_label'] ?? $keyColumn);
             $toggles = (array) ($section['bind']['toggles'] ?? []);
-            if (! \Illuminate\Support\Facades\Schema::hasColumn($table, $keyColumn)) {
+            if (! Schema::hasColumn($table, $keyColumn)) {
                 return null;
             }
             $rows = [];
-            foreach (\Illuminate\Support\Facades\DB::table($table)->orderBy('id')->get() as $record) {
+            foreach (DB::table($table)->orderBy('id')->get() as $record) {
                 $values = [];
                 foreach ($toggles as $column) {
-                    if (\Illuminate\Support\Facades\Schema::hasColumn($table, $column)) {
-                        $values[$column] = \LaraSlice\Support\SettingsUi::toggleIsOn($record->{$column});
+                    if (Schema::hasColumn($table, $column)) {
+                        $values[$column] = SettingsUi::toggleIsOn($record->{$column});
                     }
                 }
                 $rows[] = [
@@ -223,13 +230,13 @@ class SettingWebController extends Controller
 
             return $section;
         }
-        $row = \Illuminate\Support\Facades\DB::table($table)->orderBy('id')->first();
+        $row = DB::table($table)->orderBy('id')->first();
         foreach ($section['fields'] as $i => $field) {
             $column = $field['handle'];
-            if ($row !== null && \Illuminate\Support\Facades\Schema::hasColumn($table, $column)) {
+            if ($row !== null && Schema::hasColumn($table, $column)) {
                 $value = $row->{$column};
                 if ($field['type'] === 'toggle') {
-                    $value = \LaraSlice\Support\SettingsUi::toggleIsOn($value) ? '1' : '0';
+                    $value = SettingsUi::toggleIsOn($value) ? '1' : '0';
                 }
                 $section['fields'][$i]['value'] = $value;
             }
@@ -242,7 +249,7 @@ class SettingWebController extends Controller
                 $section['fields'][$i]['value'] = is_array($decoded)
                     ? array_values(array_map('intval', $decoded))
                     : [];
-                $section['fields'][$i]['role_options'] = \LaraSlice\Support\SettingsUi::roleOptions();
+                $section['fields'][$i]['role_options'] = SettingsUi::roleOptions();
             }
             if (($field['type'] ?? '') === 'select' && ! empty($field['options_source'])) {
                 // Options resolve live from their source (e.g.
@@ -251,7 +258,7 @@ class SettingWebController extends Controller
                 // stays selectable even when its row is
                 // currently disabled: the picker narrows what
                 // can be newly chosen, it never strands a value.
-                $options = \LaraSlice\Support\SettingsUi::optionsForSource((string) $field['options_source']);
+                $options = SettingsUi::optionsForSource((string) $field['options_source']);
                 $current = $section['fields'][$i]['value'] ?? null;
                 if ($current !== null && $current !== '' && ! array_key_exists((string) $current, $options)) {
                     $options[(string) $current] = (string) $current;
@@ -279,7 +286,7 @@ class SettingWebController extends Controller
     protected function saveBoundSection(Request $request, array $target): void
     {
         $table = (string) $target['bind']['table'];
-        if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+        if (! Schema::hasTable($table)) {
             abort(404);
         }
         if (! empty($target['bind']['rows_key'])) {
@@ -289,43 +296,43 @@ class SettingWebController extends Controller
             $keyColumn = (string) $target['bind']['rows_key'];
             $toggles = (array) ($target['bind']['toggles'] ?? []);
             $submitted = (array) $request->input('rows', []);
-            foreach (\Illuminate\Support\Facades\DB::table($table)->get() as $record) {
+            foreach (DB::table($table)->get() as $record) {
                 $key = (string) $record->{$keyColumn};
                 $payload = [];
                 foreach ($toggles as $column) {
-                    if (! \Illuminate\Support\Facades\Schema::hasColumn($table, $column)) {
+                    if (! Schema::hasColumn($table, $column)) {
                         continue;
                     }
                     $on = isset($submitted[$key][$column]) && (string) $submitted[$key][$column] === '1';
                     $current = $record->{$column};
-                    $payload[$column] = \LaraSlice\Support\SettingsUi::toggleValueFor($current, $on);
+                    $payload[$column] = SettingsUi::toggleValueFor($current, $on);
                 }
                 if ($payload !== []) {
-                    if (\Illuminate\Support\Facades\Schema::hasColumn($table, 'updated_at')) {
+                    if (Schema::hasColumn($table, 'updated_at')) {
                         $payload['updated_at'] = now();
                     }
-                    \Illuminate\Support\Facades\DB::table($table)->where($keyColumn, $record->{$keyColumn})->update($payload);
+                    DB::table($table)->where($keyColumn, $record->{$keyColumn})->update($payload);
                 }
             }
 
             return;
         }
-        $existing = \Illuminate\Support\Facades\DB::table($table)->orderBy('id')->first();
+        $existing = DB::table($table)->orderBy('id')->first();
         $columnMeta = [];
-        foreach (\Illuminate\Support\Facades\Schema::getColumns($table) as $info) {
+        foreach (Schema::getColumns($table) as $info) {
             $columnMeta[(string) $info['name']] = $info;
         }
         $payload = [];
         foreach ($target['fields'] as $field) {
             $column = $field['handle'];
-            if (! \Illuminate\Support\Facades\Schema::hasColumn($table, $column)) {
+            if (! Schema::hasColumn($table, $column)) {
                 continue;
             }
             $value = $request->input($column);
             if ($field['type'] === 'toggle') {
                 $on = $request->boolean($column);
                 $current = $existing?->{$column};
-                $value = \LaraSlice\Support\SettingsUi::toggleValueFor($current, $on);
+                $value = SettingsUi::toggleValueFor($current, $on);
                 if (($columnMeta[$column]['type_name'] ?? '') === 'enum') {
                     // An enum column declares the toggle's exact
                     // vocabulary; when it holds a known pair, the
@@ -333,8 +340,8 @@ class SettingWebController extends Controller
                     // ('active' alone cannot say whether off is
                     // 'deactive' or 'inactive' — guessing wrong
                     // is rejected by the column).
-                    $pair = \LaraSlice\Support\SettingsUi::togglePairFor(
-                        \LaraSlice\Support\SettingsUi::enumValues((string) ($columnMeta[$column]['type'] ?? ''))
+                    $pair = SettingsUi::togglePairFor(
+                        SettingsUi::enumValues((string) ($columnMeta[$column]['type'] ?? ''))
                     );
                     if ($pair !== null) {
                         $value = $on ? $pair[0] : $pair[1];
@@ -345,7 +352,7 @@ class SettingWebController extends Controller
                 continue;
             }
             if ($field['type'] === 'time') {
-                $value = \LaraSlice\Support\SettingsUi::normalizeTimeValue($value);
+                $value = SettingsUi::normalizeTimeValue($value);
             }
             if ($field['type'] === 'roles') {
                 // Checkboxes submit the chosen role ids; the
@@ -368,7 +375,7 @@ class SettingWebController extends Controller
                 // on insert it takes the column's zero value.
                 $value = $existing !== null
                     ? $existing->{$column}
-                    : \LaraSlice\Support\SettingsUi::zeroValueFor($columnMeta[$column]);
+                    : SettingsUi::zeroValueFor($columnMeta[$column]);
                 if ($value === null) {
                     continue;
                 }
@@ -378,16 +385,16 @@ class SettingWebController extends Controller
         if ($payload === []) {
             return;
         }
-        if (\Illuminate\Support\Facades\Schema::hasColumn($table, 'updated_at')) {
+        if (Schema::hasColumn($table, 'updated_at')) {
             $payload['updated_at'] = now();
         }
         if ($existing !== null) {
-            \Illuminate\Support\Facades\DB::table($table)->where('id', $existing->id)->update($payload);
+            DB::table($table)->where('id', $existing->id)->update($payload);
         } else {
-            if (\Illuminate\Support\Facades\Schema::hasColumn($table, 'created_at')) {
+            if (Schema::hasColumn($table, 'created_at')) {
                 $payload['created_at'] = now();
             }
-            \Illuminate\Support\Facades\DB::table($table)->insert($payload);
+            DB::table($table)->insert($payload);
         }
     }
 
@@ -480,12 +487,12 @@ class SettingWebController extends Controller
         }
 
         $candidates = ['settings.edit'];
-        $sliceName = \Illuminate\Support\Str::before($section, ':');
-        $handle = \Illuminate\Support\Str::after($section, ':');
-        $owner = app(\LaraSlice\Core\Discovery\SliceManager::class)->getSlice($sliceName);
+        $sliceName = Str::before($section, ':');
+        $handle = Str::after($section, ':');
+        $owner = app(SliceManager::class)->getSlice($sliceName);
         if ($owner !== null) {
-            $base = \LaraSlice\Support\RecordActions::permissionBase($owner->raw, $owner->name);
-            $plural = \Illuminate\Support\Str::plural($base);
+            $base = RecordActions::permissionBase($owner->raw, $owner->name);
+            $plural = Str::plural($base);
             $candidates = array_merge($candidates, [
                 "{$base}.edit", "{$plural}.edit", "{$base}.*", "{$plural}.*",
             ]);

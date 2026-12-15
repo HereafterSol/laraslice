@@ -3,9 +3,9 @@
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Commands\Concerns\PromptsSafely;
-use Illuminate\Support\Facades\DB;
 use LaraSlice\Core\Audit\AuditLogger;
 use LaraSlice\Support\SchemaCache;
 
@@ -15,7 +15,9 @@ class AuditPruneCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     use PromptsSafely;
+
     protected $signature = 'laraslice:audit:prune 
                             {--days= : Days of audit records to retain (default: the audit.retention_days setting, else config)}
                             {--slice= : Optional slice filter to prune}

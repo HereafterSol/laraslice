@@ -154,6 +154,7 @@ class DataImportService
                         $s = is_scalar($value) ? trim((string) $value) : '';
                         if (! preg_match('/^[+-]?\d+$/', $s)) {
                             $rowErrors[] = ['line' => $row['line'], 'field' => $field, 'code' => 'dataimport.invalid_row'];
+
                             continue 2;
                         }
                         $value = (int) $s;
@@ -165,6 +166,7 @@ class DataImportService
                         $parts = is_string($value) ? explode('-', $value) : [];
                         if (count($parts) !== 3 || ! checkdate((int) ($parts[1] ?? 0), (int) ($parts[2] ?? 0), (int) ($parts[0] ?? 0))) {
                             $rowErrors[] = ['line' => $row['line'], 'field' => $field, 'code' => 'dataimport.invalid_row'];
+
                             continue 2;
                         }
                         break;
@@ -173,6 +175,7 @@ class DataImportService
                         // never imported as usable credentials.
                         if ($value !== null && $value !== '' && ! HashFloor::judge((string) $value)['meets_floor']) {
                             $rowErrors[] = ['line' => $row['line'], 'field' => $field, 'code' => 'dataimport.verifier_quarantined'];
+
                             continue 2;
                         }
                         break;

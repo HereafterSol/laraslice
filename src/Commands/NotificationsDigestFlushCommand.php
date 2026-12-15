@@ -19,6 +19,7 @@ class NotificationsDigestFlushCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'notifications:digest-flush
         {--user= : Flush only this user id} {--json : Emit one JSON object instead of text}';
 

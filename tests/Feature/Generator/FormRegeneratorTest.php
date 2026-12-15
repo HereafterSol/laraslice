@@ -8,6 +8,7 @@ use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Generator\FormRegenerator;
 use LaraSlice\Generator\SliceGenerator;
 use LaraSlice\Tests\TestCase;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * Form regeneration (foundation backlog E1, 24 Oct 2026):
@@ -98,7 +99,7 @@ final class FormRegeneratorTest extends TestCase
             ['name' => 'title', 'type' => 'string', 'nullable' => false],
         ]);
         $yamlPath = $sliceDir.'/slice.yaml';
-        $raw = \Symfony\Component\Yaml\Yaml::parseFile($yamlPath);
+        $raw = Yaml::parseFile($yamlPath);
         $raw['models'] = [[
             'handle' => 'regen_gadget',
             'table' => 'regen_gadgets',
@@ -109,7 +110,7 @@ final class FormRegeneratorTest extends TestCase
                 ['handle' => 'employment_type', 'label' => 'Employment Type', 'type' => 'string', 'required' => false],
             ],
         ]];
-        file_put_contents($yamlPath, \Symfony\Component\Yaml\Yaml::dump($raw, 6, 2));
+        file_put_contents($yamlPath, Yaml::dump($raw, 6, 2));
 
         $manifest = new SliceManifest($yamlPath);
         $regenerator = new FormRegenerator;

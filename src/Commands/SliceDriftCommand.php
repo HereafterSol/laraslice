@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace LaraSlice\Commands;
 
 use Illuminate\Console\Command;
-use LaraSlice\Commands\Concerns\JsonOutput;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use LaraSlice\Commands\Concerns\JsonOutput;
+use LaraSlice\Support\FindingFixes;
 use LaraSlice\Support\PageStructureDrift;
 use LaraSlice\Support\RepeaterDeclarationAudit;
 use LaraSlice\Support\SystemDrift;
@@ -17,6 +18,7 @@ use Symfony\Component\Yaml\Yaml;
 class SliceDriftCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'slice:drift {--fix : Reconcile: grant the mapped roles what their clubs promise (creating view-own permission rows when missing)} {--structure : Also audit generated index blades against the Page Structure Contract (Body v4)} {--format= : Output format: text (default) or json — JSON carries per-finding fix hints for agents} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Mind ↔ Heart drift audit: compare the Mind\'s role clubs and the Bodies\' access declarations against the roles\' actual permission grants. Exits 1 on error-severity drift.';
@@ -119,7 +121,7 @@ class SliceDriftCommand extends Command
                     'kind' => $f['kind'] ?? 'drift',
                     'severity' => $f['severity'] ?? 'warning',
                     'message' => $f['message'] ?? '',
-                    'fix' => \LaraSlice\Support\FindingFixes::forKind($f['kind'] ?? null),
+                    'fix' => FindingFixes::forKind($f['kind'] ?? null),
                 ], $findings),
             ], JSON_PRETTY_PRINT));
 

@@ -81,6 +81,7 @@ final class XlsxWriter
             $value = CsvFormulaSanitizer::sanitize($value);
             if (! $isHeader && is_numeric($value) && ! is_bool($value)) {
                 $cells .= '<c r="'.$ref.'"><v>'.$value.'</v></c>';
+
                 continue;
             }
             $text = match (true) {

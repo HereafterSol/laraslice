@@ -5,6 +5,7 @@ namespace LaraSlice\Slices\Notifications\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use LaraSlice\Slices\Notifications\Exceptions\NotificationException;
 use LaraSlice\Slices\Notifications\Models\Notification;
@@ -38,6 +39,7 @@ class NotificationWebController extends Controller
             if ($type !== '' && $n->type !== $type) {
                 return false;
             }
+
             return true;
         }));
 
@@ -61,7 +63,7 @@ class NotificationWebController extends Controller
             return $declared;
         }
 
-        return \Illuminate\Support\Str::headline(str_replace('.', ' ', $type));
+        return Str::headline(str_replace('.', ' ', $type));
     }
 
     public function markRead(Request $request, int $id): RedirectResponse

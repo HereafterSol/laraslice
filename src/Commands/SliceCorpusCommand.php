@@ -25,6 +25,7 @@ class SliceCorpusCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:corpus
                             {--dir= : Corpus directory (default: the framework conformance corpus)}
                             {--write-table : Regenerate conformance/fidelity-table.md from this run} {--json : Emit one JSON object instead of text}';

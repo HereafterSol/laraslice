@@ -10,6 +10,7 @@ use Illuminate\View\View;
 use LaraSlice\Slices\FileMedia\Exceptions\MediaException;
 use LaraSlice\Slices\FileMedia\Models\MediaRecord;
 use LaraSlice\Slices\FileMedia\Services\MediaService;
+use LaraSlice\Slices\Users\Models\User;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -41,7 +42,7 @@ class MediaWebController extends Controller
 
         $records = $query->paginate(25)->withQueryString();
         // S0: resolve owner names for the list (no raw ids).
-        $ownerLabels = \LaraSlice\Slices\Users\Models\User::whereIn('id', $records->getCollection()->pluck('owner_id')->unique())
+        $ownerLabels = User::whereIn('id', $records->getCollection()->pluck('owner_id')->unique())
             ->get()->mapWithKeys(fn ($u) => [$u->id => $u->name])->all();
         // Fidelity pass D1: grid cells serve the thumb VARIANT's
         // preview (320 px, ~6x fewer bytes than the original) —
@@ -68,10 +69,10 @@ class MediaWebController extends Controller
 
         // S0 leak-kill: resolve owner/uploader to names — raw ids
         // and C1 stamps (principal:1) never reach the surface.
-        $owner = \LaraSlice\Slices\Users\Models\User::find($record->owner_id);
+        $owner = User::find($record->owner_id);
         $uploaderLabel = (string) $record->created_by;
         if (preg_match('/^principal:(\d+)$/', $uploaderLabel, $m)) {
-            $uploader = \LaraSlice\Slices\Users\Models\User::find((int) $m[1]);
+            $uploader = User::find((int) $m[1]);
             $uploaderLabel = $uploader ? $uploader->name.' ('.$uploader->email.')' : 'a team member';
         } elseif ($uploaderLabel === '' || $uploaderLabel === 'system') {
             $uploaderLabel = 'the system';

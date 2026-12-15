@@ -4,6 +4,7 @@ namespace LaraSlice\Slices\Notifications\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LaraSlice\Slices\Users\Models\User;
 
 /**
  * One notification row = one (dispatch, channel) pair (NT
@@ -31,7 +32,7 @@ class Notification extends Model
 
     public function recipient(): BelongsTo
     {
-        return $this->belongsTo(\LaraSlice\Slices\Users\Models\User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function digestBatch(): BelongsTo

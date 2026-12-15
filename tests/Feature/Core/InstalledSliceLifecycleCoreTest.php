@@ -34,7 +34,7 @@ final class InstalledSliceLifecycleCoreTest extends TestCase
             'laraslice.nav.installed_group_label' => 'Installed Slices',
         ]);
         $this->app->forgetInstance(SliceLifecycleRegistry::class);
-        $this->app->singleton(SliceLifecycleRegistry::class, fn () => new SliceLifecycleRegistry());
+        $this->app->singleton(SliceLifecycleRegistry::class, fn () => new SliceLifecycleRegistry);
     }
 
     protected function tearDown(): void

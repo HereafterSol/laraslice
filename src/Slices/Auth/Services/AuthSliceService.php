@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use LaraSlice\Slices\ApiTokens\Exceptions\ApiTokenException;
+use LaraSlice\Slices\ApiTokens\Services\ApiTokenService;
 use LaraSlice\Slices\Users\Models\User;
 use LaraSlice\Slices\Users\Models\UserCheck;
 use LaraSlice\Slices\Users\Services\RecoveryCodeService;
@@ -54,9 +56,9 @@ class AuthSliceService
         // are translated back to this endpoint's historical
         // validation-error shape.
         try {
-            $issued = app(\LaraSlice\Slices\ApiTokens\Services\ApiTokenService::class)
+            $issued = app(ApiTokenService::class)
                 ->issue($user, $deviceName, $abilities, $expiryMinutes, $user);
-        } catch (\LaraSlice\Slices\ApiTokens\Exceptions\ApiTokenException $e) {
+        } catch (ApiTokenException $e) {
             $field = match ($e->errorCode) {
                 'apitokens.wildcard_forbidden' => 'abilities',
                 'apitokens.scopes_required' => 'abilities',

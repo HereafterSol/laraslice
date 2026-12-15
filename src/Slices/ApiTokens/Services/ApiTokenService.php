@@ -7,8 +7,9 @@ use Illuminate\Support\Collection;
 use LaraSlice\Core\Audit\AuditLogger;
 use LaraSlice\Core\Security\Access;
 use LaraSlice\Slices\ApiTokens\Exceptions\ApiTokenException;
-use LaraSlice\Slices\Audit\AuditEvents;
 use LaraSlice\Slices\ApiTokens\Models\ApiPersonalAccessToken;
+use LaraSlice\Slices\Audit\AuditEvents;
+use LaraSlice\Slices\Webhooks\Services\WebhookDispatcher;
 
 /**
  * The API Tokens slice service (SliceContract declaration 0.1.0):
@@ -117,7 +118,7 @@ class ApiTokenService
         // Webhooks slice hook (WH-R5): a real dispatch source.
         // WebhookDispatcher is never-break — no endpoints (or the
         // webhooks gate/tables being absent) makes this a no-op.
-        \LaraSlice\Slices\Webhooks\Services\WebhookDispatcher::dispatchEvent(
+        WebhookDispatcher::dispatchEvent(
             'apitokens.token_issued',
             ['token_id' => $token->id ?? null, 'principal_id' => $principal->id, 'label' => $label, 'scopes' => $scopes],
             $actor,
@@ -201,7 +202,7 @@ class ApiTokenService
             'revoked_reason' => $reason,
         ])->save();
 
-        \LaraSlice\Slices\Webhooks\Services\WebhookDispatcher::dispatchEvent(
+        WebhookDispatcher::dispatchEvent(
             'apitokens.token_revoked',
             ['token_id' => $token->id, 'revoked_reason' => $reason],
             $actor,

@@ -56,9 +56,7 @@ class BoardAxisProbeForm
 
 class BoardAxisProbeController extends BaseSliceWebController
 {
-    public function __construct(private bool $withBoard = true)
-    {
-    }
+    public function __construct(private bool $withBoard = true) {}
 
     public function apply(object $form): void
     {

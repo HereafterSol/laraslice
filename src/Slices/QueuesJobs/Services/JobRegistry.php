@@ -78,7 +78,7 @@ class JobRegistry
      * @return array{job: string, name: ?string, registered: bool, queue: string, attempts: int, timeout: int, backoff: int[]}
      *
      * @throws QueuesJobsException queuesjobs.invalid_policy when the
-     *         registry entry exists but is invalid (QJ-R1).
+     *                             registry entry exists but is invalid (QJ-R1).
      */
     public function policyFor(string $key): array
     {

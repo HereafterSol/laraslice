@@ -146,7 +146,7 @@ class AppFlow
             $lines[] = "    {$secId}[\"".str_replace('"', "'", $section).'"]';
             foreach ($pages as $page) {
                 $node = 'n'.(++$id);
-                $lines[] = "    {$node}[\"".str_replace('"', "'", $page['label'])."\"]";
+                $lines[] = "    {$node}[\"".str_replace('"', "'", $page['label']).'"]';
                 $lines[] = "    {$secId} --> {$node}";
             }
         }

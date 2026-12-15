@@ -1,4 +1,5 @@
 <?php
+
 /**
  * NotificationsBridge — the Notifications slice of the
  * LaraSlice conformance bridge: a faithful PHP port of
@@ -35,6 +36,7 @@ final class NotificationsBridge
 
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     private static function render(string $text, array $data): string
@@ -145,13 +147,16 @@ final class NotificationsBridge
             if (is_string($actor) && str_starts_with($actor, 'system:')) {
                 return true;
             }
+
             return ! empty(($actors[$actor] ?? [])['privileged']);
         };
         $actorPrincipal = static function ($actor) {
             if (is_string($actor) && str_starts_with($actor, 'principal:')) {
                 $t = substr($actor, strlen('principal:'));
+
                 return ctype_digit($t) ? (int) $t : $t;
             }
+
             return null;
         };
         $findPref = function ($pid, $type, $channel) use (&$preferences) {
@@ -160,6 +165,7 @@ final class NotificationsBridge
                     return $p;
                 }
             }
+
             return null;
         };
 
@@ -171,38 +177,64 @@ final class NotificationsBridge
             if ($op === 'notify') {
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $inp = $step['input'] ?? [];
                 if (! is_array($inp)) {
                     $err = BridgeCommon::validation('notifications.invalid_input', 'That input is not valid for this operation.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $targetId = $inp['principal'] ?? null;
                 $subjectPrincipal = $targetId;
                 $target = ($targetId !== null && isset($principals[$targetId])) ? $principals[$targetId] : null;
                 if ($target === null) {
                     $err = BridgeCommon::envelope('notifications.principal_not_found', 'not-found', 'That principal does not exist.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 if (($target['status'] ?? null) !== 'active') {
                     $err = BridgeCommon::conflict('notifications.principal_not_active', 'Notifications can be sent only to an active principal.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $targetId) {
                     $err = BridgeCommon::envelope('notifications.forbidden', 'forbidden', 'That actor may not notify another principal.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $type = $inp['type'] ?? null;
                 if (! is_string($type) || ! isset(self::TYPES[$type])) {
                     $err = BridgeCommon::validation('notifications.unknown_type', 'That notification type is not in the registry.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $specRow = self::TYPES[$type];
                 $template = $templates[$specRow['template']] ?? null;
                 if ($template === null) {
                     $err = BridgeCommon::validation('notifications.template_missing', 'That notification type has no template.');
-                    $fail($err); $dispatchResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $dispatchResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 if ($template instanceof JObj) {
                     $template = $template->map;
@@ -248,7 +280,9 @@ final class NotificationsBridge
             } elseif ($op === 'setPreference') {
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $inp = $step['input'] ?? [];
                 $targetId = is_array($inp) ? ($inp['principal'] ?? null) : null;
@@ -256,26 +290,36 @@ final class NotificationsBridge
                 $target = ($targetId !== null && isset($principals[$targetId])) ? $principals[$targetId] : null;
                 if ($target === null) {
                     $fail(BridgeCommon::envelope('notifications.principal_not_found', 'not-found', 'That principal does not exist.'));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $targetId) {
                     $fail(BridgeCommon::envelope('notifications.forbidden', 'forbidden', "That actor may not change another principal's preferences."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $type = $inp['type'] ?? null;
                 $channel = $inp['channel'] ?? null;
                 if (! is_string($type) || ! isset(self::TYPES[$type])) {
                     $fail(BridgeCommon::validation('notifications.unknown_type', 'That notification type is not in the registry.'));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 if (! in_array($channel, self::CHANNELS, true)) {
                     $fail(BridgeCommon::validation('notifications.invalid_input', 'That input is not valid for this operation.'));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $delivery = $inp['delivery'] ?? null;
                 if ($delivery !== null && ! in_array($delivery, ['immediate', 'digest'], true)) {
                     $fail(BridgeCommon::validation('notifications.invalid_input', 'That input is not valid for this operation.'));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $pref = $findPref($targetId, $type, $channel);
                 if ($pref === null) {
@@ -301,19 +345,25 @@ final class NotificationsBridge
             } elseif ($op === 'markRead') {
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $ntId = $step['notification'] ?? null;
                 $row = ($ntId !== null && isset($notifications[$ntId])) ? $notifications[$ntId] : null;
                 if ($row === null) {
                     $fail(BridgeCommon::envelope('notifications.not_found', 'not-found', 'That notification does not exist.'));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $subjectNt = $row['id'];
                 $subjectPrincipal = $row['user_id'];
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $row['user_id']) {
                     $fail(BridgeCommon::envelope('notifications.forbidden', 'forbidden', "That actor may not read another principal's notifications."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 if (($row['read_at'] ?? null) === null) {
                     $row['read_at'] = $now;
@@ -326,7 +376,9 @@ final class NotificationsBridge
             } elseif ($op === 'markAllRead') {
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $pid = $actorPrincipal($actor);
                 if ($pid === null && $privileged($actor)) {
@@ -352,7 +404,9 @@ final class NotificationsBridge
             } elseif ($op === 'flushDigest') {
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $inp = $step['input'] ?? [];
                 $pid = is_array($inp) ? ($inp['principal'] ?? null) : null;
@@ -362,7 +416,9 @@ final class NotificationsBridge
                 $subjectPrincipal = $pid;
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $pid) {
                     $fail(BridgeCommon::envelope('notifications.forbidden', 'forbidden', "That actor may not flush another principal's digest."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $pending = [];
                 $sorted = $notifications;
@@ -374,7 +430,9 @@ final class NotificationsBridge
                 }
                 if ($pending === []) {
                     $digestResult = ['sent' => 0, 'batched' => 0];
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $bid = BridgeCommon::nextId(array_values($batches));
                 $bodies = array_map(fn ($r) => $r['body'], $pending);
@@ -395,7 +453,7 @@ final class NotificationsBridge
                 $subjectBatch = $bid;
                 $digestResult = ['sent' => 1, 'batched' => count($pending)];
             } else {
-                throw new \RuntimeException('unknown notifications op: ' . var_export($op, true));
+                throw new \RuntimeException('unknown notifications op: '.var_export($op, true));
             }
             $sync();
         }

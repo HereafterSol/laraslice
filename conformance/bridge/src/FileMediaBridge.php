@@ -1,4 +1,5 @@
 <?php
+
 /**
  * FileMediaBridge — the File/Media slice of the LaraSlice
  * conformance bridge: a faithful PHP port of run_filemedia in
@@ -35,6 +36,7 @@ final class FileMediaBridge
 
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
@@ -96,13 +98,16 @@ final class FileMediaBridge
             if (is_string($actor) && str_starts_with($actor, 'system:')) {
                 return true;
             }
+
             return ! empty(($actors[$actor] ?? [])['privileged']);
         };
         $actorPrincipal = static function ($actor) {
             if (is_string($actor) && str_starts_with($actor, 'principal:')) {
                 $t = substr($actor, strlen('principal:'));
+
                 return ctype_digit($t) ? (int) $t : $t;
             }
+
             return null;
         };
         $checkType = static function ($inp): array {
@@ -115,6 +120,7 @@ final class FileMediaBridge
             if (! isset(self::EXT_MIME[$ext]) || self::EXT_MIME[$ext] !== $mime) {
                 return [null, null, BridgeCommon::validation('filemedia.disallowed_type', 'That file type is not allowed.')];
             }
+
             return [$ext, $mime, null];
         };
         $checkSizeQuota = function ($ownerId, $size, $quota = true) use (&$media, $cfg) {
@@ -140,6 +146,7 @@ final class FileMediaBridge
             if ($count >= $cfg['quota_files'] || $bytes + $size > $cfg['quota_bytes']) {
                 return BridgeCommon::conflict('filemedia.quota_exceeded', "That upload would exceed the owner's media quota.");
             }
+
             return null;
         };
 
@@ -159,12 +166,18 @@ final class FileMediaBridge
                 };
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $inp = $step['input'] ?? [];
                 if (! is_array($inp)) {
                     $err = BridgeCommon::validation('filemedia.invalid_input', 'That input is not valid for this operation.');
-                    $fail($err); $setResult(['error' => $err]); $sync(); continue;
+                    $fail($err);
+                    $setResult(['error' => $err]);
+                    $sync();
+
+                    continue;
                 }
                 $parent = null;
                 if ($isVariant) {
@@ -172,7 +185,11 @@ final class FileMediaBridge
                     $parent = ($pid !== null && isset($media[$pid])) ? $media[$pid] : null;
                     if ($parent === null) {
                         $err = BridgeCommon::envelope('filemedia.not_found', 'not-found', 'That media record does not exist.');
-                        $fail($err); $setResult(['error' => $err]); $sync(); continue;
+                        $fail($err);
+                        $setResult(['error' => $err]);
+                        $sync();
+
+                        continue;
                     }
                     $ownerId = $parent['owner_id'];
                 } else {
@@ -180,28 +197,52 @@ final class FileMediaBridge
                     $target = ($ownerId !== null && isset($principals[$ownerId])) ? $principals[$ownerId] : null;
                     if ($target === null) {
                         $err = BridgeCommon::envelope('filemedia.principal_not_found', 'not-found', 'That principal does not exist.');
-                        $fail($err); $setResult(['error' => $err]); $sync(); continue;
+                        $fail($err);
+                        $setResult(['error' => $err]);
+                        $sync();
+
+                        continue;
                     }
                     if (($target['status'] ?? null) !== 'active') {
                         $err = BridgeCommon::conflict('filemedia.principal_not_active', 'Media can be uploaded only for an active principal.');
-                        $fail($err); $setResult(['error' => $err]); $sync(); continue;
+                        $fail($err);
+                        $setResult(['error' => $err]);
+                        $sync();
+
+                        continue;
                     }
                 }
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $ownerId) {
                     $err = BridgeCommon::envelope('filemedia.forbidden', 'forbidden', 'That actor may not perform this operation for another principal.');
-                    $fail($err); $setResult(['error' => $err]); $sync(); continue;
+                    $fail($err);
+                    $setResult(['error' => $err]);
+                    $sync();
+
+                    continue;
                 }
                 [$ext, $mime, $err] = $checkType($inp);
                 if ($err !== null) {
-                    $fail($err); $setResult(['error' => $err]); $sync(); continue;
+                    $fail($err);
+                    $setResult(['error' => $err]);
+                    $sync();
+
+                    continue;
                 }
                 $err = $checkSizeQuota($ownerId, $inp['size_bytes'] ?? null, ! $isVariant);
                 if ($err !== null) {
-                    $fail($err); $setResult(['error' => $err]); $sync(); continue;
+                    $fail($err);
+                    $setResult(['error' => $err]);
+                    $sync();
+
+                    continue;
                 }
                 if (BridgeCommon::pyBool($cfg['require_scan']) && ! BridgeCommon::pyBool($cfg['scanner_bound'])) {
                     $err = BridgeCommon::conflict('filemedia.scan_required', 'A virus scan is required but no scanner is bound.');
-                    $fail($err); $setResult(['error' => $err]); $sync(); continue;
+                    $fail($err);
+                    $setResult(['error' => $err]);
+                    $sync();
+
+                    continue;
                 }
                 $mid = BridgeCommon::nextId(array_values($media));
                 $path = 'media/'.$ownerId.'/'.$mid.'.'.$ext;
@@ -231,22 +272,36 @@ final class FileMediaBridge
                 // authorisation identical to download (FM-R5).
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $mid = $step['media'] ?? null;
                 $row = ($mid !== null && isset($media[$mid])) ? $media[$mid] : null;
                 if ($row === null) {
                     $err = BridgeCommon::envelope('filemedia.not_found', 'not-found', 'That media record does not exist.');
-                    $fail($err); $previewResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $previewResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $subjectMedia = $row['id'];
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $row['owner_id']) {
                     $err = BridgeCommon::envelope('filemedia.forbidden', 'forbidden', "That actor may not preview another principal's media.");
-                    $fail($err); $previewResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $previewResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 if (! in_array($row['mime_type'], ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true)) {
                     $err = BridgeCommon::validation('filemedia.preview_unsupported', 'That media cannot be previewed inline.');
-                    $fail($err); $previewResult = ['error' => $err]; $sync(); continue;
+                    $fail($err);
+                    $previewResult = ['error' => $err];
+                    $sync();
+
+                    continue;
                 }
                 $previewResult = ['allowed' => true, 'media_id' => $row['id'], 'inline' => true];
                 $sync();
@@ -254,22 +309,36 @@ final class FileMediaBridge
                 $isDelete = $op === 'delete';
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $mid = $step['media'] ?? null;
                 $row = ($mid !== null && isset($media[$mid])) ? $media[$mid] : null;
                 if ($row === null) {
                     $err = BridgeCommon::envelope('filemedia.not_found', 'not-found', 'That media record does not exist.');
                     $fail($err);
-                    if ($isDelete) { $deleteResult = ['error' => $err]; } else { $downloadResult = ['error' => $err]; }
-                    $sync(); continue;
+                    if ($isDelete) {
+                        $deleteResult = ['error' => $err];
+                    } else {
+                        $downloadResult = ['error' => $err];
+                    }
+                    $sync();
+
+                    continue;
                 }
                 $subjectMedia = $row['id'];
                 if (! $privileged($actor) && $actorPrincipal($actor) !== $row['owner_id']) {
                     $err = BridgeCommon::envelope('filemedia.forbidden', 'forbidden', "That actor may not access another principal's media.");
                     $fail($err);
-                    if ($isDelete) { $deleteResult = ['error' => $err]; } else { $downloadResult = ['error' => $err]; }
-                    $sync(); continue;
+                    if ($isDelete) {
+                        $deleteResult = ['error' => $err];
+                    } else {
+                        $downloadResult = ['error' => $err];
+                    }
+                    $sync();
+
+                    continue;
                 }
                 if ($isDelete) {
                     $stored = array_values(array_filter($stored, fn ($p) => $p !== $row['stored_path']));
@@ -282,7 +351,9 @@ final class FileMediaBridge
             } elseif ($op === 'detectOrphans') {
                 if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
-                    $sync(); continue;
+                    $sync();
+
+                    continue;
                 }
                 $paths = array_map(fn ($r) => $r['stored_path'], array_values($media));
                 $orphans = [];
@@ -301,7 +372,7 @@ final class FileMediaBridge
                 sort($missing);
                 $orphanResult = ['orphan_files' => $orphans, 'missing_media_ids' => $missing];
             } else {
-                throw new \RuntimeException('unknown filemedia op: ' . var_export($op, true));
+                throw new \RuntimeException('unknown filemedia op: '.var_export($op, true));
             }
             $sync();
         }

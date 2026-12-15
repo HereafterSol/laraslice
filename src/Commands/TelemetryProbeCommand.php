@@ -17,6 +17,7 @@ use LaraSlice\Core\Observability\Telemetry;
 class TelemetryProbeCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'laraslice:telemetry:probe {--format=text : text|json} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Probe OTel observability config + pipeline (exporter off by default; probe uses in-memory only)';

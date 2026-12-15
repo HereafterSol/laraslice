@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Core;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Discovery\SliceManager;
@@ -13,7 +14,7 @@ class SliceSeederServiceTest extends TestCase
 {
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory(config('laraslice.slices_path'));
+        (new Filesystem)->deleteDirectory(config('laraslice.slices_path'));
         parent::tearDown();
     }
 

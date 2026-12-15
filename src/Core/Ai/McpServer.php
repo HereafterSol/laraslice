@@ -9,9 +9,12 @@ use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Metadata\LadderTier;
 use LaraSlice\Core\Metadata\MetadataIssues;
 use LaraSlice\Core\Metadata\MetadataProjector;
-use LaraSlice\Core\Security\Access;
+use LaraSlice\Generator\FlutterSliceGenerator;
 use LaraSlice\Generator\SliceGenerator;
 use LaraSlice\LaraSliceServiceProvider;
+use LaraSlice\Support\CommandIndex;
+use LaraSlice\Support\DeclarationHistory;
+use LaraSlice\Wizard\StudioPermissions;
 
 class McpServer
 {
@@ -188,7 +191,7 @@ class McpServer
             'laraslice://gates/definitions' => $this->gatesDefinitionsJson(),
             'laraslice://docs/index' => $this->docsIndexText(),
             'laraslice://slices/index' => $this->slicesIndexJson(),
-            'laraslice://commands/index' => (string) json_encode(\LaraSlice\Support\CommandIndex::collect(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'laraslice://commands/index' => (string) json_encode(CommandIndex::collect(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             default => '',
         };
 
@@ -353,7 +356,7 @@ class McpServer
 
         // Project freeze (Phase 0 kill-switch): no agent writes
         // on any transport while frozen.
-        if (\LaraSlice\Wizard\StudioPermissions::frozen()) {
+        if (StudioPermissions::frozen()) {
             return "The {$name} tool is refused: this project is frozen.";
         }
 
@@ -362,7 +365,7 @@ class McpServer
         if ($user) {
             $allowed = false;
             foreach ($rule['abilities'] as $ability) {
-                if (\LaraSlice\Wizard\StudioPermissions::allows($user, $ability)) {
+                if (StudioPermissions::allows($user, $ability)) {
                     $allowed = true;
                     break;
                 }
@@ -491,9 +494,9 @@ class McpServer
                 return ['data' => array_slice($rows, 0, 50), 'total' => count($rows)];
 
             case 'get_slice_history':
-                $needle = '/'.trim((string) ($args['slice'] ?? ''), '/').'/' ;
+                $needle = '/'.trim((string) ($args['slice'] ?? ''), '/').'/';
                 $entries = [];
-                foreach ((new \LaraSlice\Support\DeclarationHistory)->entries() as $entry) {
+                foreach ((new DeclarationHistory)->entries() as $entry) {
                     $changes = array_values(array_filter($entry['changes'] ?? [], static fn (array $change): bool => str_contains('/'.($change['path'] ?? '').'/', $needle)));
                     if ($changes !== []) {
                         $entry['changes'] = $changes;
@@ -508,7 +511,7 @@ class McpServer
                 if ($id === '' || ! preg_match('/^[A-Za-z0-9-]{1,100}$/', $id)) {
                     return ['success' => false, 'error' => 'A valid history entry id is required.'];
                 }
-                $history = new \LaraSlice\Support\DeclarationHistory;
+                $history = new DeclarationHistory;
                 if (! collect($history->entries())->contains('id', $id)) {
                     return ['success' => false, 'error' => 'Declaration history entry not found.'];
                 }
@@ -673,7 +676,7 @@ class McpServer
                 $flutterError = null;
                 if ($flutter) {
                     try {
-                        $flutterDir = (new \LaraSlice\Generator\FlutterSliceGenerator)->generate($name, [
+                        $flutterDir = (new FlutterSliceGenerator)->generate($name, [
                             'fields' => $fields,
                         ]);
                     } catch (\RuntimeException|\InvalidArgumentException $e) {

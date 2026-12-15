@@ -128,15 +128,18 @@ final class WriteApprovalStore
                 }
                 if (($proposal['status'] ?? null) !== 'pending') {
                     $problem = 'This proposal is no longer pending (status: '.($proposal['status'] ?? 'unknown').').';
+
                     return $store;
                 }
                 if (time() >= (int) ($proposal['expires_at'] ?? 0)) {
                     $store['proposals'][$i]['status'] = 'expired';
                     $problem = 'This proposal has expired — approvals are always current decisions.';
+
                     return $store;
                 }
                 if (($proposal['proposer'] ?? null) === $approver) {
                     $problem = 'The proposer cannot approve their own proposal (separation of duties).';
+
                     return $store;
                 }
                 $store['proposals'][$i]['status'] = $approve ? 'approved' : 'rejected';
@@ -172,18 +175,22 @@ final class WriteApprovalStore
                 }
                 if (($proposal['tool'] ?? null) !== $tool) {
                     $verdict['problem'] = 'This proposal was created for a different tool.';
+
                     return $store;
                 }
                 if (($proposal['proposer'] ?? null) !== $proposer) {
                     $verdict['problem'] = 'This proposal belongs to a different proposer.';
+
                     return $store;
                 }
                 if (($proposal['env'] ?? null) !== app()->environment()) {
                     $verdict['problem'] = 'This proposal was created in a different environment.';
+
                     return $store;
                 }
                 if (! hash_equals((string) ($proposal['args_hash'] ?? ''), WriteConfirmer::argsHash($args))) {
                     $verdict['problem'] = 'The arguments differ from the approved proposal.';
+
                     return $store;
                 }
                 $status = (string) ($proposal['status'] ?? '');
@@ -191,23 +198,28 @@ final class WriteApprovalStore
                     // Idempotent replay: report the recorded
                     // outcome, never execute a second time.
                     $verdict['already'] = $proposal;
+
                     return $store;
                 }
                 if ($status === 'pending') {
                     $verdict['problem'] = 'This proposal has not been approved yet. Approval happens out of band (Studio → Operate → Approvals, or `php artisan slice:approve '.$id.'`).';
+
                     return $store;
                 }
                 if ($status === 'rejected') {
                     $verdict['problem'] = 'This proposal was rejected by '.($proposal['approver'] ?? 'an approver').'.';
+
                     return $store;
                 }
                 if ($status !== 'approved') {
                     $verdict['problem'] = 'This proposal is not executable (status: '.$status.').';
+
                     return $store;
                 }
                 if (time() >= (int) ($proposal['expires_at'] ?? 0)) {
                     $store['proposals'][$i]['status'] = 'expired';
                     $verdict['problem'] = 'This proposal has expired.';
+
                     return $store;
                 }
                 $store['proposals'][$i]['status'] = 'executing';

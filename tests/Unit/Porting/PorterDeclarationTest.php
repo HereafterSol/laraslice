@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Unit\Porting;
 
+use LaraSlice\Generator\FieldDefinitionNormalizer;
 use LaraSlice\Porting\SlicePortService;
 use PHPUnit\Framework\TestCase;
 
@@ -157,7 +158,7 @@ final class PorterDeclarationTest extends TestCase
         // Bare double: no length key at all (byte-identical to before).
         $this->assertArrayNotHasKey('length', $byHandle['amount']);
 
-        $normalizer = new \LaraSlice\Generator\FieldDefinitionNormalizer;
+        $normalizer = new FieldDefinitionNormalizer;
         $schemaFor = static function (array $porterField) use ($normalizer): array {
             $out = $normalizer->normalize([[
                 'name' => $porterField['handle'],

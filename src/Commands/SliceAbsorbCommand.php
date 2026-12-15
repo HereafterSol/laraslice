@@ -36,6 +36,7 @@ class SliceAbsorbCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:absorb
                             {slice? : Slice name (omit with --all, or use --path for a specific twin)}
                             {--path= : Explicit slice directory (disambiguates name twins)}
@@ -79,7 +80,7 @@ class SliceAbsorbCommand extends Command
             $result = $absorber->applyHeart($manifest, $analysis, $backupRoot);
             if ($result['written']) {
                 $written++;
-                $this->info("  → Heart updated (".count($result['applied']).' proposal(s)); original backed up at '.$result['backupDir']);
+                $this->info('  → Heart updated ('.count($result['applied']).' proposal(s)); original backed up at '.$result['backupDir']);
                 // Self-verify: the absorbed items must be
                 // gone from a fresh analysis.
                 $after = $absorber->analyse(new SliceManifest($manifest->path.'/slice.yaml'));

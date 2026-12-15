@@ -1,4 +1,5 @@
 <?php
+
 /**
  * ApiTokensBridge — the API Tokens slice of the LaraSlice
  * conformance bridge: a faithful PHP port of run_apitokens in
@@ -21,6 +22,7 @@ final class ApiTokensBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     private static function tokenDefaults(): array
@@ -36,7 +38,7 @@ final class ApiTokensBridge
     {
         $this->persist = $persist;
         $given = $vector['given'] ?? [];
-        $givenObj = $vectorObj->given ?? new stdClass();
+        $givenObj = $vectorObj->given ?? new stdClass;
         $stepsObj = isset($givenObj->steps) && is_array($givenObj->steps) ? $givenObj->steps : [];
         $clock = new BridgeClock(is_array($given) ? $given : []);
 
@@ -44,7 +46,7 @@ final class ApiTokensBridge
         foreach (($given['principals'] ?? []) as $row) {
             $principals[$row['id']] = $row;
         }
-        if (!empty($given['principal'])) {
+        if (! empty($given['principal'])) {
             $principals[$given['principal']['id']] = $given['principal'];
         }
         $actors = $given['actors'] ?? [];
@@ -87,13 +89,16 @@ final class ApiTokensBridge
             if (is_string($actor) && str_starts_with($actor, 'system:')) {
                 return true;
             }
-            return !empty(($actors[$actor] ?? [])['privileged']);
+
+            return ! empty(($actors[$actor] ?? [])['privileged']);
         };
         $actorPrincipal = static function ($actor) {
             if (is_string($actor) && str_starts_with($actor, 'principal:')) {
                 $token = substr($actor, strlen('principal:'));
+
                 return ctype_digit($token) ? (int) $token : $token;
             }
+
             return null;
         };
         $tokenInvalid = BridgeCommon::envelope('apitokens.token_invalid', 'unauthenticated', 'Token is not valid.');
@@ -102,7 +107,7 @@ final class ApiTokensBridge
             $now = $clock->step($step);
             $op = $step['op'] ?? null;
             $actor = $step['actor'] ?? null;
-            $stepObj = $stepsObj[$si] ?? new stdClass();
+            $stepObj = $stepsObj[$si] ?? new stdClass;
 
             if ($op === 'principalStateChanged') {
                 // Cross-slice environment event: not an apitokens
@@ -112,22 +117,25 @@ final class ApiTokensBridge
                     $principals[$pid]['status'] = $step['to'] ?? null;
                 }
                 $sync();
+
                 continue;
             }
 
             if ($op === 'issueToken') {
-                if (!BridgeCommon::validActorForm($actor)) {
+                if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                     $sync();
+
                     continue;
                 }
                 $inp = $step['input'] ?? [];
                 $idemKeyRaw = $step['idempotencyKey'] ?? null;
-                if ($idemKeyRaw !== null && !BridgeCommon::validIdemKey($idemKeyRaw)) {
+                if ($idemKeyRaw !== null && ! BridgeCommon::validIdemKey($idemKeyRaw)) {
                     $err = BridgeCommon::validation('apitokens.invalid_input', 'That idempotency key is not valid for this operation.');
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
                 $presenter = $actor ?: 'anonymous';
@@ -154,13 +162,15 @@ final class ApiTokensBridge
                         $issueResult = ['error' => $err];
                     }
                     $sync();
+
                     continue;
                 }
-                if (property_exists($stepObj, 'input') && !($stepObj->input instanceof stdClass)) {
+                if (property_exists($stepObj, 'input') && ! ($stepObj->input instanceof stdClass)) {
                     $err = BridgeCommon::validation('apitokens.invalid_input', 'The request body must be a JSON object.');
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
                 $targetId = is_array($inp) ? ($inp['principal'] ?? null) : null;
@@ -170,6 +180,7 @@ final class ApiTokensBridge
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
                 if (($target['status'] ?? null) !== 'active') {
@@ -177,34 +188,38 @@ final class ApiTokensBridge
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
-                if (!$privileged($actor) && $actorPrincipal($actor) !== $targetId) {
+                if (! $privileged($actor) && $actorPrincipal($actor) !== $targetId) {
                     $err = BridgeCommon::envelope('apitokens.forbidden', 'forbidden', 'That actor may not issue tokens for another principal.');
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
                 $label = is_array($inp) ? ($inp['label'] ?? null) : null;
-                if (!is_string($label) || $label === '') {
+                if (! is_string($label) || $label === '') {
                     $err = BridgeCommon::validation('apitokens.invalid_input', 'That input is not valid for this operation.');
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
                 $scopes = is_array($inp) ? ($inp['scopes'] ?? null) : null;
-                if (!is_array($scopes) || $scopes === []) {
+                if (! is_array($scopes) || $scopes === []) {
                     $err = BridgeCommon::validation('apitokens.scopes_required', 'At least one scope is required.');
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
                 $badScope = false;
                 foreach ($scopes as $s) {
-                    if (!is_string($s) || ($s !== '*' && preg_match('/^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)*\z/', $s) !== 1)) {
+                    if (! is_string($s) || ($s !== '*' && preg_match('/^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)*\z/', $s) !== 1)) {
                         $badScope = true;
                         break;
                     }
@@ -214,25 +229,28 @@ final class ApiTokensBridge
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
-                if (in_array('*', $scopes, true) && !$privileged($actor)) {
+                if (in_array('*', $scopes, true) && ! $privileged($actor)) {
                     $err = BridgeCommon::envelope('apitokens.wildcard_forbidden', 'forbidden', 'The wildcard scope requires a privileged actor.');
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
                 $expiresAt = is_array($inp) ? ($inp['expiresAt'] ?? null) : null;
-                if ($expiresAt !== null && !is_int($expiresAt)) {
+                if ($expiresAt !== null && ! is_int($expiresAt)) {
                     $err = BridgeCommon::validation('apitokens.invalid_input', 'That input is not valid for this operation.');
                     $fail($err);
                     $issueResult = ['error' => $err];
                     $sync();
+
                     continue;
                 }
                 $tid = BridgeCommon::nextId(array_values($tokens));
-                $bearer = 'tok-' . $tid . '-' . $now;
+                $bearer = 'tok-'.$tid.'-'.$now;
                 $tokens[$tid] = ['id' => $tid, 'user_id' => $targetId,
                     'token_hash' => hash('sha256', $bearer), 'label' => $label,
                     'scopes' => implode(' ', $scopes), 'expires_at' => $expiresAt,
@@ -277,9 +295,10 @@ final class ApiTokensBridge
                     }
                 }
             } elseif ($op === 'revokeToken') {
-                if (!BridgeCommon::validActorForm($actor)) {
+                if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                     $sync();
+
                     continue;
                 }
                 $tokId = $step['token'] ?? null;
@@ -287,28 +306,33 @@ final class ApiTokensBridge
                 if ($tok === null) {
                     $fail(BridgeCommon::envelope('apitokens.not_found', 'not-found', 'That token does not exist.'));
                     $sync();
+
                     continue;
                 }
                 $subject = $tok['id'];
-                if (!$privileged($actor) && $actorPrincipal($actor) !== $tok['user_id']) {
+                if (! $privileged($actor) && $actorPrincipal($actor) !== $tok['user_id']) {
                     $fail(BridgeCommon::envelope('apitokens.forbidden', 'forbidden', 'That actor may not revoke this token.'));
                     $sync();
+
                     continue;
                 }
                 $exp = $step['expectedRevision'] ?? null;
-                if ($exp !== null && !BridgeCommon::validExpectedRevision($exp)) {
+                if ($exp !== null && ! BridgeCommon::validExpectedRevision($exp)) {
                     $fail(BridgeCommon::validation('apitokens.invalid_input', 'The expected revision must be an integer.'));
                     $sync();
+
                     continue;
                 }
                 if ($exp !== null && $exp !== $tok['revision']) {
                     $fail(BridgeCommon::conflict('apitokens.stale_revision', 'The token has changed; re-read and retry.'));
                     $sync();
+
                     continue;
                 }
                 if (($tok['revoked_at'] ?? null) !== null) {
                     $fail(BridgeCommon::conflict('apitokens.already_revoked', 'That token is already revoked.'));
                     $sync();
+
                     continue;
                 }
                 $tok['revoked_at'] = $now;
@@ -319,20 +343,22 @@ final class ApiTokensBridge
                 $tokens[$tok['id']] = $tok;
                 $writes++;
             } elseif ($op === 'listTokens') {
-                if (!BridgeCommon::validActorForm($actor)) {
+                if (! BridgeCommon::validActorForm($actor)) {
                     $fail(BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                     $sync();
+
                     continue;
                 }
                 $filt = $step['filter'] ?? [];
-                if ((property_exists($stepObj, 'filter') && !($stepObj->filter instanceof stdClass)) || !is_array($filt)) {
+                if ((property_exists($stepObj, 'filter') && ! ($stepObj->filter instanceof stdClass)) || ! is_array($filt)) {
                     $fail(BridgeCommon::validation('apitokens.invalid_input', 'That filter is not valid for this list.'));
                     $sync();
+
                     continue;
                 }
                 $undeclared = false;
                 foreach ($filt as $fk => $_) {
-                    if (!in_array($fk, ['user_id', 'label'], true)) {
+                    if (! in_array($fk, ['user_id', 'label'], true)) {
                         $undeclared = true;
                         break;
                     }
@@ -340,6 +366,7 @@ final class ApiTokensBridge
                 if ($undeclared) {
                     $fail(BridgeCommon::validation('apitokens.undeclared_filter', 'That filter field is not declared for this list.'));
                     $sync();
+
                     continue;
                 }
                 if ($privileged($actor)) {
@@ -368,12 +395,14 @@ final class ApiTokensBridge
                         if ($payload === null) {
                             $fail(BridgeCommon::validation('apitokens.invalid_cursor', 'That cursor is not valid for this list.'));
                             $sync();
+
                             continue;
                         }
                         $lifetime = $given['declared_cursor_lifetime_ms'] ?? null;
                         if ($lifetime !== null && $now > $payload['iat'] + $lifetime) {
                             $fail(BridgeCommon::validation('apitokens.cursor_expired', 'That cursor has expired.'));
                             $sync();
+
                             continue;
                         }
                         $posCreated = $payload['k'][0];
@@ -404,7 +433,7 @@ final class ApiTokensBridge
                     $listResults[] = $listResult;
                 }
             } else {
-                throw new \RuntimeException('unknown apitokens op: ' . var_export($op, true));
+                throw new \RuntimeException('unknown apitokens op: '.var_export($op, true));
             }
             $sync();
         }

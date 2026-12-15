@@ -154,17 +154,20 @@ final class SliceAlterer
                 // existing rows cannot violate it.
                 if (($field['nullable'] ?? true) || ($field['default'] ?? null) !== null) {
                     $additive[] = ['name' => $name, 'expression' => $field['migration']];
+
                     continue;
                 }
                 $rowCount ??= DB::table($table)->count();
                 if ($rowCount === 0) {
                     $additive[] = ['name' => $name, 'expression' => $field['migration']];
+
                     continue;
                 }
                 $refused[] = [
                     'name' => $name,
                     'reason' => "declared NOT NULL with no default, and table [{$table}] holds {$rowCount} row(s) — adding it would fail or fabricate values; make the field nullable or declare a default in the Heart",
                 ];
+
                 continue;
             }
 
@@ -178,6 +181,7 @@ final class SliceAlterer
                     'name' => $name,
                     'reason' => "type mismatch — Heart declares [{$declaredType}], live column is [{$liveType}]; slice:alter never changes a column's type (narrowing or widening is an operator decision)",
                 ];
+
                 continue;
             }
             $liveLength = $this->liveLength($column);
@@ -187,6 +191,7 @@ final class SliceAlterer
                     'name' => $name,
                     'reason' => "length mismatch — Heart declares [{$declaredLength}], live column is [{$liveLength}]; slice:alter never changes a column's length",
                 ];
+
                 continue;
             }
             $liveNullable = (bool) ($column['nullable'] ?? true);

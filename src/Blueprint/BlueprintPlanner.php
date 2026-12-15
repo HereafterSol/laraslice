@@ -2,8 +2,11 @@
 
 namespace LaraSlice\Blueprint;
 
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use LaraSlice\Generator\SliceName;
+use Symfony\Component\Yaml\Yaml;
 
 final class BlueprintPlanner
 {
@@ -258,7 +261,7 @@ final class BlueprintPlanner
         $existing = null;
         if (is_file($manifestFile)) {
             try {
-                $parsed = \Symfony\Component\Yaml\Yaml::parseFile($manifestFile);
+                $parsed = Yaml::parseFile($manifestFile);
                 $existing = is_array($parsed) ? $parsed : null;
             } catch (\Throwable) {
                 $existing = null;
@@ -266,11 +269,11 @@ final class BlueprintPlanner
         }
         $rowCounter = static function (string $table): ?int {
             try {
-                if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+                if (! Schema::hasTable($table)) {
                     return null;
                 }
 
-                return (int) \Illuminate\Support\Facades\DB::table($table)->count();
+                return (int) DB::table($table)->count();
             } catch (\Throwable) {
                 return null;
             }

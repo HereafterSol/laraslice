@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaraSlice\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -43,7 +44,7 @@ final class InstalledSliceController
         ]);
     }
 
-    public function uninstall(Request $request, string $slice): RedirectResponse|Response|\Illuminate\Http\JsonResponse
+    public function uninstall(Request $request, string $slice): RedirectResponse|Response|JsonResponse
     {
         if (! (bool) config('laraslice.lifecycle.enabled', true)) {
             abort(404);

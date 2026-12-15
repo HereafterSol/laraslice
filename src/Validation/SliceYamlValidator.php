@@ -90,6 +90,7 @@ class SliceYamlValidator
                 foreach ($data['models'] as $i => $model) {
                     if (! is_array($model)) {
                         $errors[] = ['path' => "models[$i]", 'message' => 'model must be an object'];
+
                         continue;
                     }
                     if (empty($model['handle'])) {
@@ -114,6 +115,7 @@ class SliceYamlValidator
             foreach ($data['fields'] as $key => $field) {
                 if (! is_array($field)) {
                     $errors[] = ['path' => "fields.$key", 'message' => 'field must be an object'];
+
                     continue;
                 }
                 if (! isset($field['handle']) && ! isset($field['name']) && is_string($key) && ! $isList) {
@@ -129,6 +131,7 @@ class SliceYamlValidator
             foreach ($columns as $i => $col) {
                 if (! is_array($col)) {
                     $errors[] = ['path' => "ui.directory.columns[$i]", 'message' => 'column must be an object'];
+
                     continue;
                 }
                 $key = $col['key'] ?? $col['handle'] ?? null;

@@ -94,7 +94,6 @@ class GeneratorCorrectnessTest extends TestCase
         $this->assertNotEmpty($fields);
     }
 
-
     public function test_generated_form_renders_validation_errors_and_quick_add_stays_submittable(): void
     {
         $path = (new SliceGenerator($this->slicesPath, 'App\\Slices'))->generate('Errorcheck', [

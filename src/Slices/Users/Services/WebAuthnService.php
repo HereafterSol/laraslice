@@ -94,7 +94,6 @@ class WebAuthnService
             false
         );
 
-
         $credId = $this->b64encode($data->credentialId);
         $hasTotpConfirmed = in_array($user->mfa_channel, ['totp', 'both']);
         $user->mfa_channel = $hasTotpConfirmed ? 'both' : 'webauthn';
@@ -180,7 +179,6 @@ class WebAuthnService
             'sign_count' => is_int($counter) && $counter > (int) $passkey->sign_count ? $counter : (int) $passkey->sign_count,
             'last_used_at' => now(),
         ]);
-
 
         return $passkey->user;
     }

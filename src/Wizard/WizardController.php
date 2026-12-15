@@ -2,9 +2,11 @@
 
 namespace LaraSlice\Wizard;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -21,7 +23,12 @@ use LaraSlice\Generator\SliceFieldDefinitionException;
 use LaraSlice\Generator\SliceGenerator;
 use LaraSlice\Generator\SliceModifier;
 use LaraSlice\Generator\SliceSeederService;
+use LaraSlice\Slices\Workflows\Services\WorkflowEngineService;
+use LaraSlice\Support\DeclarationHistory;
+use LaraSlice\Support\SliceCatalogIndex;
+use LaraSlice\Support\SliceRelationGraph;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\Yaml\Yaml;
 
 class WizardController extends Controller
 {
@@ -105,7 +112,7 @@ class WizardController extends Controller
             if ($progressId === null) {
                 return;
             }
-            \Illuminate\Support\Facades\Cache::put(
+            Cache::put(
                 'laraslice:generate-progress:'.$progressId,
                 ['stage' => $stageName, 'label' => $label, 'at' => date('c')],
                 600
@@ -114,7 +121,7 @@ class WizardController extends Controller
         $stage('validating', 'Validating the request…');
 
         // Phase 0 item 7: generate lock — two generates never race.
-        $generateLock = \Illuminate\Support\Facades\Cache::lock('laraslice:studio:generate', 180);
+        $generateLock = Cache::lock('laraslice:studio:generate', 180);
         if (! $generateLock->acquire()) {
             return response()->json([
                 'success' => false,
@@ -221,9 +228,9 @@ class WizardController extends Controller
         $singular = strtolower(Str::snake($validated['projectName']));
         $plural = strtolower(Str::snake(Str::plural($validated['projectName'])));
 
-        \LaraSlice\Wizard\StudioActionLog::record(
+        StudioActionLog::record(
             'generate', $validated['projectName'], null,
-            \LaraSlice\Wizard\StudioActionLog::manifestHash($sliceDir),
+            StudioActionLog::manifestHash($sliceDir),
             $request->user() ? (int) $request->user()->getAuthIdentifier() : null
         );
         $stage('done', 'Done.');
@@ -258,7 +265,7 @@ class WizardController extends Controller
         if (! preg_match('/^[A-Za-z0-9-]{8,64}$/', $id)) {
             return response()->json(['stage' => 'unknown', 'label' => ''], 422);
         }
-        $data = \Illuminate\Support\Facades\Cache::get('laraslice:generate-progress:'.$id);
+        $data = Cache::get('laraslice:generate-progress:'.$id);
 
         return response()->json(is_array($data) ? $data : ['stage' => 'unknown', 'label' => '']);
     }
@@ -282,7 +289,7 @@ class WizardController extends Controller
      */
     protected function mayRunMigrations(): bool
     {
-        return \LaraSlice\Wizard\StudioPermissions::allows(auth()->user(), 'studio.migrate');
+        return StudioPermissions::allows(auth()->user(), 'studio.migrate');
     }
 
     /**
@@ -293,7 +300,7 @@ class WizardController extends Controller
     protected function pendingMigrationsWarning(?string $exceptSliceDir): ?string
     {
         try {
-            $ran = \Illuminate\Support\Facades\DB::table('migrations')->pluck('migration')->all();
+            $ran = DB::table('migrations')->pluck('migration')->all();
             $pending = 0;
             $manager = app(SliceManager::class);
             foreach ($manager->getActiveSlices() as $slice) {
@@ -484,7 +491,7 @@ class WizardController extends Controller
             || (count($discovered) > 25 && ! $request->boolean('full'));
 
         if ($useSummary) {
-            $query = \LaraSlice\Support\SliceCatalogIndex::query([
+            $query = SliceCatalogIndex::query([
                 'q' => (string) $request->query('q', ''),
                 'domain' => (string) $request->query('domain', ''),
                 'page' => (int) $request->query('page', 1),
@@ -740,7 +747,7 @@ class WizardController extends Controller
         return response()->json([
             'success' => true,
             'data' => $raw,
-            'impact' => \LaraSlice\Support\SliceRelationGraph::impactFor($match->name, $manager),
+            'impact' => SliceRelationGraph::impactFor($match->name, $manager),
         ]);
     }
 
@@ -752,12 +759,12 @@ class WizardController extends Controller
         if ($request->boolean('full') && $slice === '') {
             return response()->json([
                 'success' => true,
-                'graph' => \LaraSlice\Support\SliceRelationGraph::build($manager),
+                'graph' => SliceRelationGraph::build($manager),
             ]);
         }
 
-        $impact = $slice !== '' ? \LaraSlice\Support\SliceRelationGraph::impactFor($slice, $manager) : null;
-        $graph = $request->boolean('full') ? \LaraSlice\Support\SliceRelationGraph::build($manager) : null;
+        $impact = $slice !== '' ? SliceRelationGraph::impactFor($slice, $manager) : null;
+        $graph = $request->boolean('full') ? SliceRelationGraph::build($manager) : null;
 
         return response()->json([
             'success' => true,
@@ -811,17 +818,17 @@ class WizardController extends Controller
                     continue;
                 }
                 if ($packageSlices !== '' && str_starts_with($candidatePath, $packageSlices)) {
-                    throw new \InvalidArgumentException("[{$sliceName}] is a core LaraSlice slice inside the package and cannot be modified from the studio.");
+                    throw new InvalidArgumentException("[{$sliceName}] is a core LaraSlice slice inside the package and cannot be modified from the studio.");
                 }
 
                 return (new SliceModifier)->forSliceDir((string) $candidate->path);
             }
 
-            throw new \InvalidArgumentException("The slice path given does not match a discovered '{$sliceName}' slice. Reload the slice list and try again.");
+            throw new InvalidArgumentException("The slice path given does not match a discovered '{$sliceName}' slice. Reload the slice list and try again.");
         }
 
         if (count($sameName) > 1) {
-            throw new \InvalidArgumentException("'{$sliceName}' matches ".count($sameName).' installed slices. Editing by name alone could change the wrong one — reopen the slice from the Studio list so its exact path is used.');
+            throw new InvalidArgumentException("'{$sliceName}' matches ".count($sameName).' installed slices. Editing by name alone could change the wrong one — reopen the slice from the Studio list so its exact path is used.');
         }
 
         // Phase 0 (Decision 7): the no-path branch must not slip
@@ -831,7 +838,7 @@ class WizardController extends Controller
             $packageSlices = str_replace('\\', '/', (string) realpath(dirname(__DIR__).'/Slices'));
             $onlyPath = str_replace('\\', '/', (string) $sameName[0]->path);
             if ($packageSlices !== '' && str_starts_with($onlyPath, $packageSlices)) {
-                throw new \InvalidArgumentException("[{$sliceName}] is a core LaraSlice slice inside the package and cannot be modified from the studio.");
+                throw new InvalidArgumentException("[{$sliceName}] is a core LaraSlice slice inside the package and cannot be modified from the studio.");
             }
         }
 
@@ -843,7 +850,7 @@ class WizardController extends Controller
             $manifestFile = rtrim((string) $sameName[0]->path, '/').'/slice.yaml';
             $currentHash = is_file($manifestFile) ? (string) hash_file('sha256', $manifestFile) : '';
             if ($currentHash !== '' && ! hash_equals($currentHash, $expectedHash)) {
-                throw new \InvalidArgumentException("The slice '{$sliceName}' changed since you loaded it (stale copy). Reload the slice and re-apply your edit.");
+                throw new InvalidArgumentException("The slice '{$sliceName}' changed since you loaded it (stale copy). Reload the slice and re-apply your edit.");
             }
         }
 
@@ -869,11 +876,11 @@ class WizardController extends Controller
 
     private function logStudioAction(Request $request, string $action, string $sliceName, ?string $beforeHash): void
     {
-        \LaraSlice\Wizard\StudioActionLog::record(
+        StudioActionLog::record(
             $action,
             $sliceName,
             $beforeHash,
-            \LaraSlice\Wizard\StudioActionLog::manifestHash($this->sliceDirForLog($request, $sliceName)),
+            StudioActionLog::manifestHash($this->sliceDirForLog($request, $sliceName)),
             $request->user() ? (int) $request->user()->getAuthIdentifier() : null
         );
     }
@@ -884,7 +891,7 @@ class WizardController extends Controller
      * to send, or null when the name does not resolve to a
      * core-only slice.
      */
-    private function coreSliceRefusal(string $sliceName): ?\Illuminate\Http\JsonResponse
+    private function coreSliceRefusal(string $sliceName): ?JsonResponse
     {
         $manager = app(SliceManager::class);
         $matches = array_values(array_filter(
@@ -919,7 +926,7 @@ class WizardController extends Controller
             'nullable' => 'nullable|boolean', 'migrate' => 'nullable|boolean',
         ]);
 
-        $logBefore = \LaraSlice\Wizard\StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
+        $logBefore = StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
         try {
             $modifier = $this->modifierFor($request, $validated['slice']);
             $result = $modifier->addField(
@@ -953,7 +960,7 @@ class WizardController extends Controller
             'migrate' => 'nullable|boolean', 'note' => 'nullable|string',
         ]);
 
-        $logBefore = \LaraSlice\Wizard\StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
+        $logBefore = StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
         try {
             $modifier = $this->modifierFor($request, $validated['slice']);
             $result = $modifier->addFieldsBatch(
@@ -1033,7 +1040,7 @@ class WizardController extends Controller
         }
         $matches = [];
         // entries() is newest-first already.
-        foreach ((new \LaraSlice\Support\DeclarationHistory)->entries() as $entry) {
+        foreach ((new DeclarationHistory)->entries() as $entry) {
             $files = [];
             foreach ($entry['changes'] ?? [] as $change) {
                 // The ledger's writer (DeclarationHistory::record)
@@ -1077,7 +1084,7 @@ class WizardController extends Controller
             return response()->json(['message' => 'A valid declaration history id is required.'], 422);
         }
 
-        $history = new \LaraSlice\Support\DeclarationHistory;
+        $history = new DeclarationHistory;
         $entry = collect($history->entries())->firstWhere('id', $id);
         if ($entry === null) {
             return response()->json(['message' => 'Declaration history entry not found.'], 404);
@@ -1097,7 +1104,7 @@ class WizardController extends Controller
         if ($id === '' || ! preg_match('/^[A-Za-z0-9-]{1,100}$/', $id)) {
             return response()->json(['message' => 'A valid declaration history id is required.'], 422);
         }
-        $plan = (new \LaraSlice\Support\DeclarationHistory)->revertPlan($id);
+        $plan = (new DeclarationHistory)->revertPlan($id);
         if ($plan === null) {
             return response()->json(['message' => 'Declaration history entry not found.'], 404);
         }
@@ -1114,23 +1121,23 @@ class WizardController extends Controller
      */
     public function declarationHistoryRevert(Request $request)
     {
-        if (! \LaraSlice\Wizard\StudioPermissions::allows($request->user(), 'studio.apply')) {
+        if (! StudioPermissions::allows($request->user(), 'studio.apply')) {
             return response()->json(['message' => 'Reverting declarations requires the studio.apply permission.'], 403);
         }
         $id = trim((string) $request->input('id', ''));
         if ($id === '' || ! preg_match('/^[A-Za-z0-9-]{1,100}$/', $id)) {
             return response()->json(['message' => 'A valid declaration history id is required.'], 422);
         }
-        $history = new \LaraSlice\Support\DeclarationHistory;
+        $history = new DeclarationHistory;
         try {
-            $result = $history->revert($id, 'studio-history-revert', \LaraSlice\Support\DeclarationHistory::currentPerson());
+            $result = $history->revert($id, 'studio-history-revert', DeclarationHistory::currentPerson());
         } catch (\Throwable $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }
         if ($result === null) {
             return response()->json(['message' => 'Declaration history entry not found.'], 404);
         }
-        \LaraSlice\Wizard\StudioActionLog::record(
+        StudioActionLog::record(
             'history_revert', $id, null, null,
             $request->user() ? (int) $request->user()->getAuthIdentifier() : null
         );
@@ -1173,7 +1180,7 @@ class WizardController extends Controller
             'migrate' => 'nullable|boolean',
         ]);
 
-        $logBefore = \LaraSlice\Wizard\StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
+        $logBefore = StudioActionLog::manifestHash($this->sliceDirForLog($request, $validated['slice']));
         try {
             $modifier = $this->modifierFor($request, $validated['slice']);
             $result = $modifier->syncFields(
@@ -1663,7 +1670,7 @@ class WizardController extends Controller
             if ($progressId === null) {
                 return;
             }
-            \Illuminate\Support\Facades\Cache::put(
+            Cache::put(
                 'laraslice:generate-progress:'.$progressId,
                 ['stage' => $stageName, 'label' => $label, 'at' => date('c')],
                 600
@@ -2023,7 +2030,7 @@ class WizardController extends Controller
         ]);
 
         try {
-            $modifier = new \LaraSlice\Generator\SliceModifier;
+            $modifier = new SliceModifier;
             $preview = $modifier->previewStudioConfig(
                 $validated['slice'],
                 $validated['ui'] ?? [],
@@ -2038,7 +2045,6 @@ class WizardController extends Controller
     }
 
     public function saveStudioConfig(Request $request)
-
     {
         $validated = $request->validate([
             'slice' => 'required|string',
@@ -2075,7 +2081,7 @@ class WizardController extends Controller
         $prefer = $validated['prefer'] ?? 'json';
 
         try {
-            $manager = app(\LaraSlice\Core\Discovery\SliceManager::class);
+            $manager = app(SliceManager::class);
             $slice = null;
             // Path-exact when the caller passes a path (same-name
             // twins make the name-keyed lookup below reach only
@@ -2112,14 +2118,14 @@ class WizardController extends Controller
 
             $jsonFile = $slice->path.'/slice.yaml';
             $yamlFile = $slice->path.'/slice.yaml';
-            $manifest = \LaraSlice\Core\Discovery\ManifestRepository::read($jsonFile);
+            $manifest = ManifestRepository::read($jsonFile);
 
             if ($prefer === 'yaml' && is_file($yamlFile)) {
                 $raw = file_get_contents($yamlFile);
-                if (class_exists(\Symfony\Component\Yaml\Yaml::class)) {
-                    $fromYaml = \Symfony\Component\Yaml\Yaml::parse($raw);
+                if (class_exists(Yaml::class)) {
+                    $fromYaml = Yaml::parse($raw);
                     if (is_array($fromYaml)) {
-                        $manifest = \LaraSlice\Core\Discovery\ManifestRepository::normalize($fromYaml);
+                        $manifest = ManifestRepository::normalize($fromYaml);
                     }
                 }
             }
@@ -2134,11 +2140,11 @@ class WizardController extends Controller
                 'date' => date('Y-m-d H:i:s'),
             ];
 
-            \LaraSlice\Core\Discovery\ManifestRepository::writeBoth($jsonFile, $manifest);
+            ManifestRepository::writeBoth($jsonFile, $manifest);
 
             if (! empty($manifest['workflow']) && is_array($manifest['workflow'])) {
                 try {
-                    app(\LaraSlice\Slices\Workflows\Services\WorkflowEngineService::class)
+                    app(WorkflowEngineService::class)
                         ->syncWorkflowFromManifest($manifest['workflow'], $slice->name, $slice->getModelClass());
                 } catch (\Throwable $e) {
                 }
@@ -2157,5 +2163,4 @@ class WizardController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
-
 }

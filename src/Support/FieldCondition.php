@@ -81,6 +81,7 @@ class FieldCondition
                     $normalized['value_from'] = $clause['value_from'];
                 }
                 $clauses[] = $normalized;
+
                 continue;
             }
             // The '_from' sugar: an operator key ending in
@@ -107,6 +108,7 @@ class FieldCondition
                     throw new \InvalidArgumentException("Field '{$fieldName}' behaviour clause '{$op}_from' expects a sibling field name.");
                 }
                 $clauses[] = ['field' => $clause['field'], 'op' => $op, 'value' => null, 'value_from' => $valueFrom];
+
                 continue;
             }
             if (in_array($op, ['in', 'not_in'], true) && ! is_array($value)) {

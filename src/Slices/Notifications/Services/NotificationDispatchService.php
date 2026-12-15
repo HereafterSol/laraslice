@@ -24,7 +24,7 @@ class NotificationDispatchService
     ) {}
 
     /**
-     * @param array<string, mixed> $data placeholder data
+     * @param  array<string, mixed>  $data  placeholder data
      * @return Notification[] created rows (empty when every channel is off)
      */
     public function notify(Authenticatable $recipient, string $type, array $data = [], ?Authenticatable $actor = null): array

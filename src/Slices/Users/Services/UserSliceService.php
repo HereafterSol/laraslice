@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
-use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Audit\AuditLogger;
+use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Contracts\IBusinessObject;
-use LaraSlice\Slices\Audit\AuditEvents;
 use LaraSlice\Core\Contracts\IFilterObject;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Slices\Audit\AuditEvents;
+use LaraSlice\Slices\Roles\Models\Role;
 use LaraSlice\Slices\Users\Contracts\UserFilterBusinessObject;
 use LaraSlice\Slices\Users\Contracts\UserFormBusinessObject;
 use LaraSlice\Slices\Users\Contracts\UserListingBusinessObject;
@@ -223,7 +224,7 @@ class UserSliceService extends BaseSliceService
         // this binds super actors too (a super-admin who is not a
         // super-dev cannot mint a super-dev, and vice versa).
         if ($added !== []) {
-            $addedSlugs = \LaraSlice\Slices\Roles\Models\Role::whereIn('id', $added)->pluck('slug')->all();
+            $addedSlugs = Role::whereIn('id', $added)->pluck('slug')->all();
             if (in_array(Access::SUPER_ADMIN_ROLE, $addedSlugs, true) && ! Access::isSuperAdmin($actor)) {
                 throw new AuthorizationException('Only a super-admin can assign the super-admin role.');
             }

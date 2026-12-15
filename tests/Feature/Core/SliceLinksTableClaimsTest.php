@@ -9,7 +9,6 @@ use LaraSlice\Commands\SliceLinksCommand;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Tests\TestCase;
-use ReflectionMethod;
 
 /**
  * slice:links Check 4 precision (Cursor EVAL-B, 10 Nov 2026):

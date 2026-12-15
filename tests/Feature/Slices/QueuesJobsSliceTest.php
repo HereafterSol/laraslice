@@ -31,8 +31,11 @@ class QjSampleJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries;
+
     public $timeout;
+
     public $backoff;
+
     public static int $handled = 0;
 
     public function handle(): void

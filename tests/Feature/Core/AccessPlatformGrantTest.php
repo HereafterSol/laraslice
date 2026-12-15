@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace LaraSlice\Tests\Feature\Core;
 
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Security\Access;
 use LaraSlice\Core\Security\PermissionOverrides;

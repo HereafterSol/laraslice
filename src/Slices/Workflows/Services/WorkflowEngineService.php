@@ -5,6 +5,7 @@ namespace LaraSlice\Slices\Workflows\Services;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use LaraSlice\Core\Workflow\Events\WorkflowTransitioned;
 use LaraSlice\Slices\Workflows\Models\Workflow;
 use LaraSlice\Slices\Workflows\Models\WorkflowLog;
 use LaraSlice\Slices\Workflows\Models\WorkflowRoutingRule;
@@ -17,7 +18,7 @@ class WorkflowEngineService
 
     public function __construct(?RoutingResolver $routingResolver = null)
     {
-        $this->routingResolver = $routingResolver ?: new RoutingResolver();
+        $this->routingResolver = $routingResolver ?: new RoutingResolver;
     }
 
     /**
@@ -31,9 +32,9 @@ class WorkflowEngineService
         return Workflow::with(['states', 'transitions.routingRules'])
             ->where(function ($q) use ($sliceName, $slug, $studly) {
                 $q->where('slice_name', $sliceName)
-                  ->orWhere('slice_name', $studly)
-                  ->orWhere('slug', $slug)
-                  ->orWhere('slug', Str::snake($sliceName));
+                    ->orWhere('slice_name', $studly)
+                    ->orWhere('slug', $slug)
+                    ->orWhere('slug', Str::snake($sliceName));
             })
             ->where('is_active', true)
             ->first();
@@ -56,8 +57,8 @@ class WorkflowEngineService
 
         return Workflow::where(function ($q) use ($shortName, $slug) {
             $q->where('slice_name', $shortName)
-              ->orWhere('slug', $slug)
-              ->orWhere('slug', Str::snake($shortName));
+                ->orWhere('slug', $slug)
+                ->orWhere('slug', Str::snake($shortName));
         })->where('is_active', true)->first();
     }
 
@@ -132,7 +133,7 @@ class WorkflowEngineService
     {
         $workflow = $this->getWorkflowForModel($model);
         if (! $workflow) {
-            throw new \InvalidArgumentException("No active workflow configured for model ".get_class($model));
+            throw new \InvalidArgumentException('No active workflow configured for model '.get_class($model));
         }
 
         $transition = $workflow->getTransition($transitionSlug);
@@ -213,7 +214,7 @@ class WorkflowEngineService
 
             // 6. Broadcast the transition (approval notifications
             // and host integrations subscribe to this).
-            event(new \LaraSlice\Core\Workflow\Events\WorkflowTransitioned($model, $transition, $log, $currentUser?->id));
+            event(new WorkflowTransitioned($model, $transition, $log, $currentUser?->id));
 
             return $log;
         });

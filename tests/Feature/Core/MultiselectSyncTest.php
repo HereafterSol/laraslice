@@ -12,6 +12,7 @@ use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Contracts\IBusinessObject;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Generator\SliceGenerator;
+use LaraSlice\Support\SliceRecordOptions;
 use LaraSlice\Tests\TestCase;
 
 /**
@@ -216,7 +217,7 @@ class MultiselectSyncTest extends TestCase
             ['id' => 2, 'probe_cause' => 'Stem Label Two'],
         ]);
 
-        $options = \LaraSlice\Support\SliceRecordOptions::forSlice('ProbeCauses');
+        $options = SliceRecordOptions::forSlice('ProbeCauses');
 
         $this->assertSame('Stem Label One', $options[1] ?? null);
         $this->assertSame('Stem Label Two', $options[2] ?? null);

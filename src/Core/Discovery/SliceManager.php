@@ -8,11 +8,16 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use LaraSlice\Core\Metadata\MetadataProjector;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Support\ModuleSettings;
+use LaraSlice\Support\NavStructure;
 use LaraSlice\Support\SchemaCache;
+use LaraSlice\Support\SliceCatalogIndex;
 use Symfony\Component\Yaml\Yaml;
 
 class SliceManager
@@ -1491,11 +1496,11 @@ BLADE;
         // must rescan instead of returning the memoized pass.
         $this->discovered = false;
         $this->manifestDataCache = null;
-        if (class_exists(\LaraSlice\Support\SliceCatalogIndex::class)) {
-            \LaraSlice\Support\SliceCatalogIndex::invalidate();
+        if (class_exists(SliceCatalogIndex::class)) {
+            SliceCatalogIndex::invalidate();
         }
-        if (class_exists(\LaraSlice\Core\Metadata\MetadataProjector::class)) {
-            \LaraSlice\Core\Metadata\MetadataProjector::invalidateIndex();
+        if (class_exists(MetadataProjector::class)) {
+            MetadataProjector::invalidateIndex();
         }
         $dataPath = $this->getManifestDataCachePath();
         if (file_exists($dataPath)) {
@@ -2939,7 +2944,7 @@ BLADE;
             } catch (\Throwable $e) {
                 // Never swallow silently: a throwing repair step
                 // aborts the remaining view upgrades for the slice.
-                \Illuminate\Support\Facades\Log::warning('LaraSlice repairSlice view upgrades aborted: '.$e->getMessage(), ['slice' => $slice->name]);
+                Log::warning('LaraSlice repairSlice view upgrades aborted: '.$e->getMessage(), ['slice' => $slice->name]);
             }
         }
 
@@ -4009,7 +4014,7 @@ BLADE;
             }
             // Feature-module switch (module_settings): a module
             // deactivated for the user's type leaves the menu.
-            if ($currentUser && \LaraSlice\Support\ModuleSettings::isHiddenFor($currentUser, $slice->featureModule)) {
+            if ($currentUser && ModuleSettings::isHiddenFor($currentUser, $slice->featureModule)) {
                 continue;
             }
 
@@ -4247,7 +4252,7 @@ BLADE;
                 // §7.20: marketplace-installed marker for the
                 // Installed Slices nav group (grouping only;
                 // permission/roles gates above already ran).
-                'installed' => \LaraSlice\Support\NavStructure::isInstalled(
+                'installed' => NavStructure::isInstalled(
                     is_array($slice->raw ?? null) ? $slice->raw : [],
                     is_array($slice->navigation ?? null) ? $slice->navigation : []
                 ),
@@ -4315,7 +4320,7 @@ BLADE;
         // Duplicate slices (same label + URL leaf under
         // different prefixes) never render twice, whichever
         // layout consumes this list.
-        $nav = \LaraSlice\Support\NavStructure::dedupeSlices($nav);
+        $nav = NavStructure::dedupeSlices($nav);
 
         usort($nav, fn ($a, $b) => $a['order'] <=> $b['order']);
 
@@ -4592,8 +4597,8 @@ BLADE;
                 $allPerms = DB::table('permissions')->get(['id', 'slug']);
                 foreach (['super-admin', 'super-dev'] as $privilegedSlug) {
                     $allPermIds = ($privilegedSlug === 'super-dev'
-                        && \LaraSlice\Core\Security\Access::superDevScope() !== 'all')
-                        ? $allPerms->filter(fn ($p) => \LaraSlice\Core\Security\Access::abilityIsPlatform((string) $p->slug))->pluck('id')
+                        && Access::superDevScope() !== 'all')
+                        ? $allPerms->filter(fn ($p) => Access::abilityIsPlatform((string) $p->slug))->pluck('id')
                         : $allPerms->pluck('id');
                     $role = DB::table('roles')->where('slug', $privilegedSlug)->first();
                     if (! $role) {

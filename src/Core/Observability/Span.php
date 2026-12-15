@@ -9,7 +9,9 @@ final class Span
 {
     /** @var array<string,string|int|float|bool> */
     public array $attributes;
+
     public ?int $endUnixNano = null;
+
     public string $status = 'unset'; // unset|ok|error
 
     /** @param array<string,mixed> $attributes */

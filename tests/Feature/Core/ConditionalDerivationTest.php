@@ -4,12 +4,21 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Core;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use LaraSlice\Core\Base\BaseFilter;
 use LaraSlice\Core\Base\BaseFormBusinessObject;
+use LaraSlice\Core\Base\BaseSliceApiController;
+use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Base\Traits\AppliesFieldBehaviour;
+use LaraSlice\Core\Contracts\IBusinessObject;
+use LaraSlice\Core\Contracts\IFormDataService;
+use LaraSlice\Core\Contracts\IListingDataService;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Tests\TestCase;
@@ -30,6 +39,7 @@ use LaraSlice\Tests\TestCase;
  *    clauses read sibling values, collection aggregates
  *    ('<repeater>.count', '<repeater>.<sub>.count'),
  *    field-to-field operands ('<op>_from') and the
+ *
  *    @today / @now clock tokens;
  *  - computed.date_add — base date + an aggregate over a
  *    LINKED record's child rows (Email Campaign end_date
@@ -293,7 +303,7 @@ final class ConditionalDerivationTest extends TestCase
         // 2026-11-21 and the derived status case reads @today, so
         // the assertion only holds inside that window. Freezing
         // keeps this test independent of the wall-clock date.
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-16'));
+        $this->travelTo(Carbon::parse('2026-11-16'));
 
         $this->bindCampaignFixture();
         Schema::create('campaign_email_schedules', function (Blueprint $table) {
@@ -420,7 +430,7 @@ final class ConditionalDerivationTest extends TestCase
                 ],
             ],
         ]));
-        \Illuminate\Support\Facades\Route::post('/derivation-persist-api', [DerivationPersistProbeApiController::class, 'save']);
+        Route::post('/derivation-persist-api', [DerivationPersistProbeApiController::class, 'save']);
         $admin = $this->makeSuperAdmin();
 
         $create = $this->actingAs($admin)->postJson('/derivation-persist-api', [
@@ -521,7 +531,7 @@ final class DerivationPersistProbeForm extends BaseFormBusinessObject
     public ?string $status = null;
 }
 
-final class DerivationPersistProbeModel extends \Illuminate\Database\Eloquent\Model
+final class DerivationPersistProbeModel extends Model
 {
     protected $table = 'derivation_persist_probes';
 
@@ -530,7 +540,7 @@ final class DerivationPersistProbeModel extends \Illuminate\Database\Eloquent\Mo
     public $timestamps = false;
 }
 
-final class DerivationPersistProbeService extends \LaraSlice\Core\Base\BaseSliceService
+final class DerivationPersistProbeService extends BaseSliceService
 {
     /** @param array<string, mixed> $manifest */
     public function __construct(private readonly array $manifest = []) {}
@@ -545,7 +555,7 @@ final class DerivationPersistProbeService extends \LaraSlice\Core\Base\BaseSlice
         return DerivationPersistProbeModel::class;
     }
 
-    protected function mapToForm(\Illuminate\Database\Eloquent\Model $model): \LaraSlice\Core\Contracts\IBusinessObject
+    protected function mapToForm(Model $model): IBusinessObject
     {
         $form = new DerivationPersistProbeForm;
         $form->id = $model->getKey();
@@ -558,7 +568,7 @@ final class DerivationPersistProbeService extends \LaraSlice\Core\Base\BaseSlice
         return $form;
     }
 
-    protected function mapToListing(\Illuminate\Database\Eloquent\Model $model): \LaraSlice\Core\Contracts\IBusinessObject
+    protected function mapToListing(Model $model): IBusinessObject
     {
         return $this->mapToForm($model);
     }
@@ -569,7 +579,7 @@ final class DerivationPersistProbeService extends \LaraSlice\Core\Base\BaseSlice
     }
 }
 
-final class DerivationPersistProbeApiController extends \LaraSlice\Core\Base\BaseSliceApiController
+final class DerivationPersistProbeApiController extends BaseSliceApiController
 {
     protected function authorizeSlice(string $action): void
     {
@@ -583,7 +593,7 @@ final class DerivationPersistProbeApiController extends \LaraSlice\Core\Base\Bas
         return app(DerivationPersistProbeService::class)->manifestArray();
     }
 
-    protected function getService(): \LaraSlice\Core\Contracts\IFormDataService&\LaraSlice\Core\Contracts\IListingDataService
+    protected function getService(): IFormDataService&IListingDataService
     {
         return app(DerivationPersistProbeService::class);
     }
@@ -595,6 +605,6 @@ final class DerivationPersistProbeApiController extends \LaraSlice\Core\Base\Bas
 
     protected function getFilterClass(): string
     {
-        return \LaraSlice\Core\Base\BaseFilter::class;
+        return BaseFilter::class;
     }
 }

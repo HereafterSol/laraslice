@@ -212,7 +212,7 @@ final class InstalledSliceNav
         } catch (\Throwable) {
         }
 
-        return new SliceLifecycleRegistry();
+        return new SliceLifecycleRegistry;
     }
 
     private static function cfg(string $key, mixed $default = null): mixed

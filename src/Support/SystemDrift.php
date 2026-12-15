@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace LaraSlice\Support;
 
+use Illuminate\Support\Str;
+
 /**
  * Mind ↔ Heart drift audit.
  *
@@ -19,10 +21,10 @@ namespace LaraSlice\Support;
 class SystemDrift
 {
     /**
-     * @param array<string, mixed> $mind parsed Mind (system.yaml)
-     * @param array<string, list<string>> $roleGrants role name => granted permission slugs
-     * @param list<string> $registry every declared permission slug
-     * @param array<string, array<string, mixed>> $bodies slice => parsed Body (v2) — access sections are read when present
+     * @param  array<string, mixed>  $mind  parsed Mind (system.yaml)
+     * @param  array<string, list<string>>  $roleGrants  role name => granted permission slugs
+     * @param  list<string>  $registry  every declared permission slug
+     * @param  array<string, array<string, mixed>>  $bodies  slice => parsed Body (v2) — access sections are read when present
      * @return list<array{kind: string, severity: string, message: string}>
      */
     public static function audit(array $mind, array $roleGrants, array $registry, array $bodies = []): array
@@ -51,6 +53,7 @@ class SystemDrift
                 if ($required === []) {
                     $findings[] = self::finding('club-pattern-unmatched', 'warning',
                         "Club {$clubName} declares '{$pattern}' but no declared permission matches it — the pattern names nothing the Hearts offer.");
+
                     continue;
                 }
                 if ($scopeNote !== null) {
@@ -79,7 +82,7 @@ class SystemDrift
                     }
                     $findings[] = $grantors === []
                         ? self::finding('club-ungranted', 'error',
-                            "Club {$clubName} promises '{$pattern}' (".implode(', ', $required).") but NO role grants it — the Mind promises access nobody has.")
+                            "Club {$clubName} promises '{$pattern}' (".implode(', ', $required).') but NO role grants it — the Mind promises access nobody has.')
                         : self::finding('club-unmapped', 'warning',
                             "Club {$clubName} has no role with a matching name; its '{$pattern}' promise is currently kept by: ".implode(', ', $grantors).'. Map the club (maps_to) or rename for clarity.');
                 }
@@ -116,6 +119,7 @@ class SystemDrift
                     if (! self::slugDeclared($requirement, $registry)) {
                         $findings[] = self::finding('body-permission-undeclared', 'warning',
                             "Body {$slice}: club {$clubName} action '{$action}' implies {$requirement}, which no Heart declares.");
+
                         continue;
                     }
                     $granted = $mappedRole !== null
@@ -144,6 +148,7 @@ class SystemDrift
                 return true;
             }
         }
+
         return false;
     }
 
@@ -154,7 +159,7 @@ class SystemDrift
      * candidate form is granted. Mirrors
      * AuthorizesSliceActions::slicePermissionCandidates.
      *
-     * @param list<string> $grants
+     * @param  list<string>  $grants
      */
     private static function grantsSatisfy(array $grants, string $slug): bool
     {
@@ -163,6 +168,7 @@ class SystemDrift
                 return true;
             }
         }
+
         return false;
     }
 
@@ -178,7 +184,7 @@ class SystemDrift
      * leaves.create requirement). Wildcard candidates do not
      * resolve — a requirement is a concrete permission.
      *
-     * @param list<string> $registry
+     * @param  list<string>  $registry
      */
     private static function resolveDeclaredSlug(string $slug, array $registry): ?string
     {
@@ -190,6 +196,7 @@ class SystemDrift
                 return $candidate;
             }
         }
+
         return null;
     }
 
@@ -202,7 +209,7 @@ class SystemDrift
         }
         $base = substr($slug, 0, $pos);
         $action = substr($slug, $pos + 1);
-        $forms = [$base, \Illuminate\Support\Str::singular($base), \Illuminate\Support\Str::plural($base)];
+        $forms = [$base, Str::singular($base), Str::plural($base)];
         $out = [];
         foreach (array_unique($forms) as $form) {
             $out[] = "{$form}.{$action}";
@@ -217,6 +224,7 @@ class SystemDrift
                 $out[] = "{$form}.view";
             }
         }
+
         return $out;
     }
 
@@ -238,13 +246,14 @@ class SystemDrift
      * requires X.create (applying IS creating a record);
      * `X.view-own` requires X.view plus a scope note.
      *
-     * @param list<string> $registry
+     * @param  list<string>  $registry
      * @return array{0: list<string>, 1: ?string}
      */
     private static function requiredPermissions(string $pattern, array $registry): array
     {
         if (str_ends_with($pattern, '.*')) {
             $prefix = substr($pattern, 0, -1);
+
             return [array_values(array_filter($registry, fn ($slug) => str_starts_with($slug, $prefix))), null];
         }
         if (str_ends_with($pattern, '.view-own')) {
@@ -255,8 +264,10 @@ class SystemDrift
         }
         if (str_ends_with($pattern, '.apply')) {
             $base = substr($pattern, 0, -strlen('.apply'));
+
             return [[$base.'.create'], null];
         }
+
         return [[$pattern], null];
     }
 
@@ -279,9 +290,9 @@ class SystemDrift
      * registry does not carry yet, and 'unresolvable' for
      * patterns naming nothing. Pure: the command executes.
      *
-     * @param array<string, mixed> $mind
-     * @param array<string, list<string>> $roleGrants
-     * @param list<string> $registry
+     * @param  array<string, mixed>  $mind
+     * @param  array<string, list<string>>  $roleGrants
+     * @param  list<string>  $registry
      * @return list<array{club: string, role: ?string, slug: string, action: string, pattern: string}>
      */
     public static function planReconciliation(array $mind, array $roleGrants, array $registry): array
@@ -307,6 +318,7 @@ class SystemDrift
                 if (str_ends_with($pattern, '.view-own')) {
                     if ($role === null) {
                         $actions[] = ['club' => $clubName, 'role' => null, 'slug' => $pattern, 'action' => 'unmapped-club', 'pattern' => $pattern];
+
                         continue;
                     }
                     if (self::grantsSatisfy($roleGrants[$role] ?? [], $pattern)) {
@@ -314,16 +326,19 @@ class SystemDrift
                     }
                     $actions[] = ['club' => $clubName, 'role' => $role, 'slug' => $pattern,
                         'action' => in_array($pattern, $registry, true) ? 'grant' : 'create-and-grant', 'pattern' => $pattern];
+
                     continue;
                 }
                 [$required] = self::requiredPermissions($pattern, $registry);
                 if ($required === []) {
                     $actions[] = ['club' => $clubName, 'role' => $role, 'slug' => $pattern, 'action' => 'unresolvable', 'pattern' => $pattern];
+
                     continue;
                 }
                 foreach ($required as $slug) {
                     if ($role === null) {
                         $actions[] = ['club' => $clubName, 'role' => null, 'slug' => $slug, 'action' => 'unmapped-club', 'pattern' => $pattern];
+
                         continue;
                     }
                     if (self::grantsSatisfy($roleGrants[$role] ?? [], $slug)) {
@@ -338,6 +353,7 @@ class SystemDrift
                 }
             }
         }
+
         return $actions;
     }
 }

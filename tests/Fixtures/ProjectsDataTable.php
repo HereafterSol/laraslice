@@ -2,7 +2,6 @@
 
 namespace App\DataTables;
 
-use App\Models\Project;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Services\DataTable;
 

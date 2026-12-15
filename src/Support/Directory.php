@@ -51,11 +51,13 @@ final class Directory
             if (is_dir($srcPath)) {
                 if (! self::copy($srcPath, $dstPath)) {
                     closedir($dir);
+
                     return false;
                 }
             } else {
                 if (! copy($srcPath, $dstPath)) {
                     closedir($dir);
+
                     return false;
                 }
             }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * BrownfieldBridge — the Brownfield profile of the LaraSlice
  * conformance bridge: a faithful PHP port of run_brownfield
@@ -23,15 +24,18 @@ final class BrownfieldBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
+
     private array $sources = [];
+
     private array $floorDecl = [];
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
     {
         $this->persist = $persist;
         $given = $vector['given'] ?? [];
-        $givenObj = $vectorObj->given ?? new stdClass();
+        $givenObj = $vectorObj->given ?? new stdClass;
         $clock = new BridgeClock(is_array($given) ? $given : []);
         $this->sources = [];
         foreach (($given['sources'] ?? []) as $s) {
@@ -46,9 +50,10 @@ final class BrownfieldBridge
                 $r[$k] = $v;
             }
             $principals[$r['id']] = $r;
+
             return (int) BridgeCommon::num($r['id']);
         };
-        if (!empty($given['principal'])) {
+        if (! empty($given['principal'])) {
             $seed($given['principal']);
         }
         foreach (($given['principals'] ?? []) as $row) {
@@ -91,7 +96,7 @@ final class BrownfieldBridge
         $steps = $given['steps'] ?? [];
         $stepsObj = isset($givenObj->steps) && is_array($givenObj->steps) ? $givenObj->steps : [];
         foreach ($steps as $i => $step) {
-            $stepObj = $stepsObj[$i] ?? new stdClass();
+            $stepObj = $stepsObj[$i] ?? new stdClass;
             $now = $clock->step($step);
             $op = $step['op'] ?? null;
             if ($op === 'importBatch') {
@@ -107,7 +112,7 @@ final class BrownfieldBridge
             } elseif ($op === 'updateEntry') {
                 $result['update_attempt'] = ['error' => BridgeCommon::conflict('audit.append_only', 'Audit entries cannot be changed or removed.')];
             } else {
-                throw new \RuntimeException('unknown brownfield op: ' . json_encode($op));
+                throw new \RuntimeException('unknown brownfield op: '.json_encode($op));
             }
             $this->world = ($this->persist)($this->world);
         }
@@ -142,12 +147,14 @@ final class BrownfieldBridge
             }
         }
         $result['external_id_used_as_local_id'] = $used;
+
         return $result;
     }
 
     private function credPublic(array $cred): array
     {
         $params = $cred['verifier_params'] ?? null;
+
         return [
             'quarantined' => $cred['quarantined'],
             'source' => $cred['source'] ?? null,
@@ -167,6 +174,7 @@ final class BrownfieldBridge
         foreach ($creds as $cred) {
             $out[] = $this->credPublic($cred);
         }
+
         return $out;
     }
 
@@ -183,6 +191,7 @@ final class BrownfieldBridge
                 return (int) BridgeCommon::num($m['local_id']);
             }
         }
+
         return null;
     }
 
@@ -206,16 +215,18 @@ final class BrownfieldBridge
             $importReports[] = $report;
             $result['import_report'] = $report;
             $result['import_reports'] = $importReports;
+
             return;
         }
         $accepted = $this->floorDecl['accepted'] ?? [];
         $minimums = $this->floorDecl['minimums'] ?? [];
         $rowsObj = isset($stepObj->rows) && is_array($stepObj->rows) ? $stepObj->rows : [];
         foreach (($step['rows'] ?? []) as $ri => $row) {
-            $rowObj = $rowsObj[$ri] ?? new stdClass();
+            $rowObj = $rowsObj[$ri] ?? new stdClass;
             $ext = $row['external_id'] ?? null;
             if ($this->findMapping($srcName, $ext) !== null) {
                 $report['already_imported']++;
+
                 continue;
             }
             $key = BridgeCommon::norm($row['identity_key'] ?? null);
@@ -229,6 +240,7 @@ final class BrownfieldBridge
             if ($dup) {
                 $noteError(BridgeCommon::conflict('users.duplicate_identity', 'A principal with this identity already exists.'));
                 $report['rejected_rows']++;
+
                 continue;
             }
             $pid = BridgeCommon::nextId(array_values($this->world['principals']));
@@ -286,18 +298,19 @@ final class BrownfieldBridge
             $ikey = $this->mappingKey($srcName, $ext);
             if (in_array($ikey, $this->world['imported_audit_keys'], true)) {
                 $report['audit_already_imported']++;
+
                 continue;
             }
             $this->world['imported_audit_keys'][] = $ikey;
             $this->world['audit_hw']++;
-            $aObj = $aRowsObj[$ai] ?? new stdClass();
+            $aObj = $aRowsObj[$ai] ?? new stdClass;
             $e = BridgeCommon::mapOf(BridgeCommon::assocify(BridgeCommon::fromObjectForm($aObj)));
             unset($e['id'], $e['external_id']);
             $e['id'] = $this->world['audit_hw'];
             $e['external_id'] = $ext;
             $rawActor = $e['actor'] ?? null;
-            if (is_string($rawActor) && !str_starts_with($rawActor, 'legacy:' . $srcName . ':')) {
-                $e['actor'] = 'legacy:' . $srcName . ':' . $rawActor;
+            if (is_string($rawActor) && ! str_starts_with($rawActor, 'legacy:'.$srcName.':')) {
+                $e['actor'] = 'legacy:'.$srcName.':'.$rawActor;
             }
             $e['origin'] = $src['audit_marker'] ?? 'import';
             $e['source'] = $srcName;
@@ -317,14 +330,15 @@ final class BrownfieldBridge
     {
         $verificationFailed = BridgeCommon::envelope('auth.verification_failed', 'unauthenticated', 'Verification failed.');
         $inpPresent = property_exists($stepObj, 'input');
-        $inpIsObj = !$inpPresent || $stepObj->input instanceof stdClass;
-        if (!$inpIsObj) {
+        $inpIsObj = ! $inpPresent || $stepObj->input instanceof stdClass;
+        if (! $inpIsObj) {
             $err = BridgeCommon::validation('brownfield.invalid_input', 'The request body must be a JSON object.');
             $noteError($err);
             $lres = ['error' => $err];
             $loginResults[] = $lres;
             $result['login_result'] = $lres;
             $result['login_results'] = $loginResults;
+
             return;
         }
         $inp = $inpPresent ? ($step['input'] ?? []) : [];
@@ -340,7 +354,7 @@ final class BrownfieldBridge
         $sunsetBlocked = false;
         if ($target === null || $cred === null || ($target['status'] ?? null) !== 'active') {
             $failed = true;
-        } elseif (!empty($cred['quarantined'])) {
+        } elseif (! empty($cred['quarantined'])) {
             $src = $this->sources[$cred['source'] ?? ''] ?? [];
             $sunset = is_array($src) ? ($src['sunset_ms'] ?? null) : null;
             if ($sunset !== null && BridgeCommon::num($now) >= BridgeCommon::num($sunset)) {
@@ -358,7 +372,7 @@ final class BrownfieldBridge
                 $tid = $target['id'];
                 $this->world['findings'] = array_values(array_filter(
                     $this->world['findings'],
-                    fn ($f) => !(($f['kind'] ?? null) === 'quarantined_verifier' && ($f['user_id'] ?? null) === $tid)
+                    fn ($f) => ! (($f['kind'] ?? null) === 'quarantined_verifier' && ($f['user_id'] ?? null) === $tid)
                 ));
             }
         } elseif (BridgeCommon::nfc(is_array($inp) ? ($inp['secret'] ?? null) : null) !== BridgeCommon::nfc($cred['secret'] ?? null)) {
@@ -398,6 +412,7 @@ final class BrownfieldBridge
         }
         if ($target === null) {
             $result['recovery_result'] = ['error' => $verificationFailed];
+
             return;
         }
         $rec = $this->floorDecl['recovery'] ?? [];
@@ -423,7 +438,7 @@ final class BrownfieldBridge
     /** Component-wise dominance of the registry minimum. */
     private static function meetsFloor($alg, $params, array $minimums): bool
     {
-        if ($alg === null || !isset($minimums[$alg])) {
+        if ($alg === null || ! isset($minimums[$alg])) {
             return false;
         }
         $paramsMap = $params instanceof JObj ? $params->map : (is_array($params) ? $params : []);
@@ -432,6 +447,7 @@ final class BrownfieldBridge
                 return false;
             }
         }
+
         return true;
     }
 
@@ -446,6 +462,7 @@ final class BrownfieldBridge
         if (is_float($v)) {
             return (string) (int) $v;
         }
+
         return '';
     }
 }

@@ -5,7 +5,12 @@ namespace LaraSlice\Support;
 use BackedEnum;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use UnitEnum;
@@ -39,6 +44,7 @@ class DataTableRows
 
     /**
      * Cache for resolved table display columns: table_name => label_column
+     *
      * @var array<string, string|null>
      */
     protected static array $labelColumnCache = [];
@@ -121,7 +127,7 @@ class DataTableRows
                     // scaled. Replaces the row's own value.
                     $val = static::computeValue($item, $column['compute']);
                 }
-                $row[$key . '__raw'] = is_scalar($val) ? (string)$val : '';
+                $row[$key.'__raw'] = is_scalar($val) ? (string) $val : '';
 
                 // 1. If column has a custom callback formatter.
                 // Strings are formatter NAMES, never callables: a
@@ -129,6 +135,7 @@ class DataTableRows
                 // must not be invoked as one.
                 if (isset($column['formatter']) && ! is_string($column['formatter']) && is_callable($column['formatter'])) {
                     static::applyProgress($row, $key, $column, $item, $column['formatter']($val, $item));
+
                     continue;
                 }
 
@@ -168,6 +175,7 @@ class DataTableRows
                         default => static::display($val),
                     };
                     static::applyProgress($row, $key, $column, $item, $row[$key] ?? '');
+
                     continue;
                 }
 
@@ -175,7 +183,7 @@ class DataTableRows
                 if (! empty($column['options']) && is_array($column['options']) && is_scalar($val)
                     && isset($column['options'][(string) $val])) {
                     $row[$key] = $column['options'][(string) $val];
-                // 3b. Foreign key lookup batch mapping
+                    // 3b. Foreign key lookup batch mapping
                 } elseif (isset($fkMaps[$key]) && is_scalar($val) && isset($fkMaps[$key][$val])) {
                     $row[$key] = (string) $fkMaps[$key][$val];
                 } elseif (str_ends_with($key, '_id') && $key !== 'id' && $item instanceof Model) {
@@ -188,7 +196,7 @@ class DataTableRows
                 } elseif ($val instanceof Model) {
                     $row[$key] = static::modelDisplayName($val);
                 } elseif (in_array($column['field_type'] ?? null, ['date', 'datetime', 'timestamp'], true)
-                    && (is_string($val) || $val instanceof \DateTimeInterface)) {
+                    && (is_string($val) || $val instanceof DateTimeInterface)) {
                     $row[$key] = static::formatDateValue($val, (string) $column['field_type']);
                 } else {
                     $row[$key] = static::display($val);
@@ -215,7 +223,6 @@ class DataTableRows
 
         return $rows;
     }
-
 
     /**
      * A column may declare `progress_field`: the named field's
@@ -294,15 +301,15 @@ class DataTableRows
             $icon = 'award';
         }
         $tileStyle = $color !== null
-            ? ' style="background-color: ' . $color . '1f; color: ' . $color . '"'
+            ? ' style="background-color: '.$color.'1f; color: '.$color.'"'
             : '';
         $tileClass = $color !== null
             ? 'inline-flex size-9 items-center justify-center rounded-lg shrink-0'
             : 'inline-flex size-9 items-center justify-center rounded-lg shrink-0 bg-muted text-muted-foreground';
 
-        return '<span class="inline-flex items-center gap-2.5"><span class="' . $tileClass . '"' . $tileStyle . '>'
-            . self::lucideIcon($icon, 'size-5')
-            . '</span><span>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</span></span>';
+        return '<span class="inline-flex items-center gap-2.5"><span class="'.$tileClass.'"'.$tileStyle.'>'
+            .self::lucideIcon($icon, 'size-5')
+            .'</span><span>'.htmlspecialchars($label, ENT_QUOTES, 'UTF-8').'</span></span>';
     }
 
     /** Source iconset names that differ from Lucide's. */
@@ -316,10 +323,10 @@ class DataTableRows
 
     private static function lucideIcon(string $name, string $class = ''): string
     {
-        $key = $name . '|' . $class;
+        $key = $name.'|'.$class;
         if (! isset(self::$iconSvgCache[$key])) {
             try {
-                $svg = \Illuminate\Support\Facades\Blade::render('<x-lucide-' . $name . ($class !== '' ? ' class="' . $class . '"' : '') . ' />');
+                $svg = Blade::render('<x-lucide-'.$name.($class !== '' ? ' class="'.$class.'"' : '').' />');
             } catch (\Throwable) {
                 $svg = '';
             }
@@ -337,16 +344,17 @@ class DataTableRows
         $label = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
         $color = is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/', trim($color)) ? trim($color) : null;
         if ($color === null) {
-            return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-muted text-foreground">' . $label . '</span>';
+            return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-muted text-foreground">'.$label.'</span>';
         }
 
-        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold text-white" style="background-color: ' . $color . '">' . $label . '</span>';
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold text-white" style="background-color: '.$color.'">'.$label.'</span>';
     }
 
     public static function codeBadge(mixed $val): string
     {
         $str = htmlspecialchars((string) ($val ?? DirectoryUi::emptyDash()), ENT_QUOTES, 'UTF-8');
-        return '<span class="ls-code-badge inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-muted/80 text-foreground border border-border/60">' . $str . '</span>';
+
+        return '<span class="ls-code-badge inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-muted/80 text-foreground border border-border/60">'.$str.'</span>';
     }
 
     /**
@@ -424,7 +432,7 @@ class DataTableRows
             // relation for the FK stem — the same derivation the
             // FK label maps use (employee_id -> employee()).
             $stem = str_ends_with($key, '_id') ? substr($key, 0, -3) : $key;
-            $relationName = \Illuminate\Support\Str::camel($stem);
+            $relationName = Str::camel($stem);
         }
         if (! $declaredForeignPerson && is_string($relationName) && $relationName !== ''
             && is_object($item) && method_exists($item, $relationName)) {
@@ -512,12 +520,13 @@ class DataTableRows
             ?? data_get($item, 'user.name')
             ?? data_get($item, 'name')
             ?? (is_object($val) ? ($val->name ?? null) : null)
-            ?? (is_string($val) && !empty($val) && !is_numeric($val) ? $val : null)
+            ?? (is_string($val) && ! empty($val) && ! is_numeric($val) ? $val : null)
         );
         if ($relationUserEmail !== null && is_object($item) && ! data_get($item, 'email')) {
             try {
                 $item->email = $relationUserEmail;
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         // If name resolved to a raw foreign key number (e.g. user_id = 14)
@@ -528,11 +537,12 @@ class DataTableRows
                     $u = DB::table('users')->where('id', $lookupId)->first(['name', 'email']);
                     if ($u) {
                         $name = $u->name;
-                        if (!data_get($item, 'email')) {
+                        if (! data_get($item, 'email')) {
                             $item->email = $u->email;
                         }
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
             }
         }
 
@@ -582,13 +592,15 @@ class DataTableRows
                 if ($uid) {
                     try {
                         $desigId = DB::table('employee_details')->where('user_id', $uid)->value('designation_id');
-                    } catch (\Throwable $e) {}
+                    } catch (\Throwable $e) {
+                    }
                 }
             }
             if ($desigId) {
                 try {
                     $subtitle = DB::table('designations')->where('id', $desigId)->value('name');
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
             }
         }
         $subtitle = $subtitle
@@ -602,7 +614,7 @@ class DataTableRows
             ?? data_get($item, 'avatar_url')
             ?? data_get($item, 'user.image');
 
-        $viewUrl = $column['view_url'] ?? (isset($item->id) && \Illuminate\Support\Facades\Route::has('employees.show') ? route('employees.show', $item->id) : null);
+        $viewUrl = $column['view_url'] ?? (isset($item->id) && Route::has('employees.show') ? route('employees.show', $item->id) : null);
 
         return static::compositeUser($name, $subtitle, $avatarUrl, $viewUrl);
     }
@@ -698,7 +710,7 @@ class DataTableRows
             if ($userId === null) {
                 return null;
             }
-            $hasDisplay = \Illuminate\Support\Facades\Schema::hasColumn('roles', 'display_name');
+            $hasDisplay = Schema::hasColumn('roles', 'display_name');
             $row = DB::table('role_user')
                 ->join('roles', 'roles.id', '=', 'role_user.role_id')
                 ->where('role_user.user_id', $userId)
@@ -714,6 +726,7 @@ class DataTableRows
             return null;
         }
     }
+
     /**
      * Labeled-lines cell: stacked "Label: value" rows declared
      * per column (`lines: [{label, from, case?}]`), for meta-pair
@@ -748,7 +761,7 @@ class DataTableRows
             }
             $v = (string) $v;
             if (($line['case'] ?? '') === 'headline') {
-                $v = \Illuminate\Support\Str::headline($v);
+                $v = Str::headline($v);
             }
             $label = (string) ($line['label'] ?? '');
             $out[] = '<div class="text-[13px] leading-5 text-foreground">'
@@ -771,7 +784,7 @@ class DataTableRows
             $head = (string) array_shift($segments);
             $fkValue = data_get($item, $head.'_id');
             if ($fkValue === null || $segments === []
-                || ! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+                || ! Schema::hasTable($table)) {
                 return null;
             }
             $row = DB::table($table)->where('id', $fkValue)->first();
@@ -824,7 +837,7 @@ class DataTableRows
         }
 
         $entries = [];
-        if ($raw instanceof \Illuminate\Support\Collection) {
+        if ($raw instanceof Collection) {
             $raw = $raw->all();
         }
         if (is_string($raw) && str_contains($raw, ',')) {
@@ -865,8 +878,8 @@ class DataTableRows
             }
         }
 
-        $itemId = $item instanceof \Illuminate\Database\Eloquent\Model ? $item->getKey() : data_get($item, 'id');
-        $itemTable = $item instanceof \Illuminate\Database\Eloquent\Model ? $item->getTable() : ($column['parent_table'] ?? null);
+        $itemId = $item instanceof Model ? $item->getKey() : data_get($item, 'id');
+        $itemTable = $item instanceof Model ? $item->getTable() : ($column['parent_table'] ?? null);
         if ($entries === [] && $itemId && is_string($itemTable) && $itemTable !== '') {
             // Ported rows rarely carry their member collection; the
             // membership lives in a conventional pivot —
@@ -877,9 +890,9 @@ class DataTableRows
                 $fk = Str::singular($table).'_id';
                 $pivot = null;
                 foreach ([Str::singular($table).'_members', Str::singular($table).'_users'] as $candidate) {
-                    if (\Illuminate\Support\Facades\Schema::hasTable($candidate)
-                        && \Illuminate\Support\Facades\Schema::hasColumn($candidate, $fk)
-                        && \Illuminate\Support\Facades\Schema::hasColumn($candidate, 'user_id')) {
+                    if (Schema::hasTable($candidate)
+                        && Schema::hasColumn($candidate, $fk)
+                        && Schema::hasColumn($candidate, 'user_id')) {
                         $pivot = $candidate;
                         break;
                     }
@@ -926,7 +939,7 @@ class DataTableRows
             }
         }
         if ($extra > 0) {
-            $html .= '<div class="size-8 rounded-full bg-muted text-muted-foreground font-semibold text-[11px] flex items-center justify-center shrink-0 ring-2 ring-card relative hover:z-10">+'. $extra .'</div>';
+            $html .= '<div class="size-8 rounded-full bg-muted text-muted-foreground font-semibold text-[11px] flex items-center justify-center shrink-0 ring-2 ring-card relative hover:z-10">+'.$extra.'</div>';
         }
 
         return $html.'</div>';
@@ -958,7 +971,7 @@ class DataTableRows
 
         $subHtml = $subtitle ? '<span class="text-xs text-muted-foreground block truncate max-w-[200px]">'.$subtitle.'</span>' : '';
 
-        return '<div class="flex items-center gap-2.5 py-0.5">' . $avatarHtml . '<div class="min-w-0">' . $titleHtml . $subHtml . '</div></div>';
+        return '<div class="flex items-center gap-2.5 py-0.5">'.$avatarHtml.'<div class="min-w-0">'.$titleHtml.$subHtml.'</div></div>';
     }
 
     /**
@@ -1025,7 +1038,7 @@ class DataTableRows
             default => 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
         };
 
-        return '<span class="ls-status-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ' . $pillColor . '"><span class="size-1.5 rounded-full ' . $dotColor . '"></span>' . $label . '</span>';
+        return '<span class="ls-status-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border '.$pillColor.'"><span class="size-1.5 rounded-full '.$dotColor.'"></span>'.$label.'</span>';
     }
 
     /**
@@ -1044,7 +1057,7 @@ class DataTableRows
         $maps = [];
         $ids = [];
         foreach ($items as $item) {
-            $id = $item instanceof \Illuminate\Database\Eloquent\Model ? $item->getKey() : data_get($item, 'id');
+            $id = $item instanceof Model ? $item->getKey() : data_get($item, 'id');
             if ($id !== null) {
                 $ids[] = (int) $id;
             }
@@ -1067,9 +1080,9 @@ class DataTableRows
                 continue;
             }
             try {
-                if (! \Illuminate\Support\Facades\Schema::hasTable($table)
-                    || ! \Illuminate\Support\Facades\Schema::hasColumn($table, $fk)
-                    || ! \Illuminate\Support\Facades\Schema::hasColumn($table, $sum)) {
+                if (! Schema::hasTable($table)
+                    || ! Schema::hasColumn($table, $fk)
+                    || ! Schema::hasColumn($table, $sum)) {
                     continue;
                 }
                 $maps[(string) $column['key']] = DB::table($table)
@@ -1104,7 +1117,7 @@ class DataTableRows
         $maps = [];
         $ids = [];
         foreach ($items as $item) {
-            $id = $item instanceof \Illuminate\Database\Eloquent\Model ? $item->getKey() : data_get($item, 'id');
+            $id = $item instanceof Model ? $item->getKey() : data_get($item, 'id');
             if ($id !== null) {
                 $ids[] = (int) $id;
             }
@@ -1123,9 +1136,9 @@ class DataTableRows
                 continue;
             }
             try {
-                if (! \Illuminate\Support\Facades\Schema::hasTable($table)
-                    || ! \Illuminate\Support\Facades\Schema::hasColumn($table, $fk)
-                    || ! \Illuminate\Support\Facades\Schema::hasColumn($table, 'user_id')) {
+                if (! Schema::hasTable($table)
+                    || ! Schema::hasColumn($table, $fk)
+                    || ! Schema::hasColumn($table, 'user_id')) {
                     continue;
                 }
                 $me = null;
@@ -1140,7 +1153,7 @@ class DataTableRows
                 // wins, exactly as it does in the source —
                 // seeded replies share one timestamp, so the
                 // tiebreak is part of the rendered truth.
-                $orderColumn = \Illuminate\Support\Facades\Schema::hasColumn($table, 'created_at') ? 'created_at' : 'id';
+                $orderColumn = Schema::hasColumn($table, 'created_at') ? 'created_at' : 'id';
                 $stats = [];
                 foreach (DB::table($table)->whereIn($fk, $ids)->orderByDesc($orderColumn)->get([$fk, 'user_id']) as $reply) {
                     $owner = (int) $reply->{$fk};
@@ -1177,7 +1190,7 @@ class DataTableRows
     public static function durationCell(mixed $val, mixed $item, array $column, ?array $aggMap): string
     {
         if (is_array($column['aggregate'] ?? null)) {
-            $id = $item instanceof \Illuminate\Database\Eloquent\Model ? $item->getKey() : data_get($item, 'id');
+            $id = $item instanceof Model ? $item->getKey() : data_get($item, 'id');
             $minutes = $id !== null ? (float) ($aggMap[(int) $id] ?? 0) : 0.0;
 
             return static::durationMinutes((int) round($minutes));
@@ -1276,10 +1289,10 @@ class DataTableRows
         // The source's document-total stack: three labelled
         // lines, always all three (a settled invoice still
         // prints "Unpaid: PKR0.00").
-        return '<div class="text-xs space-y-0.5">' .
-            '<div class="text-foreground">Total: <span class="font-bold">' . $totalFormatted . '</span></div>' .
-            '<div class="text-emerald-600 dark:text-emerald-400 font-medium">Paid: ' . $paidFormatted . '</div>' .
-            '<div class="text-rose-600 dark:text-rose-400 font-medium">Unpaid: ' . $dueFormatted . '</div>' .
+        return '<div class="text-xs space-y-0.5">'.
+            '<div class="text-foreground">Total: <span class="font-bold">'.$totalFormatted.'</span></div>'.
+            '<div class="text-emerald-600 dark:text-emerald-400 font-medium">Paid: '.$paidFormatted.'</div>'.
+            '<div class="text-rose-600 dark:text-rose-400 font-medium">Unpaid: '.$dueFormatted.'</div>'.
         '</div>';
     }
 
@@ -1323,10 +1336,10 @@ class DataTableRows
             return '<span class="text-muted-foreground">'.DirectoryUi::emptyDash().'</span>';
         }
         try {
-            if ($val instanceof \DateTimeInterface) {
-                $dt = \Illuminate\Support\Carbon::instance(\DateTimeImmutable::createFromInterface($val));
+            if ($val instanceof DateTimeInterface) {
+                $dt = Carbon::instance(\DateTimeImmutable::createFromInterface($val));
             } else {
-                $dt = \Illuminate\Support\Carbon::parse((string) $val);
+                $dt = Carbon::parse((string) $val);
             }
         } catch (\Throwable $e) {
             return htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
@@ -1349,10 +1362,10 @@ class DataTableRows
         return '<span class="text-xs '.$cls.'"'.$title.'>'.$safe.'</span>';
     }
 
-        public static function progressBar(float|int $percent, ?string $label = null, bool $compact = false): string
+    public static function progressBar(float|int $percent, ?string $label = null, bool $compact = false): string
     {
         $pct = max(0, min(100, (int) round($percent)));
-        $lbl = $label !== null ? htmlspecialchars($label, ENT_QUOTES, 'UTF-8') : ($pct . '%');
+        $lbl = $label !== null ? htmlspecialchars($label, ENT_QUOTES, 'UTF-8') : ($pct.'%');
 
         // Source thresholds, read off the original list
         // (QA6, 25 Oct 2026): 44/45/48 render red, 50/55/74
@@ -1368,13 +1381,13 @@ class DataTableRows
                 .'<span class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-slate-700 dark:text-slate-100">'.$pct.'%</span></div>';
         }
 
-        return '<div class="w-full min-w-[100px] max-w-[160px] space-y-1">' .
-            '<div class="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">' .
-                '<span>Progress</span><span>' . $lbl . '</span>' .
-            '</div>' .
-            '<div class="w-full h-2 rounded-full bg-muted overflow-hidden">' .
-                '<div class="h-full rounded-full transition-all duration-300 ' . $barColor . '" style="width: ' . $pct . '%"></div>' .
-            '</div>' .
+        return '<div class="w-full min-w-[100px] max-w-[160px] space-y-1">'.
+            '<div class="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">'.
+                '<span>Progress</span><span>'.$lbl.'</span>'.
+            '</div>'.
+            '<div class="w-full h-2 rounded-full bg-muted overflow-hidden">'.
+                '<div class="h-full rounded-full transition-all duration-300 '.$barColor.'" style="width: '.$pct.'%"></div>'.
+            '</div>'.
         '</div>';
     }
 
@@ -1440,7 +1453,7 @@ class DataTableRows
                     // column (leave_types.type_name, statuses.status_name) —
                     // prefer the FK segment's own *_name, then any *_name.
                     if ($labelCol === null) {
-                        $segmentName = Str::afterLast($base, '_') . '_name';
+                        $segmentName = Str::afterLast($base, '_').'_name';
                         $nameCols = array_values(array_filter(
                             $cols,
                             static fn ($cl) => str_ends_with($cl, '_name')
@@ -1477,7 +1490,7 @@ class DataTableRows
                     }
                     try {
                         $relation = $firstItem->{$relName}();
-                        if ($relation instanceof \Illuminate\Database\Eloquent\Relations\BelongsTo) {
+                        if ($relation instanceof BelongsTo) {
                             $relTable = $relation->getRelated()->getTable();
                             $relationTable = $relTable;
                             $cols = Schema::getColumnListing($relTable);
@@ -1597,7 +1610,7 @@ class DataTableRows
             return DirectoryUi::emptyDash();
         }
         try {
-            $dt = $value instanceof \DateTimeInterface
+            $dt = $value instanceof DateTimeInterface
                 ? $value
                 : new \DateTimeImmutable((string) $value);
         } catch (\Throwable) {

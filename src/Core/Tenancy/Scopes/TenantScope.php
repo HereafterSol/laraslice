@@ -5,6 +5,7 @@ namespace LaraSlice\Core\Tenancy\Scopes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
+use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Audit\AuditLogger;
 use LaraSlice\Core\Tenancy\TenantManager;
 
@@ -36,7 +37,7 @@ class TenantScope implements Scope
         // empty set (never unscoped rows, never a SQL error) and
         // the gap is audited, so enabling tenancy on an install
         // whose core models lack the column is loud, not silent.
-        if (! \Illuminate\Support\Facades\Schema::hasColumn($model->getTable(), $keyName)) {
+        if (! Schema::hasColumn($model->getTable(), $keyName)) {
             $builder->whereRaw('0 = 1');
             $this->auditMissingColumn($model, $keyName);
 

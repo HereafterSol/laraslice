@@ -1,4 +1,5 @@
 <?php
+
 /**
  * AuditBridge — the Audit slice of the LaraSlice conformance
  * bridge: a faithful PHP port of run_audit in the standard's
@@ -22,8 +23,11 @@ final class AuditBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
+
     private array $given = [];
+
     private bool $hasDomainRows = false;
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
@@ -31,7 +35,7 @@ final class AuditBridge
         $this->persist = $persist;
         $given = $vector['given'] ?? [];
         $this->given = is_array($given) ? $given : [];
-        $givenObj = $vectorObj->given ?? new stdClass();
+        $givenObj = $vectorObj->given ?? new stdClass;
         $clock = new BridgeClock($this->given);
         $this->hasDomainRows = property_exists($givenObj, 'domain_rows') && $givenObj->domain_rows !== null;
 
@@ -49,7 +53,7 @@ final class AuditBridge
         foreach (($this->given['principals'] ?? []) as $row) {
             $principals[$row['id']] = $row;
         }
-        if (!empty($this->given['principal'])) {
+        if (! empty($this->given['principal'])) {
             $principals[$this->given['principal']['id']] = $this->given['principal'];
         }
         $domainRows = [];
@@ -92,17 +96,18 @@ final class AuditBridge
         $steps = $this->given['steps'] ?? [];
         $stepsObj = isset($givenObj->steps) && is_array($givenObj->steps) ? $givenObj->steps : [];
         foreach ($steps as $si => $step) {
-            $stepObj = $stepsObj[$si] ?? new stdClass();
+            $stepObj = $stepsObj[$si] ?? new stdClass;
             $now = $clock->step($step);
             $op = $step['op'] ?? null;
             if ($op === 'recordAction') {
-                if (!BridgeCommon::validActorForm($step['actor'] ?? null)) {
+                if (! BridgeCommon::validActorForm($step['actor'] ?? null)) {
                     $err = BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved.");
                     $result['record_attempt'] = ['error' => $err];
-                    if (!array_key_exists('error', $result)) {
+                    if (! array_key_exists('error', $result)) {
                         $result['error'] = $err;
                     }
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $this->world['hw']++;
@@ -116,7 +121,7 @@ final class AuditBridge
                         : [];
                     $kept = [];
                     foreach ($changesMap as $k => $v) {
-                        if (!in_array($k, $excluded, true)) {
+                        if (! in_array($k, $excluded, true)) {
                             $kept[$k] = $v;
                         }
                     }
@@ -188,7 +193,7 @@ final class AuditBridge
                 $result['validation'] = $vres;
                 $result['validation_results'] = $validationResults;
             } else {
-                throw new \RuntimeException('unknown audit op: ' . json_encode($op));
+                throw new \RuntimeException('unknown audit op: '.json_encode($op));
             }
             $this->world = ($this->persist)($this->world);
         }
@@ -208,7 +213,7 @@ final class AuditBridge
         if ($recorded !== []) {
             $result['entry'] = $recorded[count($recorded) - 1];
         }
-        if ($entriesNow !== [] && !empty($this->given['entries'])) {
+        if ($entriesNow !== [] && ! empty($this->given['entries'])) {
             $firstId = $this->given['entries'][0]['id'] ?? null;
             if ($firstId !== null && isset($entriesNow[$firstId])) {
                 $result['after_attempts'] = $entriesNow[$firstId];
@@ -221,12 +226,13 @@ final class AuditBridge
             $result['second_run_identical'] =
                 (($firstStep['page'] ?? null) === ($lastStep['page'] ?? null)) ? $firstIds === $lastIds : false;
         }
+
         return $result;
     }
 
     private function chainAppend(array $entry): void
     {
-        if (!(($this->given['chained_trail'] ?? false) && ($this->given['chain_mode'] ?? null) === 'keyed')) {
+        if (! (($this->given['chained_trail'] ?? false) && ($this->given['chain_mode'] ?? null) === 'keyed')) {
             return;
         }
         $c = BridgeCommon::chainCommitment($entry);
@@ -247,7 +253,7 @@ final class AuditBridge
         $sortedIds = array_keys($entries);
         sort($sortedIds);
         foreach ($sortedIds as $eid) {
-            if (!isset($links[$eid])) {
+            if (! isset($links[$eid])) {
                 $verifies = false;
                 break;
             }
@@ -271,7 +277,7 @@ final class AuditBridge
         }
         $verifiable = false;
         foreach (array_keys($this->world['erased']) as $sid) {
-            if (!in_array($sid, $this->world['subject_keys'], true)) {
+            if (! in_array($sid, $this->world['subject_keys'], true)) {
                 continue;
             }
             $ok = true;
@@ -286,6 +292,7 @@ final class AuditBridge
                 $verifiable = true;
             }
         }
+
         return [$verifies, $verifiable];
     }
 
@@ -299,12 +306,15 @@ final class AuditBridge
             $res = ['conformant' => false, 'failed_rule' => 'E10', 'status' => 'nonconformant'];
             if (($step['mode'] ?? null) !== null) {
                 $result['payload_chain_assessment'] = $res;
+
                 return $result['chain_verification'] ?? $res;
             }
+
             return $res;
         }
         if (($this->given['chained_trail'] ?? false) && ($this->given['chain_mode'] ?? null) === 'keyed') {
             [$verifies, $verifiable] = $this->verifyChain();
+
             return [
                 'chain_verifies' => $verifies,
                 'conformant' => $verifies,
@@ -318,6 +328,7 @@ final class AuditBridge
                 $anyKey = true;
             }
         }
+
         return [
             'chain_verifies' => true,
             'conformant' => true,
@@ -333,20 +344,21 @@ final class AuditBridge
         $triggers = BridgeCommon::pyBool($decl['declares_erasure'] ?? null)
             || in_array('users', is_array($depends) ? $depends : [], true);
         $posture = $decl['audit_posture'] ?? null;
-        if ($triggers && !BridgeCommon::pyBool($posture)) {
+        if ($triggers && ! BridgeCommon::pyBool($posture)) {
             return [
                 'error' => BridgeCommon::validation('declaration.audit_posture_missing', 'The declaration must declare an audit posture.'),
                 'valid' => false,
             ];
         }
         if ($posture !== null
-            && (!BridgeCommon::pyBool(is_array($posture) ? ($posture['retention'] ?? null) : null)
-                || !BridgeCommon::pyBool(is_array($posture) ? ($posture['redaction_profile'] ?? null) : null))) {
+            && (! BridgeCommon::pyBool(is_array($posture) ? ($posture['retention'] ?? null) : null)
+                || ! BridgeCommon::pyBool(is_array($posture) ? ($posture['redaction_profile'] ?? null) : null))) {
             return [
                 'error' => BridgeCommon::validation('declaration.audit_posture_incomplete', 'The audit posture must name a retention period and a redaction profile.'),
                 'valid' => false,
             ];
         }
+
         return ['valid' => true];
     }
 
@@ -357,15 +369,17 @@ final class AuditBridge
         // The oracle rejects a filter that is not a JSON object;
         // the object form decides (assoc decode collapses a
         // list filter and an object filter to similar arrays).
-        $filtIsObj = !property_exists($stepObj, 'filter') || $stepObj->filter instanceof stdClass;
-        if (!$filtIsObj || !is_array($filt)) {
+        $filtIsObj = ! property_exists($stepObj, 'filter') || $stepObj->filter instanceof stdClass;
+        if (! $filtIsObj || ! is_array($filt)) {
             $result['error'] = BridgeCommon::validation('audit.invalid_input', 'That filter is not valid for this list.');
+
             return;
         }
         $declared = ['actor', 'action', 'entity_kind', 'entity_id', 'at'];
         foreach (array_keys($filt) as $fk) {
-            if (!in_array($fk, $declared, true)) {
+            if (! in_array($fk, $declared, true)) {
                 $result['error'] = BridgeCommon::validation('audit.undeclared_filter', 'That filter field is not declared for this list.');
+
                 return;
             }
         }
@@ -380,6 +394,7 @@ final class AuditBridge
                 $rows = array_values(array_filter($rows, function ($e) use ($fv) {
                     $from = $fv['from'] ?? null;
                     $to = $fv['to'] ?? null;
+
                     return ($from === null || BridgeCommon::num($e['at']) >= BridgeCommon::num($from))
                         && ($to === null || BridgeCommon::num($e['at']) <= BridgeCommon::num($to));
                 }));
@@ -389,6 +404,7 @@ final class AuditBridge
         }
         usort($rows, function ($a, $b) {
             $c = BridgeCommon::num($a['at']) <=> BridgeCommon::num($b['at']);
+
             return $c !== 0 ? $c : (BridgeCommon::num($a['id']) <=> BridgeCommon::num($b['id']));
         });
         $total = count($rows);
@@ -396,7 +412,7 @@ final class AuditBridge
         $size = min((int) BridgeCommon::num($step['pageSize'] ?? 100), 100);
         $ids = array_map(fn ($e) => $e['id'], array_slice($rows, ($page - 1) * $size, $size));
         $listRuns[] = [$step, $ids];
-        $result['page_' . $page] = $ids;
+        $result['page_'.$page] = $ids;
         $result['reported_total'] = $total;
         $listResults[] = ['ids' => $ids, 'total' => $total];
         $result['list_results'] = $listResults;
@@ -404,18 +420,21 @@ final class AuditBridge
 
     private function doPrune(array $step, $now, array &$result): void
     {
-        if (!BridgeCommon::validActorForm($step['actor'] ?? null)) {
+        if (! BridgeCommon::validActorForm($step['actor'] ?? null)) {
             $result['error'] = BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved.");
+
             return;
         }
         $named = $this->given['prune_actors'] ?? null;
-        if ($named !== null && !in_array($step['actor'], $named, true)) {
+        if ($named !== null && ! in_array($step['actor'], $named, true)) {
             $result['error'] = BridgeCommon::envelope('audit.prune_unauthorised', 'forbidden', 'That actor is not named for prune.');
+
             return;
         }
         $days = BridgeCommon::retentionDays($this->given['retention_declaration'] ?? null);
         if ($days === null) {
             $result['error'] = BridgeCommon::conflict('audit.retention_undeclared', 'Prune requires a declared retention period.');
+
             return;
         }
         $boundary = BridgeCommon::num($now) - $days * BridgeCommon::DAY_MS;
@@ -430,7 +449,7 @@ final class AuditBridge
         }
         $isHeld = function (array $entry) use ($heldSubjects): bool {
             foreach ($heldSubjects as $s) {
-                if (($entry['actor'] ?? null) === 'principal:' . $s) {
+                if (($entry['actor'] ?? null) === 'principal:'.$s) {
                     return true;
                 }
                 if (($entry['entity_kind'] ?? null) === 'users.principal'
@@ -438,6 +457,7 @@ final class AuditBridge
                     return true;
                 }
             }
+
             return false;
         };
         $doomed = [];
@@ -479,7 +499,7 @@ final class AuditBridge
             if (is_float($at) && floor($at) === $at) {
                 $at = (int) $at;   // the oracle formats with %d
             }
-            $remaining[] = ($e['id'] === $eid) ? 'the prune entry itself' : 'recent entry (at ' . $at . ')';
+            $remaining[] = ($e['id'] === $eid) ? 'the prune entry itself' : 'recent entry (at '.$at.')';
         }
         $result['remaining'] = $remaining;
     }
@@ -488,33 +508,36 @@ final class AuditBridge
     {
         $subject = $step['subject'] ?? null;
         $actor = $step['actor'] ?? null;
-        $ref = 'principal:' . $subject;
+        $ref = 'principal:'.$subject;
         if ($subject !== null && array_key_exists($subject, $this->world['erased'])) {
             $prev = $this->world['erased'][$subject];
             $attempt = ['status' => 'already_erased', 'erasure_entry_id' => $prev['entry_id'], 'entries_redacted' => $prev['entries_redacted']];
             $erasureAttempts[] = $attempt;
             $result['erasure_result'] = $attempt;
+
             return;
         }
-        if (!BridgeCommon::validActorForm($actor)) {
+        if (! BridgeCommon::validActorForm($actor)) {
             $err = BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved.");
             $attempt = ['status' => 'rejected', 'error' => $err];
             $erasureAttempts[] = $attempt;
             $result['erasure_result'] = $attempt;
-            if (!array_key_exists('error', $result)) {
+            if (! array_key_exists('error', $result)) {
                 $result['error'] = $err;
             }
+
             return;
         }
         $prow = $subject !== null ? ($this->world['principals'][$subject] ?? null) : null;
-        if ($prow === null || !in_array($prow['status'] ?? null, ['anonymised', 'purged'], true)) {
+        if ($prow === null || ! in_array($prow['status'] ?? null, ['anonymised', 'purged'], true)) {
             $err = BridgeCommon::conflict('audit.erasure_precondition', 'Erasure requires an anonymised or purged principal.');
             $attempt = ['status' => 'rejected', 'error' => $err];
             $erasureAttempts[] = $attempt;
             $result['erasure_result'] = $attempt;
-            if (!array_key_exists('error', $result)) {
+            if (! array_key_exists('error', $result)) {
                 $result['error'] = $err;
             }
+
             return;
         }
         $hold = null;
@@ -546,9 +569,10 @@ final class AuditBridge
             $attempt = ['status' => 'refused', 'error' => $err, 'refusal_entry_id' => $hw];
             $erasureAttempts[] = $attempt;
             $result['erasure_result'] = $attempt;
-            if (!array_key_exists('error', $result)) {
+            if (! array_key_exists('error', $result)) {
                 $result['error'] = $err;
             }
+
             return;
         }
         // Destruction and tombstoning.

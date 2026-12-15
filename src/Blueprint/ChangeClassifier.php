@@ -72,6 +72,7 @@ final class ChangeClassifier
             if ($existing === null) {
                 $altering = true;
                 $result['reasons'][] = "Model added: table '{$table}' will be created on an existing slice.";
+
                 continue;
             }
             $existingFields = [];
@@ -86,6 +87,7 @@ final class ChangeClassifier
                 if ($old === null) {
                     $altering = true;
                     $result['reasons'][] = "Field added: '{$table}.{$handle}'.";
+
                     continue;
                 }
                 $oldType = (string) ($old['type'] ?? '');

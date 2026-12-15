@@ -58,7 +58,7 @@ class FilterDrawerGenerationTest extends TestCase
         // the button, and the declared filterbar stays gated on
         // the declared set.
         $this->assertStringContainsString("@include('laraslice::directory.list-controls')", $index);
-        $this->assertStringContainsString("!empty(\$sidebarFilters", $index);
+        $this->assertStringContainsString('!empty($sidebarFilters', $index);
         $this->assertStringContainsString("@include('laraslice::directory.filters-drawer')", $index);
 
         $controls = file_get_contents(dirname(__DIR__, 3).'/src/Wizard/views/directory/list-tools.blade.php');

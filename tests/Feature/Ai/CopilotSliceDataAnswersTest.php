@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Ai;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Discovery\ManifestRepository;
@@ -104,7 +105,7 @@ class CopilotSliceDataAnswersTest extends TestCase
     protected function tearDown(): void
     {
         foreach ($this->slicePaths as $path) {
-            app('files')->deleteDirectory($path);
+            (new Filesystem)->deleteDirectory($path);
         }
         parent::tearDown();
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use LaraSlice\Core\Discovery\ManifestRepository;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Generator\ArtefactRegenerator;
 use LaraSlice\Generator\SliceAbsorber;
@@ -376,7 +377,7 @@ PHP);
         $this->assertStringContainsString("modelClass('Invoice')", $model);
         $this->assertStringContainsString("return \$this->hasManyThrough(\$class, \$throughClass, 'client_id', 'invoice_id', 'user_id', 'id');", $model);
         $this->assertStringContainsString('public function receipts(): \Illuminate\Database\Eloquent\Relations\HasManyThrough', $model);
-        $this->assertStringContainsString("return \$this->hasManyThrough(\$class, \$throughClass);", $model);
+        $this->assertStringContainsString('return $this->hasManyThrough($class, $throughClass);', $model);
     }
 
     public function test_generator_emits_declared_field_casts(): void
@@ -461,7 +462,7 @@ PHP);
         $this->assertTrue($result['written']);
 
         $raw = Yaml::parseFile($yamlPath);
-        $fields = \LaraSlice\Core\Discovery\ManifestRepository::fieldMap($raw['fields']);
+        $fields = ManifestRepository::fieldMap($raw['fields']);
         $this->assertSame('array', $fields['notes']['cast']);
         // The cast-only column is declared hidden, exactly
         // as the live artefacts keep it out of forms/lists.

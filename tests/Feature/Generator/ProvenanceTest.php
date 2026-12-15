@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 use LaraSlice\Generator\Provenance;
 use LaraSlice\Generator\SliceGenerator;
@@ -27,7 +28,7 @@ final class ProvenanceTest extends TestCase
 
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory($this->slicesPath);
+        (new Filesystem)->deleteDirectory($this->slicesPath);
         parent::tearDown();
     }
 

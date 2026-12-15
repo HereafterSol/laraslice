@@ -18,6 +18,7 @@ final class SliceMigrateJsonToYamlCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:migrate-json-to-yaml
                             {--path= : Slice root (default: app/Slices)}
                             {--dry-run : List conversions without writing}

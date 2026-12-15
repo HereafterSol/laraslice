@@ -22,6 +22,7 @@ class SliceScheduledEffectsCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:run-effects {--dry-run : Report what would change without writing} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Run the declared scheduled effects from every slice Heart';

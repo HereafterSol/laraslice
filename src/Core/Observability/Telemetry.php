@@ -23,10 +23,17 @@ use LaraSlice\Core\Observability\Exporters\OtlpHttpExporter;
 final class Telemetry
 {
     private ?TraceContext $current = null;
+
     private ?string $requestId = null;
-    /** @var list<Span> */ private array $spans = [];
-    /** @var list<array> */ private array $metrics = [];
-    /** @var list<array> */ private array $logs = [];
+
+    /** @var list<Span> */
+    private array $spans = [];
+
+    /** @var list<array> */
+    private array $metrics = [];
+
+    /** @var list<array> */
+    private array $logs = [];
 
     public function __construct(private TelemetryExporter $exporter = new NullExporter) {}
 
@@ -179,7 +186,8 @@ final class Telemetry
      * Structured log record correlated to the current trace.
      * Also written to the Laravel log with correlation context, so
      * existing log pipelines get trace_id without a collector.
-     * @param array<string,mixed> $attributes
+     *
+     * @param  array<string,mixed>  $attributes
      */
     public function log(string $level, string $message, array $attributes = []): void
     {

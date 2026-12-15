@@ -2,7 +2,6 @@
 
 namespace App\DataTables;
 
-use App\Models\Invoice;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Services\DataTable;
 

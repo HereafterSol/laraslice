@@ -21,6 +21,7 @@ final class AttributeSanitizer
     private const ALLOW_KEY = ['service.name', 'service.version', 'deployment.environment'];
 
     private const MAX_KEYS = 32;
+
     private const MAX_VALUE = 128;
 
     /** @param array<string,mixed> $attributes @return array<string,string|int|float|bool> */
@@ -37,6 +38,7 @@ final class AttributeSanitizer
             }
             if (is_bool($value) || is_int($value) || is_float($value)) {
                 $out[$key] = $value;
+
                 continue;
             }
             if (! is_string($value)) {

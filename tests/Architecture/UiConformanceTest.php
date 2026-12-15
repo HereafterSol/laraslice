@@ -3,6 +3,7 @@
 namespace LaraSlice\Tests\Architecture;
 
 use LaraSlice\Tests\TestCase;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * C10 UI Profile — THE conformance gate (D7 mechanism).
@@ -170,7 +171,7 @@ class UiConformanceTest extends TestCase
             }
             $slice = basename($dir);
             $yamlPath = $dir.'/slice.yaml';
-            $data = is_file($yamlPath) ? \Symfony\Component\Yaml\Yaml::parseFile($yamlPath) : null;
+            $data = is_file($yamlPath) ? Yaml::parseFile($yamlPath) : null;
             $bench = $data['ui_benchmark'] ?? null;
             if (! is_array($bench) || empty($bench['references']) || ! is_array($bench['references'])) {
                 $violations[] = "{$slice}: slice.yaml lacks ui_benchmark.references (C10 U11)";

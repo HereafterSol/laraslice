@@ -17,6 +17,7 @@ class WebhookSettings
 {
     /** Ceilings for a single backoff step, in seconds. */
     public const MIN_STEP = 5;
+
     public const MAX_STEP = 86400;
 
     public static function value(string $key, mixed $default): mixed

@@ -918,16 +918,16 @@ PHP;
         foreach ($nameVariants as $variant) {
             foreach (['*/*/', '*/*/*/'] as $depthPattern) {
                 $candidates = glob(rtrim($this->slicesPath, '/\\').'/'.$depthPattern.$variant, GLOB_ONLYDIR) ?: [];
-            $candidates = array_values(array_filter(
-                $candidates,
-                static fn (string $dir): bool => is_file($dir.DIRECTORY_SEPARATOR.'slice.yaml')
-            ));
-            if (count($candidates) === 1) {
-                return $candidates[0];
-            }
-            if (count($candidates) > 1) {
-                break;
-            }
+                $candidates = array_values(array_filter(
+                    $candidates,
+                    static fn (string $dir): bool => is_file($dir.DIRECTORY_SEPARATOR.'slice.yaml')
+                ));
+                if (count($candidates) === 1) {
+                    return $candidates[0];
+                }
+                if (count($candidates) > 1) {
+                    break;
+                }
             }
         }
 

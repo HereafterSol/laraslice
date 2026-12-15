@@ -10,11 +10,14 @@ use LaraSlice\Porting\ConformanceGate;
 use LaraSlice\Porting\DesignLint;
 use LaraSlice\Porting\PortEvidence;
 use LaraSlice\Porting\SourceAnatomyExtractor;
+use LaraSlice\Support\FindingFixes;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Yaml\Yaml;
 
 class SliceConformanceCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'slice:conformance {--lint : Also run the design lint (DESIGN.md contrast pairs + blade colour/spacing patterns)} {--visual : Also run the Tier-5 visual gate (source.design.yaml tokens vs port design captures, plus form-presentation findings)} {--format= : Output format: text (default) or json — JSON carries the gate result with per-finding fix hints for agents} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Fidelity conformance gate: compare every anatomy spec (source evidence) against the ported Hearts and judge all differences against the deviation register (porting/deviations.yaml). Exits 1 on UNRECORDED deviations.';
@@ -32,7 +35,7 @@ class SliceConformanceCommand extends Command
         }
         // JSON mode: the gate runs against a buffered output so
         // the only thing on stdout is the structured result.
-        $buffer = new \Symfony\Component\Console\Output\BufferedOutput;
+        $buffer = new BufferedOutput;
         $real = $this->output;
         $this->output = $buffer;
         try {
@@ -327,7 +330,7 @@ class SliceConformanceCommand extends Command
 
         $withFixes = static fn (array $lines) => array_map(fn ($line) => [
             'entry' => $line,
-            'fix' => \LaraSlice\Support\FindingFixes::forLine($line),
+            'fix' => FindingFixes::forLine($line),
         ], $lines);
         $this->jsonPayload = [
             'pages' => $pages,
@@ -345,7 +348,7 @@ class SliceConformanceCommand extends Command
                 'kind' => $f['kind'] ?? 'lint',
                 'severity' => $f['severity'] ?? 'warning',
                 'message' => $f['message'] ?? '',
-                'fix' => \LaraSlice\Support\FindingFixes::forKind($f['kind'] ?? null),
+                'fix' => FindingFixes::forKind($f['kind'] ?? null),
             ], $this->lintFindings),
         ];
 

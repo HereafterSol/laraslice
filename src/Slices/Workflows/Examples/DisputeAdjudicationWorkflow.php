@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Slices\Workflows\Examples;
 
+use LaraSlice\Core\Security\SliceRoleProvisioner;
 use LaraSlice\Slices\Workflows\Models\Workflow;
 use LaraSlice\Slices\Workflows\Services\WorkflowEngineService;
 
@@ -187,7 +188,7 @@ class DisputeAdjudicationWorkflow
         );
 
         if (! empty($def['roles'])) {
-            (new \LaraSlice\Core\Security\SliceRoleProvisioner)->provision(
+            (new SliceRoleProvisioner)->provision(
                 $def['roles'],
                 'Disputes',
                 'Legal & Compliance',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaraSlice\Tests\Feature\Core;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Base\BaseSliceWebController;
@@ -241,7 +242,7 @@ final class F10TrainingRecord extends Model
 
     protected $guarded = [];
 
-    public function employee(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function employee(): BelongsTo
     {
         return $this->belongsTo(F10EmployeeDetail::class, 'employee_id');
     }

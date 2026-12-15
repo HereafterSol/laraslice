@@ -15,6 +15,7 @@ use Symfony\Component\Yaml\Yaml;
 final class SliceDiffCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'slice:diff
                             {slice : Slice name}
                             {--against= : Optional YAML/JSON file to diff against the current manifest} {--format=text : Output format: text or json} {--json : Emit one JSON object instead of text}';

@@ -16,6 +16,7 @@ class SliceDeriveSurfaceCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:derive-surface
                             {slice : The name of the slice to derive declarations for}
                             {--source= : Path to benchmark/source ERP root}
@@ -92,11 +93,11 @@ class SliceDeriveSurfaceCommand extends Command
         }
 
         if ($this->option('apply')) {
-            $manifestPath = is_file($slice->path . DIRECTORY_SEPARATOR . 'slice.yaml')
-                ? $slice->path . DIRECTORY_SEPARATOR . 'slice.yaml'
-                : (is_file($slice->path . DIRECTORY_SEPARATOR . 'slice.json')
-                    ? $slice->path . DIRECTORY_SEPARATOR . 'slice.json'
-                    : $slice->path . DIRECTORY_SEPARATOR . 'slice.yaml');
+            $manifestPath = is_file($slice->path.DIRECTORY_SEPARATOR.'slice.yaml')
+                ? $slice->path.DIRECTORY_SEPARATOR.'slice.yaml'
+                : (is_file($slice->path.DIRECTORY_SEPARATOR.'slice.json')
+                    ? $slice->path.DIRECTORY_SEPARATOR.'slice.json'
+                    : $slice->path.DIRECTORY_SEPARATOR.'slice.yaml');
 
             ManifestRepository::writeBoth($manifestPath, $derived);
             $this->info("<fg=green>Applied derived declarations to {$manifestPath}</>");

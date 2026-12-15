@@ -1,4 +1,5 @@
 <?php
+
 /**
  * RolesBridge — the Roles slice of the LaraSlice conformance
  * bridge: a faithful PHP port of run_roles in the standard's
@@ -19,6 +20,7 @@ final class RolesBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
@@ -46,7 +48,7 @@ final class RolesBridge
             $expiredHere = false;
             foreach ($assignments as $a) {
                 $same = ($a['principal_id'] ?? null) === $pid && ($a['scope'] ?? null) === $scope;
-                if (!$same) {
+                if (! $same) {
                     continue;
                 }
                 if (($a['deleted_at'] ?? null) === null
@@ -65,7 +67,7 @@ final class RolesBridge
             $deny = null;
             $grant = null;
             foreach ($rolePerms as $rp) {
-                if (!in_array($rp['role'] ?? null, $rolesInForce, true)) {
+                if (! in_array($rp['role'] ?? null, $rolesInForce, true)) {
                     continue;
                 }
                 if (($rp['permission'] ?? null) !== $perm) {
@@ -106,11 +108,11 @@ final class RolesBridge
             $assignmentScopes[] = $a['scope'] ?? null;
         }
         foreach ($stepResults as [$step, $res]) {
-            if (($res['decision'] ?? null) === 'allow' && !array_key_exists('granted_in_scope', $result)) {
+            if (($res['decision'] ?? null) === 'allow' && ! array_key_exists('granted_in_scope', $result)) {
                 $result['granted_in_scope'] = $res;
             }
             if (in_array($step['scope'] ?? null, $assignmentScopes, true)) {
-                if (!array_key_exists('in_scope_a', $result)) {
+                if (! array_key_exists('in_scope_a', $result)) {
                     $result['in_scope_a'] = $res;
                 }
                 $permKnown = false;
@@ -120,18 +122,19 @@ final class RolesBridge
                         break;
                     }
                 }
-                if (!$permKnown && !array_key_exists('not_granted', $result)) {
+                if (! $permKnown && ! array_key_exists('not_granted', $result)) {
                     $result['not_granted'] = $res;
                 }
             } else {
-                if (!array_key_exists('in_scope_b', $result)) {
+                if (! array_key_exists('in_scope_b', $result)) {
                     $result['in_scope_b'] = $res;
                 }
-                if (!array_key_exists('other_scope', $result)) {
+                if (! array_key_exists('other_scope', $result)) {
                     $result['other_scope'] = $res;
                 }
             }
         }
+
         return $result;
     }
 }

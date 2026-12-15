@@ -3,6 +3,14 @@
 namespace LaraSlice\Core\Base\Traits;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use LaraSlice\Core\Discovery\ManifestRepository;
+use LaraSlice\Core\Discovery\SliceManager;
+use LaraSlice\Support\FieldCondition;
+use LaraSlice\Support\NamingSeries;
+use LaraSlice\Support\SliceRecordOptions;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -83,6 +91,7 @@ trait AppliesFieldBehaviour
      *   values, collection aggregates
      *   ('<repeater>.count', '<repeater>.<sub>.count'),
      *   field-to-field operands ('<op>_from') and the
+     *
      *   @today / @now clock tokens; the first matching
      *   case's `value` (or `value_from`) wins, else the
      *   computed `default` / `default_from`. This is the
@@ -100,7 +109,7 @@ trait AppliesFieldBehaviour
      */
     protected function applyFieldBehaviour(Request $request, object $form, mixed $existing = null, bool $creating = false): void
     {
-        $fields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($this->ownManifest());
+        $fields = SliceRecordOptions::manifestFieldsOf($this->ownManifest());
         $behaviourFields = [];
         foreach ($fields as $name => $definition) {
             if (is_array($definition) && (! empty($definition['depends_on']) || ! empty($definition['mandatory_depends_on'])
@@ -171,8 +180,9 @@ trait AppliesFieldBehaviour
             // restore: visibility is display-only (see the
             // docblock) — the submitted value stands.
             $readOnly = $this->behaviourGroups($definition['read_only_depends_on'] ?? null, $name);
-            if ($readOnly !== null && \LaraSlice\Support\FieldCondition::evaluateGroups($readOnly, $values)) {
+            if ($readOnly !== null && FieldCondition::evaluateGroups($readOnly, $values)) {
                 $restore();
+
                 continue;
             }
             // clear_when (D-072): when the condition holds,
@@ -186,13 +196,14 @@ trait AppliesFieldBehaviour
             // value feeds the rest of this pass, so computed
             // and fallback derivations see the final state.
             $clearWhen = $this->behaviourGroups($definition['clear_when'] ?? null, $name);
-            if ($clearWhen !== null && \LaraSlice\Support\FieldCondition::evaluateGroups($clearWhen, $values)) {
+            if ($clearWhen !== null && FieldCondition::evaluateGroups($clearWhen, $values)) {
                 $cleared = in_array((string) ($definition['type'] ?? ''), ['multiselect', 'repeater'], true) ? [] : null;
                 try {
                     $form->{$name} = $cleared;
                 } catch (\TypeError) {
                 }
                 $values[$name] = $cleared;
+
                 continue;
             }
             // stamp_when: on the condition's rising edge, set the
@@ -206,8 +217,8 @@ trait AppliesFieldBehaviour
             if ($stampWhen !== null && ! empty($stampWhen['when'])) {
                 $stampGroups = $this->behaviourGroups($stampWhen['when'], $name);
                 if ($stampGroups !== null
-                    && \LaraSlice\Support\FieldCondition::evaluateGroups($stampGroups, $values)
-                    && ! \LaraSlice\Support\FieldCondition::evaluateGroups($stampGroups, $existingValues)) {
+                    && FieldCondition::evaluateGroups($stampGroups, $values)
+                    && ! FieldCondition::evaluateGroups($stampGroups, $existingValues)) {
                     $resolved = match ($stampWhen['value'] ?? null) {
                         '@today' => now()->toDateString(),
                         '@now' => now()->toDateTimeString(),
@@ -224,7 +235,7 @@ trait AppliesFieldBehaviour
             }
 
             $mandatory = $this->behaviourGroups($definition['mandatory_depends_on'] ?? null, $name);
-            if ($mandatory !== null && \LaraSlice\Support\FieldCondition::evaluateGroups($mandatory, $values)
+            if ($mandatory !== null && FieldCondition::evaluateGroups($mandatory, $values)
                 && ($values[$name] === null || $values[$name] === '' || $values[$name] === [])) {
                 // An empty collection is as missing as an
                 // empty scalar (a Lost record with zero lost
@@ -238,6 +249,7 @@ trait AppliesFieldBehaviour
                     ? $definition['mandatory_message']
                     : "The {$label} field is required under the current values.";
                 $errors[$name] = [$message];
+
                 continue;
             }
             if (! empty($definition['fetch_from']) && is_string($definition['fetch_from'])
@@ -245,9 +257,9 @@ trait AppliesFieldBehaviour
                 [$via, $targetField] = explode('.', $definition['fetch_from'], 2);
                 $viaValue = $values[$via] ?? null;
                 if ($viaValue !== null && $viaValue !== '') {
-                    $targetSlice = \LaraSlice\Support\SliceRecordOptions::viaTargetSlice($fields, $via);
+                    $targetSlice = SliceRecordOptions::viaTargetSlice($fields, $via);
                     if ($targetSlice !== null) {
-                        $fetched = \LaraSlice\Support\SliceRecordOptions::recordValue($targetSlice, $viaValue, $targetField);
+                        $fetched = SliceRecordOptions::recordValue($targetSlice, $viaValue, $targetField);
                         if ($fetched !== null) {
                             try {
                                 $form->{$name} = $fetched;
@@ -260,7 +272,7 @@ trait AppliesFieldBehaviour
         }
 
         if ($errors !== []) {
-            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+            throw ValidationException::withMessages($errors);
         }
 
         // Computed values + same-record fallbacks (the
@@ -382,7 +394,7 @@ trait AppliesFieldBehaviour
         }
 
         if ($dateAddErrors !== []) {
-            throw \Illuminate\Validation\ValidationException::withMessages($dateAddErrors);
+            throw ValidationException::withMessages($dateAddErrors);
         }
 
         // A value this pass changed is part of the save by
@@ -496,9 +508,10 @@ trait AppliesFieldBehaviour
             }
             if ($unavailable) {
                 $sawUnavailable = true;
+
                 continue;
             }
-            if (\LaraSlice\Support\FieldCondition::evaluateGroups($groups, $evalValues)) {
+            if (FieldCondition::evaluateGroups($groups, $evalValues)) {
                 if (array_key_exists('value', $case)) {
                     return [true, $case['value']];
                 }
@@ -546,17 +559,17 @@ trait AppliesFieldBehaviour
         if (! is_string($base) || $base === '' || $linkValue === null || $linkValue === '') {
             return null;
         }
-        $targetSlice = \LaraSlice\Support\SliceRecordOptions::viaTargetSlice($fields, $linkField);
+        $targetSlice = SliceRecordOptions::viaTargetSlice($fields, $linkField);
         if ($targetSlice === null) {
             return null;
         }
         try {
-            $slice = app(\LaraSlice\Core\Discovery\SliceManager::class)->getSlice($targetSlice);
+            $slice = app(SliceManager::class)->getSlice($targetSlice);
             if ($slice === null) {
                 return null;
             }
-            $targetFields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf(
-                \LaraSlice\Core\Discovery\ManifestRepository::readFromSliceDir($slice->path)
+            $targetFields = SliceRecordOptions::manifestFieldsOf(
+                ManifestRepository::readFromSliceDir($slice->path)
             );
             $repeater = $targetFields[(string) ($daysFrom['repeater'] ?? '')] ?? null;
             $table = is_array($repeater) ? ($repeater['table'] ?? null) : null;
@@ -565,7 +578,7 @@ trait AppliesFieldBehaviour
             if (! is_string($table) || ! is_string($foreignKey) || $column === '') {
                 return null;
             }
-            $values = \Illuminate\Support\Facades\DB::table($table)->where($foreignKey, $linkValue)->pluck($column)->all();
+            $values = DB::table($table)->where($foreignKey, $linkValue)->pluck($column)->all();
         } catch (\Throwable) {
             return null;
         }
@@ -604,7 +617,7 @@ trait AppliesFieldBehaviour
             return null;
         }
         try {
-            return \LaraSlice\Support\FieldCondition::normalize($declaration, $fieldName);
+            return FieldCondition::normalize($declaration, $fieldName);
         } catch (\Throwable) {
             return null;
         }
@@ -617,7 +630,7 @@ trait AppliesFieldBehaviour
             return null;
         }
         try {
-            return \LaraSlice\Support\FieldCondition::normalizeGroups($declaration, $fieldName);
+            return FieldCondition::normalizeGroups($declaration, $fieldName);
         } catch (\Throwable) {
             return null;
         }
@@ -647,14 +660,14 @@ trait AppliesFieldBehaviour
             // name from a sibling field (label/title), and that
             // convenience must never pre-empt a declared
             // naming series.
-            $submitted = $request->input($field) ?? $request->input(\Illuminate\Support\Str::camel($field));
+            $submitted = $request->input($field) ?? $request->input(Str::camel($field));
             if (! empty($submitted)) {
                 return;
             }
         } elseif (! empty($form->{$field})) {
             return;
         }
-        $next = \LaraSlice\Support\NamingSeries::next((string) ($manifest['name'] ?? static::class), $autoname);
+        $next = NamingSeries::next((string) ($manifest['name'] ?? static::class), $autoname);
         if ($next !== null) {
             try {
                 $form->{$field} = $next;

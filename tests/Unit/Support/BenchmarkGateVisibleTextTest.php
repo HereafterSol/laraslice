@@ -4,6 +4,7 @@ namespace LaraSlice\Tests\Unit\Support;
 
 use LaraSlice\Support\BenchmarkGate;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * Phase 6: BenchmarkGate::visibleText must grade the RENDERED
@@ -69,7 +70,7 @@ HTML;
             'behaviour' => [],
         ];
         $specPath = $dir.'/spec.yaml';
-        file_put_contents($specPath, \Symfony\Component\Yaml\Yaml::dump($spec));
+        file_put_contents($specPath, Yaml::dump($spec));
         $loaded = BenchmarkGate::loadSpec($specPath);
         $result = BenchmarkGate::score($loaded, $dir);
         $this->assertSame('PASS', $result['verdict']);

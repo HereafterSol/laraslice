@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace LaraSlice\Support;
 
+use BladeUI\Icons\Factory;
 use Illuminate\Support\Facades\Route;
+use LaraSlice\Core\Security\Access;
+use LaraSlice\Facades\LaraSlice;
 
 /**
  * Navigation structure assembly (Stage C-1).
@@ -89,7 +92,7 @@ final class NavStructure
 
     public static function build(): array
     {
-        $slices = self::dedupeSlices(\LaraSlice\Facades\LaraSlice::getNavigableSlices());
+        $slices = self::dedupeSlices(LaraSlice::getNavigableSlices());
 
         $sliceNavItem = static fn (array $s) => [
             'title' => $s['label'] ?? $s['title'] ?? $s['name'] ?? 'Slice',
@@ -105,7 +108,7 @@ final class NavStructure
 
         // Slice Studio links only for users who may open it
         $canUseStudio = Route::has('laraslice.wizard') && auth()->check()
-            && \LaraSlice\Core\Security\Access::allows(auth()->user(), 'studio.access');
+            && Access::allows(auth()->user(), 'studio.access');
 
         $workspaceItems = [
             ['title' => 'Dashboard', 'icon' => 'layout-dashboard', 'url' => (Route::has('dashboard') ? route('dashboard') : url('/')), 'children' => []],
@@ -383,7 +386,7 @@ final class NavStructure
     public static function paletteItems(): array
     {
         $items = [];
-        foreach (self::dedupeSlices(\LaraSlice\Facades\LaraSlice::getNavigableSlices(true)) as $s) {
+        foreach (self::dedupeSlices(LaraSlice::getNavigableSlices(true)) as $s) {
             $items[] = [
                 'title' => (string) ($s['label'] ?? $s['title'] ?? $s['name'] ?? 'Slice'),
                 'url' => (string) ($s['url'] ?? ''),
@@ -402,7 +405,7 @@ final class NavStructure
     {
         static $factory = null;
         if ($factory === null) {
-            $factory = app(\BladeUI\Icons\Factory::class);
+            $factory = app(Factory::class);
         }
         $map = [
             'basket' => 'shopping-bag',

@@ -3,6 +3,7 @@
 namespace LaraSlice\Core\Tenancy\Traits;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Tenancy\Scopes\TenantScope;
 use LaraSlice\Core\Tenancy\TenantManager;
 
@@ -40,7 +41,7 @@ trait HasTenant
             // Only stamp when the table actually carries the key;
             // a model without the column fails closed at query
             // time (TenantScope) instead of erroring at insert.
-            if (! \Illuminate\Support\Facades\Schema::hasColumn($model->getTable(), $tenantKey)) {
+            if (! Schema::hasColumn($model->getTable(), $tenantKey)) {
                 return;
             }
             if (empty($model->{$tenantKey})) {

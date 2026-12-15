@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 class StudioPreviewTest extends TestCase
 {
     private string $root;
+
     private SliceModifier $modifier;
 
     protected function setUp(): void

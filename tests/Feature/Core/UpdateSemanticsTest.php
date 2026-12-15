@@ -15,6 +15,8 @@ use LaraSlice\Core\Base\BaseSliceService;
 use LaraSlice\Core\Base\BaseSliceWebController;
 use LaraSlice\Core\Base\BindingIssuesException;
 use LaraSlice\Core\Contracts\IBusinessObject;
+use LaraSlice\Core\Contracts\IFormDataService;
+use LaraSlice\Core\Contracts\IListingDataService;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Core\Metadata\MetadataProjector;
@@ -356,10 +358,7 @@ final class UpdateSemanticsTest extends TestCase
             YAML);
 
         try {
-            $manager = new class($this->app, [
-                new SliceManifest($root.'/ReplaceSlice/slice.yaml'),
-                new SliceManifest($root.'/PlainSlice/slice.yaml'),
-            ]) extends SliceManager
+            $manager = new class($this->app, [new SliceManifest($root.'/ReplaceSlice/slice.yaml'), new SliceManifest($root.'/PlainSlice/slice.yaml')]) extends SliceManager
             {
                 public function __construct($app, private array $fixtures)
                 {
@@ -453,7 +452,7 @@ final class StrictProbeApiController extends BaseSliceApiController
         }
     }
 
-    protected function getService(): \LaraSlice\Core\Contracts\IFormDataService&\LaraSlice\Core\Contracts\IListingDataService
+    protected function getService(): IFormDataService&IListingDataService
     {
         return app(StrictProbeService::class);
     }
@@ -478,7 +477,7 @@ final class StrictProbeWebController extends BaseSliceWebController
         }
     }
 
-    protected function getService(): \LaraSlice\Core\Contracts\IFormDataService&\LaraSlice\Core\Contracts\IListingDataService
+    protected function getService(): IFormDataService&IListingDataService
     {
         return app(StrictProbeService::class);
     }

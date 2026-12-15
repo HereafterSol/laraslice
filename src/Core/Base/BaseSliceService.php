@@ -6,13 +6,20 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use LaraSlice\Core\Contracts\IBusinessObject;
 use LaraSlice\Core\Contracts\IFilterObject;
 use LaraSlice\Core\Contracts\IFormDataService;
 use LaraSlice\Core\Contracts\IListingDataService;
+use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Core\Discovery\UpdateSemantics;
+use LaraSlice\Support\DirectoryConditions;
 use LaraSlice\Support\DocumentMath;
+use LaraSlice\Support\Numbering;
+use LaraSlice\Support\RecordWorkplace;
 use LaraSlice\Support\SchemaCache;
 use LaraSlice\Support\SliceRecordOptions;
 use Symfony\Component\Yaml\Yaml;
@@ -329,11 +336,11 @@ abstract class BaseSliceService implements IFormDataService, IListingDataService
                 if (! is_scalar($raw) || (string) $raw === '') {
                     continue;
                 }
-                $formatted = \LaraSlice\Support\Numbering::format($kind, $raw);
+                $formatted = Numbering::format($kind, $raw);
                 $form->{$name} = $formatted;
                 $originalProp = 'original_'.(string) $name;
                 if (property_exists($form, $originalProp)) {
-                    $form->{$originalProp} = \LaraSlice\Support\Numbering::originalPart($kind, $formatted);
+                    $form->{$originalProp} = Numbering::originalPart($kind, $formatted);
                 }
             }
         } catch (\Throwable $e) {
@@ -376,7 +383,7 @@ abstract class BaseSliceService implements IFormDataService, IListingDataService
                 if (! is_scalar($label) || trim((string) $label) === '') {
                     continue;
                 }
-                $slug = \Illuminate\Support\Str::slug((string) $label);
+                $slug = Str::slug((string) $label);
                 if ($slug === '') {
                     $slug = 'field';
                 }
@@ -644,7 +651,7 @@ abstract class BaseSliceService implements IFormDataService, IListingDataService
             if ($ids !== []) {
                 $found = DB::table($targetTable)->whereIn('id', $ids)->count();
                 if ($found !== count($ids)) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         $handle => ['One or more selected records no longer exist.'],
                     ]);
                 }
@@ -1143,9 +1150,9 @@ abstract class BaseSliceService implements IFormDataService, IListingDataService
         // problems never block a delete (they read as zero).
         try {
             $sliceName = (string) ($this->ownManifest()['name'] ?? '');
-            if ($sliceName !== '' && app()->bound(\LaraSlice\Core\Discovery\SliceManager::class)) {
-                $links = \LaraSlice\Support\RecordWorkplace::inboundLinkCount(
-                    app(\LaraSlice\Core\Discovery\SliceManager::class), $sliceName, $id);
+            if ($sliceName !== '' && app()->bound(SliceManager::class)) {
+                $links = RecordWorkplace::inboundLinkCount(
+                    app(SliceManager::class), $sliceName, $id);
                 if ($links > 0) {
                     throw new LinkedRecordException($links);
                 }
@@ -1385,9 +1392,9 @@ abstract class BaseSliceService implements IFormDataService, IListingDataService
                                 $fk = (string) $clause['foreign_key'];
                                 $userKey = (string) ($clause['user_key'] ?? 'user_id');
                                 $mainTable = $model !== null ? $model->getTable() : null;
-                                if ($mainTable !== null && \Illuminate\Support\Facades\Schema::hasTable($pivot)) {
+                                if ($mainTable !== null && Schema::hasTable($pivot)) {
                                     $group->orWhereExists(function ($q) use ($pivot, $fk, $userKey, $mainTable, $clause) {
-                                        $q->select(\Illuminate\Support\Facades\DB::raw(1))
+                                        $q->select(DB::raw(1))
                                             ->from($pivot)
                                             ->whereColumn("{$pivot}.{$fk}", "{$mainTable}.id")
                                             ->where("{$pivot}.{$userKey}", $clause['value']);
@@ -1516,7 +1523,7 @@ abstract class BaseSliceService implements IFormDataService, IListingDataService
         // the Heart — applied with the operator semantics
         // the chips display.
         if (method_exists($filter, 'getConditions')) {
-            \LaraSlice\Support\DirectoryConditions::apply($query, $filter->getConditions());
+            DirectoryConditions::apply($query, $filter->getConditions());
         }
     }
 

@@ -25,7 +25,7 @@ class FlatConversationTest extends TestCase
 {
     public function test_flat_mode_machinery_exists(): void
     {
-        $controller = \LaraSlice\Core\Base\BaseSliceWebController::class;
+        $controller = BaseSliceWebController::class;
         $this->assertTrue(method_exists($controller, 'flatConversations'));
         $this->assertTrue(method_exists($controller, 'insertFlatMessage'));
         $method = new ReflectionMethod($controller, 'insertFlatMessage');

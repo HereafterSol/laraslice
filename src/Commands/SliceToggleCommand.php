@@ -12,6 +12,7 @@ class SliceToggleCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:toggle 
                             {slice? : The name of the slice to toggle} 
                             {--domain= : Toggle all slices within a domain} 

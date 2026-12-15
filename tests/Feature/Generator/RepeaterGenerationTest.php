@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use LaraSlice\Generator\SliceFieldDefinitionException;
 use LaraSlice\Generator\SliceGenerator;
 use LaraSlice\Porting\SlicePortService;
 use PHPUnit\Framework\TestCase;
@@ -165,7 +166,7 @@ class RepeaterGenerationTest extends TestCase
 
     public function test_repeater_sub_field_target_must_be_a_slice_name(): void
     {
-        $this->expectException(\LaraSlice\Generator\SliceFieldDefinitionException::class);
+        $this->expectException(SliceFieldDefinitionException::class);
         (new SliceGenerator($this->slicesPath, 'App\\Slices'))->generate('Order', [
             ['name' => 'lines', 'type' => 'repeater', 'label' => 'Lines', 'table' => 'order_lines', 'foreign_key' => 'order_id', 'repeater_fields' => [
                 ['handle' => 'company', 'label' => 'Company', 'type' => 'integer', 'target' => 'not a slice!'],

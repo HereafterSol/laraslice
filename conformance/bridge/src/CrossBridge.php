@@ -1,4 +1,5 @@
 <?php
+
 /**
  * CrossBridge — cross-slice vectors (users × audit) of the
  * LaraSlice conformance bridge: a faithful PHP port of
@@ -32,13 +33,14 @@ final class CrossBridge
 
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
     {
         $this->persist = $persist;
         $given = $vector['given'] ?? [];
-        $givenObj = $vectorObj->given ?? new stdClass();
+        $givenObj = $vectorObj->given ?? new stdClass;
         $clock = new BridgeClock(is_array($given) ? $given : []);
 
         $principals = [];
@@ -58,10 +60,11 @@ final class CrossBridge
                 $r[$k] = $v;
             }
             $principals[$r['id']] = $r;
+
             return (int) BridgeCommon::num($r['id']);
         };
         $subjectId = null;
-        if (!empty($given['principal'])) {
+        if (! empty($given['principal'])) {
             $subjectId = $seed($given['principal']);
         }
         foreach (($given['existing'] ?? []) as $row) {
@@ -101,7 +104,7 @@ final class CrossBridge
         $steps = $given['steps'] ?? [];
         $stepsObj = isset($givenObj->steps) && is_array($givenObj->steps) ? $givenObj->steps : [];
         foreach ($steps as $i => $step) {
-            $stepObj = $stepsObj[$i] ?? new stdClass();
+            $stepObj = $stepsObj[$i] ?? new stdClass;
             $now = $clock->step($step);
             $sl = $step['slice'] ?? null;
             $op = $step['op'] ?? null;
@@ -113,31 +116,36 @@ final class CrossBridge
                     $usersObs[$key] = ['changed' => false, 'error' => $err];
                     $auditObs['entries_after_failed_attempt'] = count($this->world['entries']);
                 };
-                if (!BridgeCommon::actorResolves($actor, $this->world['principals'])) {
+                if (! BridgeCommon::actorResolves($actor, $this->world['principals'])) {
                     $fail('unresolvable_attempt', BridgeCommon::envelope('actor.unresolvable', 'unauthenticated', "The operation's actor cannot be resolved."));
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 if (($row['deleted_at'] ?? null) !== null) {
                     $fail('deleted_attempt', BridgeCommon::conflict('users.deleted_row', 'That principal is deleted; restore it first.'));
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $to = $step['to'] ?? null;
                 $expRev = $step['expectedRevision'] ?? null;
-                if ($expRev !== null && !BridgeCommon::validExpectedRevision($expRev)) {
+                if ($expRev !== null && ! BridgeCommon::validExpectedRevision($expRev)) {
                     $fail('invalid_attempt', BridgeCommon::validation('users.invalid_input', 'The expected revision must be an integer.'));
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 if ($expRev !== null && $expRev !== ($row['revision'] ?? null)) {
                     $fail('stale_attempt', BridgeCommon::conflict('users.stale_revision', 'The principal has changed; re-read and retry.'));
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
-                if (!in_array(($row['status'] ?? '') . '>' . $to, self::LEGAL_TRANSITIONS, true)) {
+                if (! in_array(($row['status'] ?? '').'>'.$to, self::LEGAL_TRANSITIONS, true)) {
                     $fail('illegal_attempt', BridgeCommon::conflict('users.illegal_transition', 'That lifecycle transition is not permitted.'));
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $frm = $row['status'] ?? null;
@@ -152,7 +160,7 @@ final class CrossBridge
                 }
                 if ($to === 'anonymised') {
                     $row['anonymised_at'] = $now;
-                    $row['identity_key'] = 'anon:' . $row['id'];
+                    $row['identity_key'] = 'anon:'.$row['id'];
                 }
                 $this->world['principals'][$sid] = $row;
                 $this->world['hw']++;
@@ -175,16 +183,17 @@ final class CrossBridge
             } elseif ($sl === 'audit' && $op === 'listEntries') {
                 $scope = $step['in_scope'] ?? null;
                 $filt = $step['filter'] ?? [];
-                $filtIsObj = !property_exists($stepObj, 'filter') || $stepObj->filter instanceof stdClass;
-                if (!$filtIsObj || !is_array($filt)) {
+                $filtIsObj = ! property_exists($stepObj, 'filter') || $stepObj->filter instanceof stdClass;
+                if (! $filtIsObj || ! is_array($filt)) {
                     $auditObs['error'] = BridgeCommon::validation('audit.invalid_input', 'That filter is not valid for this list.');
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $declared = ['actor', 'action', 'entity_kind', 'entity_id', 'at'];
                 $bad = false;
                 foreach (array_keys($filt) as $fk) {
-                    if (!in_array($fk, $declared, true)) {
+                    if (! in_array($fk, $declared, true)) {
                         $bad = true;
                         break;
                     }
@@ -192,6 +201,7 @@ final class CrossBridge
                 if ($bad) {
                     $auditObs['error'] = BridgeCommon::validation('audit.undeclared_filter', 'That filter field is not declared for this list.');
                     $this->world = ($this->persist)($this->world);
+
                     continue;
                 }
                 $rows = [];
@@ -205,6 +215,7 @@ final class CrossBridge
                         $rows = array_values(array_filter($rows, function ($e) use ($fv) {
                             $from = $fv['from'] ?? null;
                             $to = $fv['to'] ?? null;
+
                             return ($from === null || BridgeCommon::num($e['at']) >= BridgeCommon::num($from))
                                 && ($to === null || BridgeCommon::num($e['at']) <= BridgeCommon::num($to));
                         }));
@@ -214,23 +225,25 @@ final class CrossBridge
                 }
                 usort($rows, function ($a, $b) {
                     $c = BridgeCommon::num($a['at']) <=> BridgeCommon::num($b['at']);
+
                     return $c !== 0 ? $c : (BridgeCommon::num($a['id']) <=> BridgeCommon::num($b['id']));
                 });
                 $total = count($rows);
                 $page = (int) BridgeCommon::num($step['page'] ?? 1);
                 $size = min((int) BridgeCommon::num($step['pageSize'] ?? 100), 100);
                 $ids = array_map(fn ($e) => $e['id'], array_slice($rows, ($page - 1) * $size, $size));
-                $auditObs['page_' . $page] = $ids;
+                $auditObs['page_'.$page] = $ids;
                 $auditObs['reported_total'] = $total;
                 $listResults[] = ['ids' => $ids, 'total' => $total];
                 $auditObs['list_results'] = $listResults;
             } else {
-                throw new \RuntimeException('unsupported cross-slice step: ' . json_encode($step));
+                throw new \RuntimeException('unsupported cross-slice step: '.json_encode($step));
             }
             $this->world = ($this->persist)($this->world);
         }
 
         $auditObs['entries_total'] = count($this->world['entries']);
+
         return ['users' => $usersObs, 'audit' => $auditObs];
     }
 }

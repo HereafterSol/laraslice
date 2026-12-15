@@ -7,6 +7,8 @@ namespace LaraSlice\Support;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Discovery\SliceManager;
+use LaraSlice\Porting\PortEvidence;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * Operate mode: the running system's care surface — health,
@@ -308,7 +310,7 @@ class SystemOperate
             // PortEvidence::load() returns the summary
             // itself: suites (each with its failed ids),
             // checks/passed/failed_count/percent, errors.
-            $summary = \LaraSlice\Porting\PortEvidence::load();
+            $summary = PortEvidence::load();
             $quality['evidence'] = [
                 'available' => true,
                 'suites' => count($summary['suites']),
@@ -367,7 +369,7 @@ class SystemOperate
                 if (is_dir($dir)) {
                     foreach (glob($dir.'/*.ui.yaml') ?: [] as $file) {
                         try {
-                            $parsed = \Symfony\Component\Yaml\Yaml::parseFile($file);
+                            $parsed = Yaml::parseFile($file);
                             if (is_array($parsed) && isset($parsed['slice'])) {
                                 $bodies[(string) $parsed['slice']] = $parsed;
                             }

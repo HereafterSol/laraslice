@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Core;
 
+use Illuminate\Filesystem\Filesystem;
 use LaraSlice\Core\Discovery\ManifestRepository;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Tests\TestCase;
@@ -26,7 +27,7 @@ class SliceRepairTest extends TestCase
 
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory($this->slicePath);
+        (new Filesystem)->deleteDirectory($this->slicePath);
         parent::tearDown();
     }
 
@@ -115,7 +116,7 @@ BLADE);
             $this->assertSame(1, substr_count($second, 'Board-axis fallback'), 'the heal must not duplicate the fallback on a second run');
             $this->assertSame(1, substr_count($second, '$statusFound = false;'));
         } finally {
-            app('files')->deleteDirectory($boardPath);
+            (new Filesystem)->deleteDirectory($boardPath);
         }
     }
 
@@ -138,7 +139,7 @@ BLADE);
             $this->artisan('slice:repair', ['--remap-nav' => true, '--no-interaction' => true])
                 ->assertSuccessful();
         } finally {
-            app('files')->deleteDirectory($testPath);
+            (new Filesystem)->deleteDirectory($testPath);
         }
     }
 
@@ -162,7 +163,7 @@ BLADE);
             // Tasks should map to Work, not ERP or FinancialAccounting
             $this->assertEquals('Work', $manifest['navigation']['group']);
         } finally {
-            app('files')->deleteDirectory($testPath);
+            (new Filesystem)->deleteDirectory($testPath);
         }
     }
 
@@ -189,7 +190,7 @@ BLADE);
             // Should NOT have been overwritten — user customization preserved
             $this->assertEquals('text', $manifest['ui']['directory']['columns'][0]['formatter']);
         } finally {
-            app('files')->deleteDirectory($testPath);
+            (new Filesystem)->deleteDirectory($testPath);
         }
     }
 
@@ -216,7 +217,7 @@ BLADE);
             $formatters = array_column($manifest['ui']['directory']['columns'], 'formatter');
             $this->assertContains('status_pill', $formatters);
         } finally {
-            app('files')->deleteDirectory($testPath);
+            (new Filesystem)->deleteDirectory($testPath);
         }
     }
 
@@ -253,6 +254,6 @@ BLADE);
         $this->assertSame('progress_bar', $byHandle['progress'] ?? null, 'progress should be progress_bar');
         $this->assertContains('board', $updated['ui']['directory']['views'] ?? []);
 
-        app('files')->deleteDirectory($path);
+        (new Filesystem)->deleteDirectory($path);
     }
 }

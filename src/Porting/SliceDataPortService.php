@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use LaraSlice\Core\Discovery\SliceManager;
+use LaraSlice\Core\Security\Access;
+use LaraSlice\Core\Security\HashFloor;
 use PDO;
 use Throwable;
 
@@ -947,7 +949,7 @@ class SliceDataPortService
                     $row = array_intersect_key($row, array_flip($insertColumns));
 
                     if ($enforceHashFloor && isset($row['password']) && is_string($row['password']) && $row['password'] !== '') {
-                        $judgement = \LaraSlice\Core\Security\HashFloor::judge($row['password']);
+                        $judgement = HashFloor::judge($row['password']);
                         if ($judgement['meets_floor']) {
                             // B7: imports as an ordinary credential.
                             $toInsert[] = $row;
@@ -955,13 +957,13 @@ class SliceDataPortService
                             // B8: quarantined, verify-only. The legacy
                             // verifier never lands in users.password.
                             $verifier = $row['password'];
-                            $row['password'] = \LaraSlice\Core\Security\HashFloor::UNUSABLE_PASSWORD;
+                            $row['password'] = HashFloor::UNUSABLE_PASSWORD;
                             $toQuarantine[] = ['row' => $row, 'verifier' => $verifier, 'algorithm' => $judgement['algorithm']];
                         } else {
                             // B11: refused at import — the principal
                             // imports without that credential; only the
                             // COUNT per source is ever reported.
-                            $row['password'] = \LaraSlice\Core\Security\HashFloor::UNUSABLE_PASSWORD;
+                            $row['password'] = HashFloor::UNUSABLE_PASSWORD;
                             $refusedBySource[$hashFloorSource] = ($refusedBySource[$hashFloorSource] ?? 0) + 1;
                             $toInsert[] = $row;
                         }
@@ -1229,7 +1231,7 @@ class SliceDataPortService
             // discovered manifests (slice name + root table keys).
             $entityBases = [];
             try {
-                $manager = app(\LaraSlice\Core\Discovery\SliceManager::class);
+                $manager = app(SliceManager::class);
                 foreach ($manager->getSlices() as $slice) {
                     foreach (($slice->raw['models'] ?? []) as $m) {
                         if (! ($m['root'] ?? false) || empty($m['handle'])) {
@@ -1257,7 +1259,7 @@ class SliceDataPortService
                         }
                     }
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $entityBases = [];
             }
             $translation = $this->translateLegacyPermissions(array_values(array_unique($legacyNameById)), array_keys($targetPermIdBySlug), $entityBases);
@@ -1310,9 +1312,9 @@ class SliceDataPortService
                 if ($isExact) {
                     $pendingGrants[$pairKey]['exact'] = $pendingGrants[$pairKey]['exact'] === null
                         ? $scopeName
-                        : \LaraSlice\Core\Security\Access::widerScope($pendingGrants[$pairKey]['exact'], $scopeName);
+                        : Access::widerScope($pendingGrants[$pairKey]['exact'], $scopeName);
                 }
-                $pendingGrants[$pairKey]['widest'] = \LaraSlice\Core\Security\Access::widerScope($pendingGrants[$pairKey]['widest'], $scopeName);
+                $pendingGrants[$pairKey]['widest'] = Access::widerScope($pendingGrants[$pairKey]['widest'], $scopeName);
             }
             foreach ($pendingGrants as $grant) {
                 $scopeName = $grant['exact'] ?? $grant['widest'];
@@ -1399,6 +1401,7 @@ class SliceDataPortService
                     $slug = $entityBase.'.'.$action;
                     if (isset($slugSet[$slug])) {
                         $map[$name] = $slug;
+
                         continue 2;
                     }
                 }

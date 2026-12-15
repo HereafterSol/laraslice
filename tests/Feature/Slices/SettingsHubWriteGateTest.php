@@ -5,6 +5,7 @@ namespace LaraSlice\Tests\Feature\Slices;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Slices\Settings\Models\Setting;
 use LaraSlice\Tests\TestCase;
@@ -70,7 +71,7 @@ YAML);
         app(SliceManager::class)->discover(true);
     }
 
-    private function saveWidget(): \Illuminate\Testing\TestResponse
+    private function saveWidget(): TestResponse
     {
         return $this->post('/admin/settings/WidgetSettings:widget', ['threshold' => '99']);
     }

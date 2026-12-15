@@ -3,27 +3,43 @@
 namespace LaraSlice\Core\Base;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use LaraSlice\Core\Audit\AuditLogger;
+use LaraSlice\Core\Base\Traits\AppliesFieldBehaviour;
+use LaraSlice\Core\Base\Traits\ResolvesViewScope;
 use LaraSlice\Core\Contracts\IFormDataService;
 use LaraSlice\Core\Contracts\IListingDataService;
 use LaraSlice\Core\Discovery\SliceManager;
+use LaraSlice\Core\Discovery\SliceManifest;
 use LaraSlice\Core\Metadata\MetadataIssues;
-use LaraSlice\Core\Base\Traits\AppliesFieldBehaviour;
-use LaraSlice\Core\Base\Traits\ResolvesViewScope;
 use LaraSlice\Core\Security\Traits\AuthorizesSliceActions;
+use LaraSlice\Slices\Audit\AuditEvents;
 use LaraSlice\Support\CsvFormulaSanitizer;
+use LaraSlice\Support\CustomFields;
 use LaraSlice\Support\DataTableRows;
+use LaraSlice\Support\DirectoryConditions;
 use LaraSlice\Support\DirectoryUi;
+use LaraSlice\Support\ModuleSettings;
+use LaraSlice\Support\RecordConverter;
+use LaraSlice\Support\RecordWorkplace;
+use LaraSlice\Support\SchemaCache;
+use LaraSlice\Support\SliceRecordOptions;
+use LaraSlice\Support\XlsxWriter;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Yaml\Yaml;
 
 abstract class BaseSliceWebController extends Controller
@@ -112,7 +128,7 @@ abstract class BaseSliceWebController extends Controller
         // builder's rows, validated against the Heart —
         // they narrow the list beside the declared facets
         // and render as operator chips above the table.
-        $filterConditions = \LaraSlice\Support\DirectoryConditions::parse($request->query('ff'), $this->ownManifest());
+        $filterConditions = DirectoryConditions::parse($request->query('ff'), $this->ownManifest());
         if ($filter instanceof BaseFilter && $filterConditions !== []) {
             $filter->setConditions($filterConditions);
         }
@@ -355,7 +371,7 @@ abstract class BaseSliceWebController extends Controller
                 'filterConditions' => $filterConditions,
                 'sliceName' => (string) ($this->ownManifest()['name'] ?? ''),
                 'listViews' => $this->savedListViews(),
-                'filterFields' => \LaraSlice\Support\DirectoryConditions::fieldOptions($this->ownManifest()),
+                'filterFields' => DirectoryConditions::fieldOptions($this->ownManifest()),
                 'filterDefaults' => $filterDefaults,
                 'directoryActions' => $directoryActions,
                 // Declared create-button label (ui.directory.create_label):
@@ -616,9 +632,9 @@ abstract class BaseSliceWebController extends Controller
             $winStart = $window !== null ? $window[0] : sprintf('%04d-%02d-01', $year, $month);
             $winEnd = $window !== null ? $window[1] : date('Y-m-t', mktime(0, 0, 0, $month, 1, $year));
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('holidays')) {
+                if (Schema::hasTable('holidays')) {
                     $set = [];
-                    foreach (DB::table('holidays')->whereBetween('date', [$winStart . ' 00:00:00', $winEnd . ' 23:59:59'])->pluck('date') as $d) {
+                    foreach (DB::table('holidays')->whereBetween('date', [$winStart.' 00:00:00', $winEnd.' 23:59:59'])->pluck('date') as $d) {
                         $set[substr((string) $d, 0, 10)] = true;
                     }
                     $context['holidays'] = $set;
@@ -626,7 +642,7 @@ abstract class BaseSliceWebController extends Controller
             } catch (\Throwable $e) {
             }
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('employee_details')) {
+                if (Schema::hasTable('employee_details')) {
                     $subs = [];
                     $q = DB::table('employee_details as ed')
                         ->leftJoin('designations as d', 'd.id', '=', 'ed.designation_id')
@@ -644,11 +660,11 @@ abstract class BaseSliceWebController extends Controller
         }
         if ($cellMode === 'attendance') {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('leaves')) {
+                if (Schema::hasTable('leaves')) {
                     $map = [];
                     $approved = DB::table('leaves')
                         ->where('status', 'approved')
-                        ->whereBetween('leave_date', [$winStart . ' 00:00:00', $winEnd . ' 23:59:59'])
+                        ->whereBetween('leave_date', [$winStart.' 00:00:00', $winEnd.' 23:59:59'])
                         ->get(['user_id', 'leave_date']);
                     foreach ($approved as $l) {
                         $map[(int) $l->user_id][substr((string) $l->leave_date, 0, 10)] = true;
@@ -660,7 +676,7 @@ abstract class BaseSliceWebController extends Controller
         }
         if ($cellMode === 'roster') {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('employee_shifts')) {
+                if (Schema::hasTable('employee_shifts')) {
                     $map = [];
                     foreach (DB::table('employee_shifts')->get() as $s) {
                         $color = (string) ($s->color ?? '#e2e8f0');
@@ -878,33 +894,33 @@ abstract class BaseSliceWebController extends Controller
         if (! empty($decl['flat'])) {
             $conversations = $this->flatConversations($decl, $modelClass, $me, $request);
         } else {
-        $conversations = $modelClass::query()
-            ->where(fn ($q) => $q->where('user_one', $me)->orWhere('user_two', $me))
-            ->with([$one, $two, $repliesRel])
-            ->get()
-            ->map(function ($c) use ($me, $one, $two, $repliesRel) {
-                $otherUser = (int) $c->user_one === $me ? $c->{$two} : $c->{$one};
-                $replies = $c->{$repliesRel}->sortBy('created_at')->values();
-                $last = $replies->last();
+            $conversations = $modelClass::query()
+                ->where(fn ($q) => $q->where('user_one', $me)->orWhere('user_two', $me))
+                ->with([$one, $two, $repliesRel])
+                ->get()
+                ->map(function ($c) use ($me, $one, $two, $repliesRel) {
+                    $otherUser = (int) $c->user_one === $me ? $c->{$two} : $c->{$one};
+                    $replies = $c->{$repliesRel}->sortBy('created_at')->values();
+                    $last = $replies->last();
 
-                return [
-                    'id' => $c->getKey(),
-                    'other' => $otherUser ? [
-                        'id' => $otherUser->getKey(),
-                        'name' => (string) ($otherUser->name ?? 'User'),
-                    ] : ['id' => null, 'name' => 'User'],
-                    'preview' => $last ? (string) $last->reply : '',
-                    'last_at' => $last ? $last->created_at : $c->created_at,
-                    'replies' => $replies->map(fn ($r) => [
-                        'id' => $r->getKey(),
-                        'body' => (string) $r->reply,
-                        'mine' => (int) $r->user_id === $me,
-                        'at' => $r->created_at,
-                    ])->all(),
-                ];
-            })
-            ->sortByDesc(fn ($c) => $c['last_at'])
-            ->values();
+                    return [
+                        'id' => $c->getKey(),
+                        'other' => $otherUser ? [
+                            'id' => $otherUser->getKey(),
+                            'name' => (string) ($otherUser->name ?? 'User'),
+                        ] : ['id' => null, 'name' => 'User'],
+                        'preview' => $last ? (string) $last->reply : '',
+                        'last_at' => $last ? $last->created_at : $c->created_at,
+                        'replies' => $replies->map(fn ($r) => [
+                            'id' => $r->getKey(),
+                            'body' => (string) $r->reply,
+                            'mine' => (int) $r->user_id === $me,
+                            'at' => $r->created_at,
+                        ])->all(),
+                    ];
+                })
+                ->sortByDesc(fn ($c) => $c['last_at'])
+                ->values();
         }
 
         // Flat mode: a thread exists only once a message does,
@@ -969,7 +985,7 @@ abstract class BaseSliceWebController extends Controller
      * user's id. Opening a conversation marks its incoming
      * rows seen, like the source chat.
      */
-    private function flatConversations(array $decl, string $modelClass, int $me, Request $request): \Illuminate\Support\Collection
+    private function flatConversations(array $decl, string $modelClass, int $me, Request $request): Collection
     {
         $fromCol = (string) ($decl['from'] ?? 'from');
         $toCol = (string) ($decl['to'] ?? 'to');
@@ -1793,7 +1809,7 @@ abstract class BaseSliceWebController extends Controller
         // The Filter builder's rows (ff[...]) narrow the export
         // too — an export that ignores the user's active filter
         // silently ships the whole table (Phase 7, D-082).
-        $exportConditions = \LaraSlice\Support\DirectoryConditions::parse($request->query('ff'), $manifest);
+        $exportConditions = DirectoryConditions::parse($request->query('ff'), $manifest);
         if ($filter instanceof BaseFilter && $exportConditions !== []) {
             $filter->setConditions($exportConditions);
         }
@@ -1807,7 +1823,7 @@ abstract class BaseSliceWebController extends Controller
         $labelMaps = [];
         // Declared option vocabularies export as their LABELS (the
         // source's exports read "Lead", not the stored slug "lead").
-        foreach (\LaraSlice\Support\DirectoryConditions::fieldOptions($manifest) as $fieldSpec) {
+        foreach (DirectoryConditions::fieldOptions($manifest) as $fieldSpec) {
             if (! empty($fieldSpec['options'])) {
                 $labelMaps[(string) $fieldSpec['name']] = collect($fieldSpec['options'])
                     ->mapWithKeys(fn ($o) => [(string) $o['value'] => (string) $o['label']])->all();
@@ -1845,14 +1861,14 @@ abstract class BaseSliceWebController extends Controller
         $filename = Str::slug($sliceName).'-'.date('Y-m-d').'.xlsx';
 
         // B7 security-event matrix: a successful export is on the trail.
-        \LaraSlice\Core\Audit\AuditLogger::record([
+        AuditLogger::record([
             'slice' => $sliceName !== '' ? $sliceName : 'export',
-            'action' => \LaraSlice\Slices\Audit\AuditEvents::EXPORT_RUN,
+            'action' => AuditEvents::EXPORT_RUN,
             'entity_type' => $sliceName,
             'metadata' => ['rows' => count($rows), 'filename' => $filename],
         ]);
 
-        return response(\LaraSlice\Support\XlsxWriter::build(
+        return response(XlsxWriter::build(
             array_map(fn ($c) => (string) ($c['label'] ?? $c['key'] ?? ''), $columns),
             $rows
         ), 200, [
@@ -2077,7 +2093,7 @@ abstract class BaseSliceWebController extends Controller
             $this->authorizeSlice($action);
 
             return;
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        } catch (HttpException $e) {
             if ($e->getStatusCode() !== 403) {
                 throw $e;
             }
@@ -2209,12 +2225,12 @@ abstract class BaseSliceWebController extends Controller
     {
         try {
             $modelClass = $this->getService()->modelClass();
-            $fields = \LaraSlice\Support\CustomFields::fieldsForModel($modelClass);
+            $fields = CustomFields::fieldsForModel($modelClass);
 
             return [
                 'customFields' => $fields,
                 'customFieldValues' => (! $isNew && $id !== null)
-                    ? \LaraSlice\Support\CustomFields::valuesFor($modelClass, (int) $id)
+                    ? CustomFields::valuesFor($modelClass, (int) $id)
                     : [],
             ];
         } catch (\Throwable) {
@@ -2232,18 +2248,18 @@ abstract class BaseSliceWebController extends Controller
     protected function validateCustomFields(Request $request): void
     {
         try {
-            $fields = \LaraSlice\Support\CustomFields::fieldsForModel($this->getService()->modelClass());
+            $fields = CustomFields::fieldsForModel($this->getService()->modelClass());
         } catch (\Throwable) {
             return;
         }
         if ($fields === [] || ! $request->has('custom_fields_data')) {
             return;
         }
-        \Illuminate\Support\Facades\Validator::make(
+        Validator::make(
             $request->all(),
-            \LaraSlice\Support\CustomFields::rules($fields),
+            CustomFields::rules($fields),
             [],
-            \LaraSlice\Support\CustomFields::ruleAttributes($fields)
+            CustomFields::ruleAttributes($fields)
         )->validate();
     }
 
@@ -2254,7 +2270,7 @@ abstract class BaseSliceWebController extends Controller
             return;
         }
         try {
-            \LaraSlice\Support\CustomFields::persist(
+            CustomFields::persist(
                 $this->getService()->modelClass(),
                 (int) $id,
                 (array) $request->input('custom_fields_data', []),
@@ -2288,7 +2304,7 @@ abstract class BaseSliceWebController extends Controller
                 }
             }
             $modelClass = get_class($record);
-            $fields = \LaraSlice\Support\CustomFields::fieldsForModel($modelClass);
+            $fields = CustomFields::fieldsForModel($modelClass);
             if ($fields === []) {
                 return $tabs;
             }
@@ -2297,7 +2313,7 @@ abstract class BaseSliceWebController extends Controller
                 'label' => 'Custom Fields',
                 'type' => 'custom_fields',
                 'fields' => $fields,
-                'values' => \LaraSlice\Support\CustomFields::valuesFor($modelClass, (int) $record->getKey()),
+                'values' => CustomFields::valuesFor($modelClass, (int) $record->getKey()),
             ];
         } catch (\Throwable) {
             // A show page must never fail on custom fields.
@@ -2366,7 +2382,7 @@ abstract class BaseSliceWebController extends Controller
                 return;
             }
             $manifest = $this->ownManifest();
-            $fields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($manifest);
+            $fields = SliceRecordOptions::manifestFieldsOf($manifest);
             $autonameField = $manifest['autoname']['field'] ?? null;
             $skip = ['id', 'created_at', 'updated_at', 'created_by', 'updated_by', 'owner'];
             if (is_string($autonameField) && $autonameField !== '') {
@@ -2492,7 +2508,7 @@ abstract class BaseSliceWebController extends Controller
                 }
                 $key = Str::camel((string) $handle).'Options';
                 if ($from === 'slices') {
-                    $out[$key] = \LaraSlice\Support\SliceRecordOptions::registryOptions();
+                    $out[$key] = SliceRecordOptions::registryOptions();
                 } elseif (str_starts_with($from, 'slice_records:')) {
                     $via = substr($from, strlen('slice_records:'));
                     $target = is_object($form) ? ($form->{$via} ?? null) : (is_array($form) ? ($form[$via] ?? null) : null);
@@ -2506,7 +2522,7 @@ abstract class BaseSliceWebController extends Controller
                         $target = is_string($old) && $old !== '' ? $old : $target;
                     }
                     $out[$key] = is_string($target) && $target !== ''
-                        ? \LaraSlice\Support\SliceRecordOptions::forSlice($target)
+                        ? SliceRecordOptions::forSlice($target)
                         : [];
                 }
             }
@@ -2540,12 +2556,12 @@ abstract class BaseSliceWebController extends Controller
             }
             try {
                 $pairs = [];
-                foreach (\LaraSlice\Support\SliceRecordOptions::forSlice($target) as $id => $label) {
+                foreach (SliceRecordOptions::forSlice($target) as $id => $label) {
                     $pairs[] = ['value' => (string) $id, 'label' => (string) $label];
                 }
-                $out[\Illuminate\Support\Str::camel((string) $handle).'Options'] = $pairs;
+                $out[Str::camel((string) $handle).'Options'] = $pairs;
             } catch (\Throwable) {
-                $out[\Illuminate\Support\Str::camel((string) $handle).'Options'] = [];
+                $out[Str::camel((string) $handle).'Options'] = [];
             }
         }
 
@@ -2604,32 +2620,32 @@ abstract class BaseSliceWebController extends Controller
                 $tablesToTry = $declaredTable !== null
                     ? [(string) $declaredTable]
                     : ($relationTable !== null ? [$relationTable] : match ($base) {
-                    'department' => ['teams', 'departments', 'department'],
-                    // Clients are users in the source schema (the
-                    // client() relation resolves to the User model) —
-                    // the same alias DirectoryUi::foreignKeyOptions
-                    // honours; without it every client picker renders
-                    // with zero options and stores NULL.
-                    'client' => ['users', 'client_details', 'clients'],
-                    // Agents are users too (the agent() relations
-                    // resolve to the User model); without the alias
-                    // the Deal/Ticket agent pickers render empty.
-                    'agent' => ['users', 'agents', 'agent'],
-                    // The board axis lives in the source's own table
-                    // name — the same alias the row pipeline
-                    // (DataTableRows) and DirectoryUi::foreignKeyOptions
-                    // already honour; without it the Tasks form's
-                    // Board Column picker resolves no table and
-                    // renders empty.
-                    'board_column' => ['taskboard_columns', 'board_columns'],
-                    // Support-desk stems live in the ticket-prefixed
-                    // tables — the same alias DirectoryUi honours;
-                    // without it the Ticket form's Channel/Type
-                    // pickers resolve no table and render empty.
-                    'channel' => ['ticket_channels', 'channels', 'channel'],
-                    'type' => ['ticket_types', 'types', 'type'],
-                    default => [Str::plural($base), $base],
-                });
+                        'department' => ['teams', 'departments', 'department'],
+                        // Clients are users in the source schema (the
+                        // client() relation resolves to the User model) —
+                        // the same alias DirectoryUi::foreignKeyOptions
+                        // honours; without it every client picker renders
+                        // with zero options and stores NULL.
+                        'client' => ['users', 'client_details', 'clients'],
+                        // Agents are users too (the agent() relations
+                        // resolve to the User model); without the alias
+                        // the Deal/Ticket agent pickers render empty.
+                        'agent' => ['users', 'agents', 'agent'],
+                        // The board axis lives in the source's own table
+                        // name — the same alias the row pipeline
+                        // (DataTableRows) and DirectoryUi::foreignKeyOptions
+                        // already honour; without it the Tasks form's
+                        // Board Column picker resolves no table and
+                        // renders empty.
+                        'board_column' => ['taskboard_columns', 'board_columns'],
+                        // Support-desk stems live in the ticket-prefixed
+                        // tables — the same alias DirectoryUi honours;
+                        // without it the Ticket form's Channel/Type
+                        // pickers resolve no table and render empty.
+                        'channel' => ['ticket_channels', 'channels', 'channel'],
+                        'type' => ['ticket_types', 'types', 'type'],
+                        default => [Str::plural($base), $base],
+                    });
 
                 foreach ($tablesToTry as $tbl) {
                     if (Schema::hasTable($tbl)) {
@@ -2849,7 +2865,7 @@ abstract class BaseSliceWebController extends Controller
         $selfAccess = false;
         try {
             $this->authorizeSlice('view');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        } catch (HttpException $e) {
             // Self-record access: a viewer may always open
             // the record that IS them (their own employee
             // hub/profile), even when their role holds no
@@ -2863,7 +2879,7 @@ abstract class BaseSliceWebController extends Controller
             // A feature-module denial is not a missing grant:
             // self-access must never resurrect a disabled module.
             $featureModule = $this->ownManifest()['feature_module'] ?? null;
-            if (is_string($featureModule) && \LaraSlice\Support\ModuleSettings::isHiddenFor(auth()->user(), $featureModule)) {
+            if (is_string($featureModule) && ModuleSettings::isHiddenFor(auth()->user(), $featureModule)) {
                 throw $e;
             }
             $selfAccess = true;
@@ -3005,7 +3021,7 @@ abstract class BaseSliceWebController extends Controller
         $selfAccess = false;
         try {
             $this->authorizeSlice('view');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        } catch (HttpException $e) {
             if ($e->getStatusCode() !== 403) {
                 throw $e;
             }
@@ -3263,11 +3279,11 @@ abstract class BaseSliceWebController extends Controller
     protected function savedListViews(): array
     {
         try {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('laraslice_list_views') || auth()->id() === null) {
+            if (! Schema::hasTable('laraslice_list_views') || auth()->id() === null) {
                 return [];
             }
 
-            return \Illuminate\Support\Facades\DB::table('laraslice_list_views')
+            return DB::table('laraslice_list_views')
                 ->where('user_id', auth()->id())
                 ->where('slice', (string) ($this->ownManifest()['name'] ?? ''))
                 ->orderBy('name')
@@ -3292,7 +3308,7 @@ abstract class BaseSliceWebController extends Controller
             if ($sliceName === '') {
                 return null;
             }
-            $workplace = \LaraSlice\Support\RecordWorkplace::compose($sliceName, $manifest, $form);
+            $workplace = RecordWorkplace::compose($sliceName, $manifest, $form);
 
             return ($workplace['id'] ?? null) !== null ? $workplace : null;
         } catch (\Throwable) {
@@ -3388,7 +3404,7 @@ abstract class BaseSliceWebController extends Controller
      * slice's own index. Only root-relative paths are
      * honoured; anything else falls back to the index.
      */
-    protected function storeReturnRedirect(Request $request, string $msg): \Illuminate\Http\RedirectResponse
+    protected function storeReturnRedirect(Request $request, string $msg): RedirectResponse
     {
         $return = $request->input('_return');
         if (is_string($return) && str_starts_with($return, '/') && ! str_starts_with($return, '//')) {
@@ -3681,7 +3697,7 @@ abstract class BaseSliceWebController extends Controller
             // account section exists, so guard the neither-case).
             $fk = $decl['foreign_key'];
             if (property_exists($form, $fk) && empty($form->{$fk})) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     $fk => 'Pick an existing user or create the login account above.',
                 ]);
             }
@@ -3705,7 +3721,7 @@ abstract class BaseSliceWebController extends Controller
             'email' => $data['email'],
             'password' => $data['password'],
         ];
-        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'status')) {
+        if (Schema::hasColumn('users', 'status')) {
             $attrs['status'] = 'active';
         }
         // The users table of a ported schema carries NOT NULL
@@ -3714,7 +3730,7 @@ abstract class BaseSliceWebController extends Controller
         // every such column a type-appropriate zero value so the
         // companion insert is valid on any carried schema.
         try {
-            foreach (\Illuminate\Support\Facades\Schema::getColumns('users') as $col) {
+            foreach (Schema::getColumns('users') as $col) {
                 $cname = (string) ($col['name'] ?? '');
                 if ($cname === '' || array_key_exists($cname, $attrs) || ! empty($col['auto_increment'])) {
                     continue;
@@ -3740,9 +3756,9 @@ abstract class BaseSliceWebController extends Controller
         $user->forceFill($attrs);
         $user->save();
 
-        $roleId = \Illuminate\Support\Facades\DB::table('roles')->where('name', $decl['role'])->value('id');
-        if ($roleId !== null && \Illuminate\Support\Facades\Schema::hasTable('role_user')) {
-            \Illuminate\Support\Facades\DB::table('role_user')->insert([
+        $roleId = DB::table('roles')->where('name', $decl['role'])->value('id');
+        if ($roleId !== null && Schema::hasTable('role_user')) {
+            DB::table('role_user')->insert([
                 'role_id' => (int) $roleId,
                 'user_id' => (int) $user->id,
             ]);
@@ -3785,7 +3801,7 @@ abstract class BaseSliceWebController extends Controller
     public function convert(Request $request, $id, string $target)
     {
         $manifest = $this->ownManifest();
-        $conversion = \LaraSlice\Support\RecordConverter::find($manifest, $target);
+        $conversion = RecordConverter::find($manifest, $target);
         if ($conversion === null) {
             abort(404);
         }
@@ -3793,14 +3809,14 @@ abstract class BaseSliceWebController extends Controller
         if ($record === null) {
             abort(404);
         }
-        $manager = app(\LaraSlice\Core\Discovery\SliceManager::class);
+        $manager = app(SliceManager::class);
         $targetSlice = $manager->getSlice($conversion['target']);
         if ($targetSlice === null) {
             abort(404);
         }
-        $targetFields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($targetSlice->raw);
+        $targetFields = SliceRecordOptions::manifestFieldsOf($targetSlice->raw);
         $values = [];
-        foreach (array_keys(\LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($manifest)) as $field) {
+        foreach (array_keys(SliceRecordOptions::manifestFieldsOf($manifest)) as $field) {
             $values[$field] = $record->{$field} ?? null;
         }
         // Pseudo-fields: `id` is the record's registry
@@ -3818,12 +3834,12 @@ abstract class BaseSliceWebController extends Controller
         // are created BEFORE the target form opens, as the
         // source's dialog does.
         $this->runConversionPreSteps($request, $conversion, $values);
-        $payload = \LaraSlice\Support\RecordConverter::payload($conversion, $values, $targetFields);
-        $prefix = \LaraSlice\Support\RecordConverter::targetRoutePrefix($conversion['target']);
-        if ($prefix === null || ! \Illuminate\Support\Facades\Route::has($prefix.'create')) {
+        $payload = RecordConverter::payload($conversion, $values, $targetFields);
+        $prefix = RecordConverter::targetRoutePrefix($conversion['target']);
+        if ($prefix === null || ! Route::has($prefix.'create')) {
             abort(404);
         }
-        $label = \LaraSlice\Support\DirectoryUi::recordLabel($record) ?? ('#'.$id);
+        $label = DirectoryUi::recordLabel($record) ?? ('#'.$id);
 
         return redirect()->route($prefix.'create')
             ->withInput($payload)
@@ -3847,7 +3863,7 @@ abstract class BaseSliceWebController extends Controller
         if ($steps === []) {
             return;
         }
-        $manager = app(\LaraSlice\Core\Discovery\SliceManager::class);
+        $manager = app(SliceManager::class);
         $explicit = $request->has('steps');
         foreach ($steps as $step) {
             $chosen = $explicit ? $request->boolean('steps.'.$step['name']) : (bool) $step['default'];
@@ -3859,8 +3875,8 @@ abstract class BaseSliceWebController extends Controller
                 if ($slice === null || $this->conversionStepExists($step, $slice->raw, $sourceValues)) {
                     continue;
                 }
-                $targetFields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($slice->raw);
-                $payload = \LaraSlice\Support\RecordConverter::payload([
+                $targetFields = SliceRecordOptions::manifestFieldsOf($slice->raw);
+                $payload = RecordConverter::payload([
                     'target' => $step['slice'],
                     'label' => $step['label'],
                     'field_map' => $step['field_map'],
@@ -3880,7 +3896,7 @@ abstract class BaseSliceWebController extends Controller
             } catch (\Throwable $e) {
                 // A pre-step failure must not block the conversion,
                 // but it is logged, never silent.
-                \Illuminate\Support\Facades\Log::warning('Conversion pre-step failed', [
+                Log::warning('Conversion pre-step failed', [
                     'step' => $step['name'] ?? null,
                     'slice' => $step['slice'] ?? null,
                     'error' => $e->getMessage(),
@@ -3892,7 +3908,7 @@ abstract class BaseSliceWebController extends Controller
     /** True when a step's child link row already ties this source record to an intermediate record. */
     protected function conversionStepExists(array $step, array $stepManifest, array $sourceValues): bool
     {
-        $fields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($stepManifest);
+        $fields = SliceRecordOptions::manifestFieldsOf($stepManifest);
         foreach ($step['children'] as $handle => $childDecl) {
             $def = $fields[$handle] ?? null;
             if (! is_array($def) || empty($def['table'])) {
@@ -3901,7 +3917,7 @@ abstract class BaseSliceWebController extends Controller
             foreach ($childDecl['rows'] as $rowDecl) {
                 foreach ($rowDecl['field_map'] as $sourceField => $childField) {
                     if (($sourceField === 'id' || $sourceField === 'name') && ! empty($sourceValues['id'])) {
-                        return \Illuminate\Support\Facades\DB::table((string) $def['table'])
+                        return DB::table((string) $def['table'])
                             ->where((string) $childField, (string) $sourceValues['id'])
                             ->exists();
                     }
@@ -3913,13 +3929,13 @@ abstract class BaseSliceWebController extends Controller
     }
 
     /** Create a record on another slice through its own service (the quick-entry companion precedent, generalized). */
-    protected function createSliceRecord(\LaraSlice\Core\Discovery\SliceManifest $slice, array $payload): string|int|null
+    protected function createSliceRecord(SliceManifest $slice, array $payload): string|int|null
     {
         $namespace = $slice->namespace ?? ($slice->raw['namespace'] ?? null);
         if (! is_string($namespace) || $namespace === '') {
             return null;
         }
-        $studly = \Illuminate\Support\Str::studly(\Illuminate\Support\Str::singular($slice->name));
+        $studly = Str::studly(Str::singular($slice->name));
         $serviceClass = rtrim($namespace, '\\').'\\Services\\'.$studly.'SliceService';
         $formClass = rtrim($namespace, '\\').'\\Contracts\\'.$studly.'FormBusinessObject';
         if (! class_exists($serviceClass) || ! class_exists($formClass)) {
@@ -3949,9 +3965,9 @@ abstract class BaseSliceWebController extends Controller
             if ($targetName === '') {
                 return;
             }
-            $manager = app(\LaraSlice\Core\Discovery\SliceManager::class);
+            $manager = app(SliceManager::class);
             foreach ($manager->getAllSlices() as $sourceSlice) {
-                foreach (\LaraSlice\Support\RecordConverter::conversionsOf($sourceSlice->raw) as $conversion) {
+                foreach (RecordConverter::conversionsOf($sourceSlice->raw) as $conversion) {
                     if ($conversion['target'] !== $targetName || empty($conversion['source_status'])) {
                         continue;
                     }
@@ -3974,20 +3990,20 @@ abstract class BaseSliceWebController extends Controller
                     if (! $matches) {
                         continue;
                     }
-                    $sourceFields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($sourceSlice->raw);
+                    $sourceFields = SliceRecordOptions::manifestFieldsOf($sourceSlice->raw);
                     $options = $sourceFields['status']['options'] ?? null;
                     if (is_array($options) && $options !== [] && ! array_key_exists($conversion['source_status'], $options)) {
                         continue;
                     }
-                    $table = \LaraSlice\Support\SliceRecordOptions::tableForSlice($sourceSlice->name);
+                    $table = SliceRecordOptions::tableForSlice($sourceSlice->name);
                     if ($table === null) {
                         continue;
                     }
                     $update = ['status' => $conversion['source_status']];
-                    if (\LaraSlice\Support\SchemaCache::hasColumn($table, 'updated_at')) {
+                    if (SchemaCache::hasColumn($table, 'updated_at')) {
                         $update['updated_at'] = now();
                     }
-                    \Illuminate\Support\Facades\DB::table($table)->where('id', $sourceId)->update($update);
+                    DB::table($table)->where('id', $sourceId)->update($update);
                 }
             }
         } catch (\Throwable) {
@@ -4168,7 +4184,7 @@ abstract class BaseSliceWebController extends Controller
         if (! empty($directory['quick_filters']) || ! empty($directory['sidebar_filters'])) {
             return $ui;
         }
-        $fields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($manifest);
+        $fields = SliceRecordOptions::manifestFieldsOf($manifest);
         $filters = [];
         foreach ($fields as $name => $definition) {
             if (! is_array($definition) || empty($definition['in_standard_filter'])) {
@@ -4176,16 +4192,16 @@ abstract class BaseSliceWebController extends Controller
             }
             $filter = [
                 'handle' => $name,
-                'label' => (string) ($definition['label'] ?? \Illuminate\Support\Str::headline($name)),
+                'label' => (string) ($definition['label'] ?? Str::headline($name)),
                 'display' => 'select',
             ];
             if (! empty($definition['options']) && is_array($definition['options'])) {
                 $filter['options'] = $definition['options'];
             } else {
-                $target = \LaraSlice\Support\SliceRecordOptions::viaTargetSlice($fields, $name);
+                $target = SliceRecordOptions::viaTargetSlice($fields, $name);
                 if ($target !== null) {
                     $options = [];
-                    foreach (\LaraSlice\Support\SliceRecordOptions::forSlice($target) as $value => $label) {
+                    foreach (SliceRecordOptions::forSlice($target) as $value => $label) {
                         $options[] = ['value' => $value, 'label' => $label];
                     }
                     if ($options !== []) {
@@ -4257,14 +4273,14 @@ abstract class BaseSliceWebController extends Controller
         }
         $manifest = $this->ownManifest();
         $table = $manifest['table'] ?? ($manifest['tables'][0] ?? null);
-        if (! is_string($table) || ! \Illuminate\Support\Facades\Schema::hasTable($table)
-            || ! \Illuminate\Support\Facades\Schema::hasColumn($table, $config['parent_field'])
-            || ! \Illuminate\Support\Facades\Schema::hasColumn($table, $config['title_field'])) {
+        if (! is_string($table) || ! Schema::hasTable($table)
+            || ! Schema::hasColumn($table, $config['parent_field'])
+            || ! Schema::hasColumn($table, $config['title_field'])) {
             return null;
         }
         try {
             $columns = ['id', $config['parent_field'], $config['title_field']];
-            if ($config['group_field'] !== null && \Illuminate\Support\Facades\Schema::hasColumn($table, $config['group_field'])) {
+            if ($config['group_field'] !== null && Schema::hasColumn($table, $config['group_field'])) {
                 $columns[] = $config['group_field'];
             } else {
                 $config['group_field'] = null;
@@ -4296,8 +4312,8 @@ abstract class BaseSliceWebController extends Controller
         unset($nodes);
         $fields = $this->ownManifest()['fields'] ?? [];
         $titleLabel = is_array($fields[$config['title_field']] ?? null)
-            ? (string) ($fields[$config['title_field']]['label'] ?? \Illuminate\Support\Str::headline($config['title_field']))
-            : \Illuminate\Support\Str::headline($config['title_field']);
+            ? (string) ($fields[$config['title_field']]['label'] ?? Str::headline($config['title_field']))
+            : Str::headline($config['title_field']);
 
         return [
             'config' => $config,
@@ -4342,7 +4358,7 @@ abstract class BaseSliceWebController extends Controller
         if ($values === []) {
             return;
         }
-        $slice = app(\LaraSlice\Core\Discovery\SliceManager::class)->getSlice($decl['slice']);
+        $slice = app(SliceManager::class)->getSlice($decl['slice']);
         $modelClass = $slice?->getModelClass();
         if ($modelClass === null || ! class_exists($modelClass)) {
             return;
@@ -4354,7 +4370,7 @@ abstract class BaseSliceWebController extends Controller
         // a user error the source reports ("Missing Values
         // Required: Country" blocks the Desk quick-entry save) —
         // it is never silently dropped (D-075).
-        $companionFields = \LaraSlice\Support\SliceRecordOptions::manifestFieldsOf($slice->raw);
+        $companionFields = SliceRecordOptions::manifestFieldsOf($slice->raw);
         $missing = [];
         foreach ($companionFields as $fieldName => $fieldDef) {
             if (! is_array($fieldDef)) {
@@ -4366,7 +4382,7 @@ abstract class BaseSliceWebController extends Controller
             }
         }
         if ($missing !== []) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'companion' => 'Missing values required for the '.($decl['title'] ?? 'companion').' section: '.implode(', ', $missing).'.',
             ]);
         }
@@ -4391,11 +4407,11 @@ abstract class BaseSliceWebController extends Controller
             // dropped (D-075): the failure is logged AND surfaced
             // as a form error, so the main record does not save
             // pretending the companion exists.
-            \Illuminate\Support\Facades\Log::warning('Quick-entry companion creation failed', [
+            Log::warning('Quick-entry companion creation failed', [
                 'slice' => $decl['slice'] ?? null,
                 'error' => $e->getMessage(),
             ]);
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'companion' => 'The '.($decl['title'] ?? 'companion').' could not be saved: '.$e->getMessage(),
             ]);
         }

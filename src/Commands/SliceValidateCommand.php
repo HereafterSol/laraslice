@@ -10,6 +10,7 @@ use LaraSlice\Validation\SliceYamlValidator;
 class SliceValidateCommand extends Command
 {
     use JsonOutput;
+
     protected $signature = 'slice:validate
                             {path? : Path to a slice.yaml (omit with --all)}
                             {--all : Validate every discovered slice manifest}

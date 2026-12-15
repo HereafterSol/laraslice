@@ -1,4 +1,5 @@
 <?php
+
 /**
  * SelfserviceBridge — the Selfservice profile of the
  * LaraSlice conformance bridge: a faithful PHP port of
@@ -21,6 +22,7 @@ final class SelfserviceBridge
 {
     /** @var array<string, mixed> */
     private array $world;
+
     private $persist;
 
     public function run(array $vector, stdClass $vectorObj, callable $persist): array
@@ -81,7 +83,7 @@ final class SelfserviceBridge
                 if ($row !== null && ($row['status'] ?? null) === 'invited') {
                     $this->world['token_seq']++;
                     $this->world['tokens'][$row['id']] = [
-                        'value' => 'tok-' . $this->world['token_seq'],
+                        'value' => 'tok-'.$this->world['token_seq'],
                         'expires_ms' => BridgeCommon::num($now) + BridgeCommon::num($tokenTtl),
                         'consumed' => false,
                     ];
@@ -125,7 +127,7 @@ final class SelfserviceBridge
                     }
                 }
             } else {
-                throw new \RuntimeException('unsupported selfservice step: ' . json_encode($step));
+                throw new \RuntimeException('unsupported selfservice step: '.json_encode($step));
             }
             $this->world = ($this->persist)($this->world);
         }
@@ -151,6 +153,7 @@ final class SelfserviceBridge
         if ($firstError !== null) {
             $result['error'] = $firstError;
         }
+
         return $result;
     }
 
@@ -158,10 +161,11 @@ final class SelfserviceBridge
     {
         $ident = self::normId((string) ($step['identifier'] ?? ''));
         $key = $step['idempotency_key'] ?? null;
-        if ($key !== null && !BridgeCommon::validIdemKey($key)) {
+        if ($key !== null && ! BridgeCommon::validIdemKey($key)) {
             $err = BridgeCommon::validation('selfservice.invalid_input', 'That idempotency key is not valid for this operation.');
             $noteError($err);
             $result['register_outcomes'][] = ['error' => $err, 'response' => 'rejected'];
+
             return;
         }
         $fingerprint = BridgeCommon::bodyFingerprint(new JObj([
@@ -177,17 +181,20 @@ final class SelfserviceBridge
         if ($idemNs !== null && isset($this->world['idem'][$idemNs])) {
             if ($this->world['idem'][$idemNs][0] === $fingerprint) {
                 $result['register_outcomes'][] = ['response' => 'uniform'];
+
                 return;
             }
             $err = BridgeCommon::conflict('selfservice.idempotency_conflict', 'That idempotency key was used with a different registration.');
             $noteError($err);
             $result['register_outcomes'][] = ['error' => $err, 'response' => 'conflict'];
+
             return;
         }
         if (($step['credential_alg'] ?? $floorAlg) !== $floorAlg) {
             $err = BridgeCommon::validation('selfservice.credential_below_floor', 'That credential does not meet the floor.');
             $noteError($err);
             $result['register_outcomes'][] = ['error' => $err, 'response' => 'rejected'];
+
             return;
         }
         if ($idemNs !== null) {
@@ -201,13 +208,14 @@ final class SelfserviceBridge
                 $this->world['principals'][$ident] = $row;
                 $this->world['token_seq']++;
                 $this->world['tokens'][$row['id']] = [
-                    'value' => 'tok-' . $this->world['token_seq'],
+                    'value' => 'tok-'.$this->world['token_seq'],
                     'expires_ms' => BridgeCommon::num($now) + BridgeCommon::num($tokenTtl),
                     'consumed' => false,
                 ];
                 $this->world['audit'][] = ['action' => 'selfservice.register', 'actor' => 'anonymous', 'subject' => $row['id']];
             }
             $result['register_outcomes'][] = ['response' => 'uniform'];
+
             return;
         }
         $pid = $this->world['next_id'];
@@ -221,7 +229,7 @@ final class SelfserviceBridge
         ];
         $this->world['token_seq']++;
         $this->world['tokens'][$pid] = [
-            'value' => 'tok-' . $this->world['token_seq'],
+            'value' => 'tok-'.$this->world['token_seq'],
             'expires_ms' => BridgeCommon::num($now) + BridgeCommon::num($tokenTtl),
             'consumed' => false,
         ];

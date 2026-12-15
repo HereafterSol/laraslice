@@ -3,7 +3,6 @@
 namespace LaraSlice\Tests\Feature;
 
 use LaraSlice\Slices\Auth\Services\OidcSsoService;
-use LaraSlice\Slices\Users\Models\User;
 use LaraSlice\Tests\TestCase;
 use RuntimeException;
 

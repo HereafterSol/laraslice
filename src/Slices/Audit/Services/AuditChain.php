@@ -9,6 +9,4 @@ use LaraSlice\Core\Audit\AuditChain as CoreAuditChain;
  * implementation lives in Core, beside AuditLogger which writes
  * the chain). See Core AuditChain for the rules.
  */
-class AuditChain extends CoreAuditChain
-{
-}
+class AuditChain extends CoreAuditChain {}

@@ -39,7 +39,7 @@ class FidelityDeclarationsTest extends TestCase
     {
         $gen = file_get_contents(dirname(__DIR__, 3).'/src/Generator/SliceGenerator.php');
         $this->assertStringContainsString('filterDefaults', $gen);
-        $this->assertStringContainsString("laraslice::directory.actions", $gen);
+        $this->assertStringContainsString('laraslice::directory.actions', $gen);
         // The drawer loop (with its ui:false guard) lives in the
         // package partial since stage 3.
         $drawerPartial = file_get_contents(dirname(__DIR__, 3).'/src/Wizard/views/directory/filters-drawer.blade.php');

@@ -18,6 +18,7 @@ class PartyActivateCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:party-activate
         {--deactivate : Close the Party gate again (data is kept)}
         {--actor= : Actor stamp for the activation record} {--json : Emit one JSON object instead of text}';

@@ -5,6 +5,7 @@ namespace LaraSlice\Core\Security\Traits;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use LaraSlice\Core\Security\Access;
+use LaraSlice\Support\ModuleSettings;
 
 /**
  * Deny-by-default permission checks for slice controllers.
@@ -37,7 +38,7 @@ trait AuthorizesSliceActions
         // pages too, not just its menu entries.
         if (method_exists($this, 'ownManifest')) {
             $featureModule = $this->ownManifest()['feature_module'] ?? null;
-            if (is_string($featureModule) && \LaraSlice\Support\ModuleSettings::isHiddenFor($user, $featureModule)) {
+            if (is_string($featureModule) && ModuleSettings::isHiddenFor($user, $featureModule)) {
                 abort(403, "Access Denied: The '{$featureModule}' module is disabled for your account type.");
             }
         }

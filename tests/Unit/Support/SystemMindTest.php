@@ -91,7 +91,7 @@ class SystemMindTest extends TestCase
             ],
             'workflow' => ['state_field' => 'status', 'initial_state' => 'pending'],
         ];
-        $body = \LaraSlice\Support\SystemMind::draftBodyV2($manifest, 'Leaves');
+        $body = SystemMind::draftBodyV2($manifest, 'Leaves');
         $this->assertStringContainsString('user_id: {input: picker, relation: user}', $body);
         $this->assertStringContainsString('status: {input: workflow-state, default: workflow-initial, editable: false}', $body);
         $this->assertStringContainsString('system_fields: [approved_by, approved_at, added_by]', $body);
@@ -116,7 +116,7 @@ class SystemMindTest extends TestCase
             ],
             'workflow' => ['state_field' => ['array' => 'shape'], 'initial_state' => 'open'],
         ];
-        $body = \LaraSlice\Support\SystemMind::draftBodyV2($manifest, 'Tickets');
+        $body = SystemMind::draftBodyV2($manifest, 'Tickets');
         $this->assertStringContainsString('agent_id: {input: picker, relation: Users}', $body);
         $this->assertStringContainsString('channel_id: {input: picker, relation: ticket_channels}', $body);
         // An unrecognised map shape falls back to the column stem.

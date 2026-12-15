@@ -6,9 +6,33 @@ namespace LaraSlice\Tests\Feature\Core;
 
 use LaraSlice\Core\Tenancy\TenantManager;
 use LaraSlice\Core\Tenancy\Traits\HasTenant;
+use LaraSlice\Slices\ApiTokens\Models\ApiPersonalAccessToken;
+use LaraSlice\Slices\Party\Models\Party;
+use LaraSlice\Slices\Party\Models\PartyMembership;
+use LaraSlice\Slices\Party\Models\PartyPrincipal;
+use LaraSlice\Slices\Roles\Models\Permission;
+use LaraSlice\Slices\Roles\Models\Role;
 use LaraSlice\Slices\Settings\Models\Setting;
 use LaraSlice\Slices\Users\Models\User;
+use LaraSlice\Slices\Users\Models\UserAttempt;
+use LaraSlice\Slices\Users\Models\UserCheck;
+use LaraSlice\Slices\Users\Models\UserCode;
+use LaraSlice\Slices\Users\Models\UserConnect;
+use LaraSlice\Slices\Users\Models\UserCred;
+use LaraSlice\Slices\Users\Models\UserDetail;
+use LaraSlice\Slices\Users\Models\UserDevice;
+use LaraSlice\Slices\Users\Models\UserFactor;
+use LaraSlice\Slices\Users\Models\UserPasskey;
+use LaraSlice\Slices\Users\Models\UserPushDevice;
+use LaraSlice\Slices\Users\Models\UserRecoveryCode;
+use LaraSlice\Slices\Users\Models\UserReset;
+use LaraSlice\Slices\Users\Models\UserSecurityLog;
+use LaraSlice\Slices\Users\Models\UserToken;
 use LaraSlice\Slices\Workflows\Models\Workflow;
+use LaraSlice\Slices\Workflows\Models\WorkflowLog;
+use LaraSlice\Slices\Workflows\Models\WorkflowRoutingRule;
+use LaraSlice\Slices\Workflows\Models\WorkflowState;
+use LaraSlice\Slices\Workflows\Models\WorkflowTransition;
 use LaraSlice\Tests\TestCase;
 
 /**
@@ -30,37 +54,37 @@ class TenancyCoreModelsTest extends TestCase
 {
     /** Core models that hold tenant-owned operational data. */
     private const SCOPED = [
-        \LaraSlice\Slices\Settings\Models\Setting::class,
-        \LaraSlice\Slices\Workflows\Models\Workflow::class,
-        \LaraSlice\Slices\Workflows\Models\WorkflowLog::class,
-        \LaraSlice\Slices\Workflows\Models\WorkflowRoutingRule::class,
-        \LaraSlice\Slices\Workflows\Models\WorkflowState::class,
-        \LaraSlice\Slices\Workflows\Models\WorkflowTransition::class,
+        Setting::class,
+        Workflow::class,
+        WorkflowLog::class,
+        WorkflowRoutingRule::class,
+        WorkflowState::class,
+        WorkflowTransition::class,
     ];
 
     /** Identity roots: platform-global by design (declared exemption). */
     private const EXEMPT_IDENTITY = [
-        \LaraSlice\Slices\ApiTokens\Models\ApiPersonalAccessToken::class,
-        \LaraSlice\Slices\Party\Models\Party::class,
-        \LaraSlice\Slices\Party\Models\PartyMembership::class,
-        \LaraSlice\Slices\Party\Models\PartyPrincipal::class,
-        \LaraSlice\Slices\Roles\Models\Permission::class,
-        \LaraSlice\Slices\Roles\Models\Role::class,
-        \LaraSlice\Slices\Users\Models\User::class,
-        \LaraSlice\Slices\Users\Models\UserAttempt::class,
-        \LaraSlice\Slices\Users\Models\UserCheck::class,
-        \LaraSlice\Slices\Users\Models\UserCode::class,
-        \LaraSlice\Slices\Users\Models\UserConnect::class,
-        \LaraSlice\Slices\Users\Models\UserCred::class,
-        \LaraSlice\Slices\Users\Models\UserDetail::class,
-        \LaraSlice\Slices\Users\Models\UserDevice::class,
-        \LaraSlice\Slices\Users\Models\UserFactor::class,
-        \LaraSlice\Slices\Users\Models\UserPasskey::class,
-        \LaraSlice\Slices\Users\Models\UserPushDevice::class,
-        \LaraSlice\Slices\Users\Models\UserRecoveryCode::class,
-        \LaraSlice\Slices\Users\Models\UserReset::class,
-        \LaraSlice\Slices\Users\Models\UserSecurityLog::class,
-        \LaraSlice\Slices\Users\Models\UserToken::class,
+        ApiPersonalAccessToken::class,
+        Party::class,
+        PartyMembership::class,
+        PartyPrincipal::class,
+        Permission::class,
+        Role::class,
+        User::class,
+        UserAttempt::class,
+        UserCheck::class,
+        UserCode::class,
+        UserConnect::class,
+        UserCred::class,
+        UserDetail::class,
+        UserDevice::class,
+        UserFactor::class,
+        UserPasskey::class,
+        UserPushDevice::class,
+        UserRecoveryCode::class,
+        UserReset::class,
+        UserSecurityLog::class,
+        UserToken::class,
     ];
 
     protected function setUp(): void

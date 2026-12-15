@@ -21,6 +21,7 @@ class SliceApproveCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:approve {id : The proposal id} {--reject : Reject instead of approving} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Approve or reject an AI write proposal out of band (different principal)';

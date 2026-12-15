@@ -3,7 +3,6 @@
 namespace LaraSlice\Core\Audit;
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use LaraSlice\Support\SchemaCache;
 
 /**

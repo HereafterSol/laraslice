@@ -24,6 +24,7 @@ final class SliceFlowCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     protected $signature = 'slice:flow {--format=html : Output format: html (standalone page) or md (Mermaid)} {--output= : Output path (default: porting/app-flow.html or porting/app-flow.md)} {--json : Emit one JSON object instead of text}';
 
     protected $description = 'Generate the App Flow artefact from the Mind journeys + slice navigation declarations.';

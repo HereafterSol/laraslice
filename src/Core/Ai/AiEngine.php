@@ -14,6 +14,8 @@ use LaraSlice\Core\Security\Access;
 use LaraSlice\LaraSliceServiceProvider;
 use LaraSlice\Porting\SlicePortService;
 use LaraSlice\Slices\Settings\Models\Setting;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 
 class AiEngine
 {
@@ -1292,6 +1294,7 @@ class AiEngine
         foreach (array_keys($entities) as $table) {
             if (! $this->canAccessTable($table, 'count')) {
                 $declined[] = $table;
+
                 continue;
             }
             try {
@@ -2776,7 +2779,7 @@ class AiEngine
         if (str_contains($command, '/')) {
             return is_executable($command) ? $command : null;
         }
-        $found = (new \Symfony\Component\Process\ExecutableFinder)->find($command);
+        $found = (new ExecutableFinder)->find($command);
         if ($found !== null) {
             return $found;
         }
@@ -2858,7 +2861,7 @@ class AiEngine
         }
 
         try {
-            $process = new \Symfony\Component\Process\Process(
+            $process = new Process(
                 [$binary, ...$args],
                 sys_get_temp_dir(),
                 $env,
@@ -3273,7 +3276,7 @@ class AiEngine
                "I'm the **built-in assistant** — {$why}. Try:\n\n".
                "- \"How many … are there?\" for live counts\n".
                "- \"Tell me about &lt;slice name&gt;\" for a slice's facts\n".
-               "- \"What slices do we have?\" for the inventory by domain".
+               '- "What slices do we have?" for the inventory by domain'.
                $pageLine.
                (($status['connected'] ?? false)
                    ? "\n\nAsk again to retry the provider, or check **Settings → AI** if it keeps failing."

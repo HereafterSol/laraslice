@@ -22,7 +22,7 @@ class RepeaterDeclarationAudit
     /**
      * @param  list<array{slice: string, repeaters: list<array{handle: string, table: string, foreign_key: string}>}>  $slices
      * @param  callable(string $table, string $column): string  $columnStatus
-     *         returns 'ok', 'missing_table' or 'missing_column'
+     *                                                                         returns 'ok', 'missing_table' or 'missing_column'
      * @return list<array{kind: string, severity: string, message: string}>
      */
     public static function audit(array $slices, callable $columnStatus): array

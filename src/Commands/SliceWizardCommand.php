@@ -10,6 +10,7 @@ use LaraSlice\Generator\SliceGenerator;
 class SliceWizardCommand extends Command
 {
     use PromptsSafely;
+
     protected $signature = 'slice:wizard 
                             {--web : Automatically start dev server and open the web wizard in your default browser}';
 

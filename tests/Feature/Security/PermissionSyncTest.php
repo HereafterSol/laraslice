@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Security;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use LaraSlice\Core\Discovery\SliceManager;
 use LaraSlice\Tests\TestCase;
@@ -58,6 +59,6 @@ class PermissionSyncTest extends TestCase
         $manager->syncPermissionsIfChanged();
         $this->assertDatabaseHas('permissions', ['slug' => 'ticket.view']);
 
-        app('files')->deleteDirectory(config('laraslice.slices_path'));
+        (new Filesystem)->deleteDirectory(config('laraslice.slices_path'));
     }
 }

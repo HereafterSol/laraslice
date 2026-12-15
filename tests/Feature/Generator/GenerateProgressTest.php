@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaraSlice\Tests\Feature\Generator;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use LaraSlice\Tests\TestCase;
 
@@ -14,7 +15,7 @@ final class GenerateProgressTest extends TestCase
 {
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory(config('laraslice.slices_path'));
+        (new Filesystem)->deleteDirectory(config('laraslice.slices_path'));
         parent::tearDown();
     }
 

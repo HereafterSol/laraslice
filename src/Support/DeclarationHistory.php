@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace LaraSlice\Support;
 
+use Symfony\Component\Yaml\Yaml;
+
 /**
  * Declaration history: a git-lite ledger over the files
  * that DEFINE the system — the Mind (porting/system.yaml),
@@ -327,7 +329,7 @@ class DeclarationHistory
     private static function tablesOf(string $yaml): array
     {
         try {
-            $parsed = \Symfony\Component\Yaml\Yaml::parse($yaml);
+            $parsed = Yaml::parse($yaml);
         } catch (\Throwable) {
             return [];
         }
@@ -371,6 +373,7 @@ class DeclarationHistory
                 if (is_file($abs)) {
                     unlink($abs);
                 }
+
                 continue;
             }
             $blob = $this->blobPath($target[$action['path']]);

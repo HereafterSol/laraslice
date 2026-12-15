@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use LaraSlice\Commands\Concerns\JsonOutput;
 use LaraSlice\Core\Discovery\SliceManager;
-use LaraSlice\Support\AgentGuide;
 use LaraSlice\Slices\Roles\Models\Role;
 use LaraSlice\Slices\Users\Models\User;
+use LaraSlice\Support\AgentGuide;
 use Symfony\Component\Process\Process;
 
 class SliceInstallCommand extends Command

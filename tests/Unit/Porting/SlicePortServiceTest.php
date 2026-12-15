@@ -3,7 +3,9 @@
 namespace LaraSlice\Tests\Unit\Porting;
 
 use LaraSlice\Porting\SlicePortService;
+use LaraSlice\Support\DataTableRows;
 use LaraSlice\Tests\TestCase;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * Covers the porting engine's classification, tenancy detection, and safety behaviors.
@@ -154,7 +156,7 @@ PHP;
         // Regression (cc644e1): buildUiFromInspectedFields must accept null workflow
         // without "Undefined variable $workflow" — scaffold path passes null when
         // no workflow transitions are detected.
-        $service = new SlicePortService();
+        $service = new SlicePortService;
         $ui = $service->buildUiFromInspectedFields('Tasks', [
             ['name' => 'id', 'type' => 'bigint'],
             ['name' => 'title', 'type' => 'string'],
@@ -173,7 +175,7 @@ PHP;
     public function test_build_ui_from_inspected_fields_with_workflow_transitions(): void
     {
         // Workflow transitions should seed bulk_actions when provided.
-        $service = new SlicePortService();
+        $service = new SlicePortService;
         $ui = $service->buildUiFromInspectedFields('Tasks', [
             ['name' => 'id', 'type' => 'bigint'],
             ['name' => 'status', 'type' => 'string'],
@@ -190,7 +192,7 @@ PHP;
     {
         // Phase 1 UI richness (handoff): infer status_pill, progress_bar, date_overdue,
         // money_breakdown, composite_user, text_with_badge from field names.
-        $service = new SlicePortService();
+        $service = new SlicePortService;
         $ui = $service->buildUiFromInspectedFields('Tasks', [
             ['handle' => 'id', 'type' => 'bigint'],
             ['handle' => 'title', 'type' => 'string'],
@@ -229,9 +231,9 @@ PHP;
 
     public function test_date_overdue_formatter_marks_past_dates(): void
     {
-        $html = \LaraSlice\Support\DataTableRows::dateOverdue('2000-01-01');
+        $html = DataTableRows::dateOverdue('2000-01-01');
         $this->assertStringContainsString('rose', $html);
-        $html2 = \LaraSlice\Support\DataTableRows::dateOverdue(null);
+        $html2 = DataTableRows::dateOverdue(null);
         $this->assertStringContainsString('—', $html2);
     }
 
@@ -302,7 +304,7 @@ PHP;
 
         $this->assertArrayHasKey('Invoices', $result['created']);
         $sliceDir = $result['created']['Invoices']['path'];
-        $manifest = \Symfony\Component\Yaml\Yaml::parseFile($sliceDir.'/slice.yaml');
+        $manifest = Yaml::parseFile($sliceDir.'/slice.yaml');
 
         $models = (array) ($manifest['models'] ?? []);
         $this->assertNotEmpty($models, 'ported manifest must declare models');

@@ -2,6 +2,7 @@
 
 namespace LaraSlice\Tests\Feature\Ai;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LaraSlice\Core\Ai\AiEngine;
@@ -76,7 +77,7 @@ class CopilotFactualAnswersTest extends TestCase
 
     protected function tearDown(): void
     {
-        app('files')->deleteDirectory($this->slicePath);
+        (new Filesystem)->deleteDirectory($this->slicePath);
         parent::tearDown();
     }
 
@@ -163,7 +164,7 @@ class CopilotFactualAnswersTest extends TestCase
             $this->assertStringContainsString('**Fieldwork** — 1 slice', $reply);
             $this->assertStringContainsString('_Source: slice registry (live)._', $reply);
         } finally {
-            app('files')->deleteDirectory($dormantPath);
+            (new Filesystem)->deleteDirectory($dormantPath);
             app(SliceManager::class)->discover(true);
         }
     }

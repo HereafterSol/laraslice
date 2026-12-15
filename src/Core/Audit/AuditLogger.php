@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use LaraSlice\Core\Tenancy\TenantManager;
 use LaraSlice\Support\SchemaCache;
 use Throwable;
 
@@ -166,9 +167,9 @@ class AuditLogger
             return $data['scope'] !== null ? (string) $data['scope'] : null;
         }
         try {
-            if (class_exists(\LaraSlice\Core\Tenancy\TenantManager::class)
-                && \LaraSlice\Core\Tenancy\TenantManager::isEnabled()) {
-                $tenantId = \LaraSlice\Core\Tenancy\TenantManager::getCurrentTenantId();
+            if (class_exists(TenantManager::class)
+                && TenantManager::isEnabled()) {
+                $tenantId = TenantManager::getCurrentTenantId();
 
                 return $tenantId !== null ? (string) $tenantId : null;
             }

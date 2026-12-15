@@ -13,7 +13,9 @@ class SliceDestroyCommand extends Command
 
     /** Round 2 WS4: --json emits the generic envelope (see JsonOutput). */
     protected bool $jsonEnvelope = true;
+
     use PromptsSafely;
+
     protected $signature = 'slice:destroy 
                             {slice? : The name of the slice to destroy} 
                             {--domain= : Destroy all slices within a domain} 
