@@ -122,20 +122,24 @@
                                     </div>
                                     @if($field['help'])<p class="text-xs text-muted-foreground mt-1">{{ $field['help'] }}</p>@endif
                                 @else
-                                    <label class="block text-[13px] font-medium text-foreground mb-1.5">{{ $field['label'] }}</label>
+                                    @if($field['type'] === 'roles')
+                                        <span id="fld-{{ $field['handle'] }}-label" class="block text-[13px] font-medium text-foreground mb-1.5">{{ $field['label'] }}</span>
+                                    @else
+                                        <label class="block text-[13px] font-medium text-foreground mb-1.5" for="fld-{{ $field['handle'] }}">{{ $field['label'] }}</label>
+                                    @endif
                                     @if($field['type'] === 'select')
-                                        <select name="{{ $field['handle'] }}" class="h-9.5 w-full rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground">
+                                        <select id="fld-{{ $field['handle'] }}" name="{{ $field['handle'] }}" class="h-9.5 w-full rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground">
                                             @foreach($field['options'] as $value => $label)
                                                 <option value="{{ $value }}" @selected((string) ($field['value'] ?? '') === (string) $value)>{{ $label }}</option>
                                             @endforeach
                                         </select>
                                     @elseif($field['type'] === 'textarea')
-                                        <textarea name="{{ $field['handle'] }}" rows="3" class="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-[13px] text-foreground">{{ $field['value'] ?? '' }}</textarea>
+                                        <textarea id="fld-{{ $field['handle'] }}" name="{{ $field['handle'] }}" rows="3" class="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-[13px] text-foreground">{{ $field['value'] ?? '' }}</textarea>
                                     @elseif($field['type'] === 'time')
-                                        <input type="time" step="1" name="{{ $field['handle'] }}" value="{{ $field['value'] ?? '' }}"
+                                        <input id="fld-{{ $field['handle'] }}" type="time" step="1" name="{{ $field['handle'] }}" value="{{ $field['value'] ?? '' }}"
                                             class="h-9.5 w-full rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground" />
                                     @elseif($field['type'] === 'roles')
-                                        <div class="flex flex-col gap-1.5">
+                                        <div role="group" aria-labelledby="fld-{{ $field['handle'] }}-label" class="flex flex-col gap-1.5">
                                             @foreach($field['role_options'] ?? [] as $roleId => $roleName)
                                                 <label class="inline-flex items-center gap-2 text-[13px] text-foreground cursor-pointer">
                                                     <input type="checkbox" name="{{ $field['handle'] }}[]" value="{{ $roleId }}" @checked(in_array((int) $roleId, (array) ($field['value'] ?? []), true))
@@ -145,10 +149,10 @@
                                             @endforeach
                                         </div>
                                     @elseif($field['type'] === 'secret')
-                                        <input type="password" name="{{ $field['handle'] }}" value="" placeholder="{{ ($field['value'] ?? '') !== '' && $field['value'] !== null ? '•••••••• (leave blank to keep)' : '' }}"
+                                        <input id="fld-{{ $field['handle'] }}" type="password" name="{{ $field['handle'] }}" value="" placeholder="{{ ($field['value'] ?? '') !== '' && $field['value'] !== null ? '•••••••• (leave blank to keep)' : '' }}"
                                             class="h-9.5 w-full rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground" autocomplete="new-password" />
                                     @else
-                                        <input type="{{ $field['type'] === 'number' ? 'number' : 'text' }}" name="{{ $field['handle'] }}" value="{{ $field['value'] ?? '' }}"
+                                        <input id="fld-{{ $field['handle'] }}" type="{{ $field['type'] === 'number' ? 'number' : 'text' }}" name="{{ $field['handle'] }}" value="{{ $field['value'] ?? '' }}"
                                             class="h-9.5 w-full rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground" />
                                     @endif
                                     @if($field['help'])<p class="text-xs text-muted-foreground mt-1">{{ $field['help'] }}</p>@endif
