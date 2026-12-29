@@ -125,21 +125,24 @@
             
             <!-- 1. Mode (Light / Dark / System) -->
             <div class="space-y-2">
-                <label class="block text-xs font-bold text-foreground uppercase tracking-wider">Mode</label>
-                <div class="grid grid-cols-3 gap-2 bg-muted/40 p-1 rounded-xl border border-border">
+                <span id="cf-theme-mode-label" class="block text-xs font-bold text-foreground uppercase tracking-wider">Mode</span>
+                <div role="group" aria-labelledby="cf-theme-mode-label" class="grid grid-cols-3 gap-2 bg-muted/40 p-1 rounded-xl border border-border">
                     <button type="button" @click="$store.theme.setMode('light')"
+                            :aria-pressed="$store.theme.mode === 'light' ? 'true' : 'false'"
                             :class="$store.theme.mode === 'light' ? 'bg-card text-foreground font-bold shadow-xs border border-border' : 'text-muted-foreground hover:text-foreground'"
                             class="py-2 text-xs rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer">
                         <span>☀️</span>
                         <span>Light</span>
                     </button>
                     <button type="button" @click="$store.theme.setMode('dark')"
+                            :aria-pressed="$store.theme.mode === 'dark' ? 'true' : 'false'"
                             :class="$store.theme.mode === 'dark' ? 'bg-card text-foreground font-bold shadow-xs border border-border' : 'text-muted-foreground hover:text-foreground'"
                             class="py-2 text-xs rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer">
                         <span>🌙</span>
                         <span>Dark</span>
                     </button>
                     <button type="button" @click="$store.theme.setMode('system')"
+                            :aria-pressed="$store.theme.mode === 'system' ? 'true' : 'false'"
                             :class="$store.theme.mode === 'system' ? 'bg-card text-foreground font-bold shadow-xs border border-border' : 'text-muted-foreground hover:text-foreground'"
                             class="py-2 text-xs rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer">
                         <span>💻</span>
